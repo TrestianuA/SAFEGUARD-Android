@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -129,6 +130,25 @@ private fun Choices(label:String,items:List<String>,selected:Int,change:(Int)->U
     Text(label,color=dark,fontWeight=FontWeight.Bold)
     items.forEachIndexed{i,t->FilterChip(selected=i==selected,onClick={change(i)},label={Text(t,color=dark)},colors=FilterChipDefaults.filterChipColors(containerColor=pale,selectedContainerColor=lime),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp))}
 }
+// Short numeric choices can share a row, but retain the full-width layout
+// at narrow widths or when the user has enlarged system text.
+@Composable
+private fun CompactFrequencyChoices(label:String,items:List<String>,selected:Int,change:(Int)->Unit){
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth >= 240.dp && LocalDensity.current.fontScale <= 1.15f
+        if (!compact) Choices(label,items,selected,change)
+        else Column {
+            Text(label,color=dark,fontWeight=FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                items.forEachIndexed{i,t->
+                    FilterChip(selected=i==selected,onClick={change(i)},label={Text(t,color=dark,fontWeight=FontWeight.SemiBold)},
+                        colors=FilterChipDefaults.filterChipColors(containerColor=pale,selectedContainerColor=lime),
+                        modifier=Modifier.weight(1f).heightIn(min=48.dp))
+                }
+            }
+        }
+    }
+}
 @Composable
 private fun Range(label:String,v:Int,lo:Int,hi:Int,step:Int=1,change:(Int)->Unit){
     Text(label,color=dark,fontWeight=FontWeight.Bold)
@@ -202,8 +222,8 @@ private fun LegacyVisual(s:LegacySpec,en:Boolean){
                 7->{
                     val touch=listOf(60,120,240)[p];val display=listOf(60,90,120)[p2]
                     Diagram(svg[0],title)
-                    Choices(tr("Detectarea atingerii","Touch detection"),listOf("60 Hz","120 Hz","240 Hz"),p){p=it}
-                    Choices(tr("Afișaj","Display"),listOf("60 Hz","90 Hz","120 Hz"),p2){p2=it}
+                    CompactFrequencyChoices(tr("Detectarea atingerii","Touch detection"),listOf("60 Hz","120 Hz","240 Hz"),p){p=it}
+                    CompactFrequencyChoices(tr("Afișaj","Display"),listOf("60 Hz","90 Hz","120 Hz"),p2){p2=it}
                     listOf(tr("Detectare","Detection") to touch,tr("Afișaj","Display") to display).forEach{(label,f)->
                         Text(label,color=dark)
                         Row(Modifier.fillMaxWidth().height(22.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)){repeat((f/10.0).roundToInt()){Box(Modifier.weight(1f).fillMaxHeight().background(green))}}

@@ -60,6 +60,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -74,11 +76,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            SafeguardScreen(
-                notificationAccess.value,
-                events.value,
-                ::refreshNotifications
-            )
+            FoniWiseTheme {
+                SafeguardScreen(
+                    notificationAccess.value,
+                    events.value,
+                    ::refreshNotifications
+                )
+            }
         }
     }
 
@@ -93,12 +97,82 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val nunitoSans = FontFamily(Font(R.font.nunito_sans))
+// Bind the actual variable-font weight axis rather than synthesizing bold.
+@OptIn(ExperimentalTextApi::class)
+private val nunitoSans = FontFamily(
+    *listOf(400, 500, 600, 700, 800).map { weight ->
+        Font(R.font.nunito_sans, weight = FontWeight(weight),
+            variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+    }.toTypedArray()
+)
 
 private val green = Color(0xFF087C26)
 private val navy = Color(0xFF064D2B)
 private val paleBlue = Color(0xFFF3FBF2)
 private val paleGreen = Color(0xFFE7F8DB)
+
+@Composable
+private fun FoniWiseTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        typography = MaterialTheme.typography.let { base ->
+            androidx.compose.material3.Typography(
+                displayLarge = base.displayLarge.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                displayMedium = base.displayMedium.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                displaySmall = base.displaySmall.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                headlineLarge = base.headlineLarge.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                headlineMedium = base.headlineMedium.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                headlineSmall = base.headlineSmall.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                titleLarge = base.titleLarge.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                titleMedium = base.titleMedium.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                titleSmall = base.titleSmall.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                bodyLarge = base.bodyLarge.copy(fontFamily = nunitoSans, fontWeight = FontWeight.Medium),
+                bodyMedium = base.bodyMedium.copy(fontFamily = nunitoSans, fontWeight = FontWeight.Medium),
+                bodySmall = base.bodySmall.copy(fontFamily = nunitoSans, fontWeight = FontWeight.Medium),
+                labelLarge = base.labelLarge.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                labelMedium = base.labelMedium.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold),
+                labelSmall = base.labelSmall.copy(fontFamily = nunitoSans, fontWeight = FontWeight.SemiBold)
+            )
+        },
+        colorScheme = lightColorScheme(
+            primary = green,
+            onPrimary = Color.White,
+            primaryContainer = paleGreen,
+            onPrimaryContainer = navy,
+            secondary = navy,
+            onSecondary = Color.White,
+            secondaryContainer = paleGreen,
+            onSecondaryContainer = navy,
+            tertiary = green,
+            onTertiary = Color.White,
+            tertiaryContainer = paleGreen,
+            onTertiaryContainer = navy,
+            background = paleBlue,
+            onBackground = navy,
+            surface = Color.White,
+            onSurface = Color(0xFF202820),
+            surfaceVariant = paleGreen,
+            onSurfaceVariant = navy,
+            surfaceContainer = paleBlue,
+            surfaceContainerHigh = paleGreen,
+            surfaceContainerHighest = paleGreen,
+            outline = Color(0xFF526D51),
+            outlineVariant = Color(0xFFB4C9AD)
+        )
+    ) {
+        content()
+    }
+}
+
+internal fun validFoniWiseLanguage(value: String?): String? = value?.takeIf { it == "ro" || it == "en" }
+
+internal fun foniWisePatchDate(value: String, english: Boolean): String =
+    if (english) value else runCatching {
+        java.time.LocalDate.parse(value).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.uuuu"))
+    }.getOrDefault(value)
+
+internal fun foniWiseNotificationLabel(count: Int, english: Boolean): String =
+    if (english) { if (count == 1) "notification" else "notifications" }
+    else { if (count == 1) "notificare" else "notificări" }
 
 @Composable
 private fun SafeguardScreen(
@@ -139,7 +213,7 @@ private fun SafeguardScreen(
         FoniWiseLaunchScreen()
         return
     }
-    val savedLanguage = remember(languagePreferences) { languagePreferences.getString("language", null) }
+    val savedLanguage = remember(languagePreferences) { validFoniWiseLanguage(languagePreferences.getString("language", null)) }
     var chosenLanguage by remember { mutableStateOf(savedLanguage) }
     var helpEnglish by rememberSaveable { mutableStateOf(savedLanguage == "en") }
     fun chooseLanguage(english: Boolean) {
@@ -168,34 +242,6 @@ private fun SafeguardScreen(
         }
     }
 
-    MaterialTheme(
-        typography = MaterialTheme.typography.let { base ->
-            androidx.compose.material3.Typography(
-                displayLarge = base.displayLarge.copy(fontFamily = nunitoSans),
-                displayMedium = base.displayMedium.copy(fontFamily = nunitoSans),
-                displaySmall = base.displaySmall.copy(fontFamily = nunitoSans),
-                headlineLarge = base.headlineLarge.copy(fontFamily = nunitoSans),
-                headlineMedium = base.headlineMedium.copy(fontFamily = nunitoSans),
-                headlineSmall = base.headlineSmall.copy(fontFamily = nunitoSans),
-                titleLarge = base.titleLarge.copy(fontFamily = nunitoSans),
-                titleMedium = base.titleMedium.copy(fontFamily = nunitoSans),
-                titleSmall = base.titleSmall.copy(fontFamily = nunitoSans),
-                bodyLarge = base.bodyLarge.copy(fontFamily = nunitoSans),
-                bodyMedium = base.bodyMedium.copy(fontFamily = nunitoSans),
-                bodySmall = base.bodySmall.copy(fontFamily = nunitoSans),
-                labelLarge = base.labelLarge.copy(fontFamily = nunitoSans),
-                labelMedium = base.labelMedium.copy(fontFamily = nunitoSans),
-                labelSmall = base.labelSmall.copy(fontFamily = nunitoSans)
-            )
-        },
-        colorScheme = lightColorScheme(
-            primary = green,
-            secondary = navy,
-            background = paleBlue,
-            surface = Color.White,
-            surfaceVariant = paleGreen
-        )
-    ) {
         Scaffold(
             containerColor = Color.White,
             bottomBar = {
@@ -390,7 +436,7 @@ private fun SafeguardScreen(
                             Text(if (helpEnglish) "Device information" else "Informații despre dispozitiv", color = green, fontWeight = FontWeight.Bold)
                             Text(scan.deviceModel, fontWeight = FontWeight.Bold)
                             Text("Android ${scan.androidRelease} (API ${scan.sdkInt})")
-                            Text((if (helpEnglish) "Security patch: " else "Patch de securitate: ") + scan.securityPatch)
+                            Text((if (helpEnglish) "Security patch: " else "Patch de securitate: ") + foniWisePatchDate(scan.securityPatch, helpEnglish))
                             Text(if (helpEnglish) "${scan.installedApps} visible apps · ${scan.userApps} third-party apps" else "${scan.installedApps} aplicații vizibile · ${scan.userApps} aplicații terțe")
                         }
                     }
@@ -462,12 +508,12 @@ private fun SafeguardScreen(
                             Text(if (helpEnglish) "Sources in the last 15 minutes" else "Surse în ultimele 15 minute", fontWeight = FontWeight.Bold)
                             if (sources.isEmpty()) Text(if (helpEnglish) "No recent events." else "Nu există evenimente recente.")
                             sources.take(5).forEach { source ->
-                                Text("${source.packageName}: ${source.count} " + (if (helpEnglish) "notifications" else "notificări") +
+                                Text("${source.packageName}: ${source.count} " + foniWiseNotificationLabel(source.count, helpEnglish) +
                                     if (source.count >= NotificationFrequencyAnalyzer.NOTICE_THRESHOLD) (if (helpEnglish) " · High frequency" else " · Frecvență ridicată") else "")
                             }
                             Text(if (helpEnglish) "High notification frequency does not automatically indicate malware." else "Frecvența ridicată nu indică automat malware.", style = MaterialTheme.typography.bodySmall)
                             notificationEvents.take(20).forEach { event ->
-                                Text("${event.packageName} · ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(event.postedAtMillis))}",
+                                Text("${event.packageName} · ${java.text.SimpleDateFormat(if (helpEnglish) "yyyy-MM-dd HH:mm:ss" else "dd.MM.yyyy HH:mm:ss", Locale.ROOT).format(java.util.Date(event.postedAtMillis))}",
                                     style = MaterialTheme.typography.bodySmall)
                                 TextButton(onClick = { openAppDetails(context, event.packageName) }) { Text(if (helpEnglish) "App details" else "Detalii aplicație") }
                             }
@@ -478,7 +524,6 @@ private fun SafeguardScreen(
                 Text(if (helpEnglish) "FoniWise 0.7.3-rc1 • local analysis • no account or ads" else "FoniWise 0.7.3-rc1 • analiză locală • fără cont și fără reclame", style = MaterialTheme.typography.labelSmall)
             }
         }
-    }
 
     if (showDeveloperGuide) {
         DeveloperOptionsGuideDialog(
@@ -670,9 +715,9 @@ private fun FoniWiseLaunchScreen() {
 @Composable
 private fun FoniWiseLanguageWelcome(onChooseLanguage: (Boolean) -> Unit) {
     var english by rememberSaveable { mutableStateOf(false) }
-    MaterialTheme(colorScheme = lightColorScheme(primary = green, background = paleBlue, surface = Color.White)) {
+    Box(Modifier.fillMaxSize().background(paleBlue), contentAlignment = Alignment.Center) {
         Column(
-            modifier = Modifier.fillMaxSize().background(paleBlue).padding(24.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -811,10 +856,9 @@ private fun DashboardTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(color = Color(0xFF064D2B), shape = CircleShape) {
-                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    ApprovedCanvaIcon(originalIconName, symbol, Modifier.size(40.dp), tintFallback = Color.White)
-                }
+            // Match the educational category medals; original Canva artwork remains archived.
+            Box(Modifier.size(48.dp).background(green, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(symbol, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, fontWeight = FontWeight.Bold, color = navy, style = MaterialTheme.typography.titleMedium)
@@ -1309,7 +1353,7 @@ private fun DeviceHealthCards(
             Text((if (helpEnglish) "Android version: " else "Versiune Android: ") + Build.VERSION.RELEASE)
             val patch = Build.VERSION.SECURITY_PATCH.takeIf { it.isNotBlank() }
             Text((if (helpEnglish) "Security patch: " else "Patch de securitate: ") +
-                (patch ?: if (helpEnglish) "Not reported by Android" else "Neraportat de Android"))
+                (patch?.let { foniWisePatchDate(it, helpEnglish) } ?: if (helpEnglish) "Not reported by Android" else "Neraportat de Android"))
             Text(if (helpEnglish) "These values are reported by Android; they do not by themselves confirm whether the phone is secure." else "Aceste valori sunt raportate de Android; ele nu confirmă singure dacă telefonul este sigur.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = { launchSettings(context, Intent(Settings.ACTION_SETTINGS)) }) {
                 Text(if (helpEnglish) "Check for updates in Android settings" else "Verifică actualizările în setările Android")
@@ -1685,8 +1729,8 @@ private fun EducationalLibrary(english: Boolean, category: Int, topic: Int, onCa
             Icon(educationEntries[lesson.category].icon, contentDescription = null, tint = green, modifier = Modifier.size(48.dp))
             Text(content[0], style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = navy)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text(if (english) "In simple terms" else "Pe înțelesul tuturor") }, modifier = Modifier.weight(1f))
-                FilterChip(selected = advanced, onClick = { advanced = true }, label = { Text(if (english) "Learn more" else "Află mai multe") }, modifier = Modifier.weight(1f))
+                FilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text(if (english) "In simple terms" else "Pe înțelesul tuturor", fontWeight = FontWeight.SemiBold) }, colors = FilterChipDefaults.filterChipColors(containerColor = paleGreen, labelColor = navy, selectedContainerColor = green, selectedLabelColor = Color.White), modifier = Modifier.weight(1f).heightIn(min = 48.dp))
+                FilterChip(selected = advanced, onClick = { advanced = true }, label = { Text(if (english) "Learn more" else "Află mai multe", fontWeight = FontWeight.SemiBold) }, colors = FilterChipDefaults.filterChipColors(containerColor = paleGreen, labelColor = navy, selectedContainerColor = green, selectedLabelColor = Color.White), modifier = Modifier.weight(1f).heightIn(min = 48.dp))
             }
             Card(colors = CardDefaults.cardColors(containerColor = paleGreen), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
