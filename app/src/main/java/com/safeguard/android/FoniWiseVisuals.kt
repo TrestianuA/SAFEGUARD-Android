@@ -197,8 +197,8 @@ internal fun FoniWiseLessonVisual(title: String, english: Boolean, advanced: Boo
                 }
             } else spec.choices.forEachIndexed { index, label ->
                 FilterChip(selected = selected == index, onClick = { selected = index },
-                    label = { Text(label, color = if (selected == index) Color.White else visualDark) },
-                    colors = FilterChipDefaults.filterChipColors(containerColor = visualPale, selectedContainerColor = visualGreen),
+                    label = { Text(label, color = visualDark, fontWeight = FontWeight.SemiBold) },
+                    colors = foniWiseSimulationChipColors(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
             }
             if (spec.id == 24) {
@@ -324,7 +324,7 @@ private fun drawSvgElement(canvas: AndroidCanvas, e: Element, inherited: SvgStyl
                     else -> Paint.Align.LEFT
                 }
             }
-            canvas.drawText(e.textContent, e.num("x"), e.num("y"), p)
+            canvas.drawText(foniWiseDisplayLabel(e.textContent), e.num("x"), e.num("y"), p)
         }
         "svg", "g" -> {
             for (i in 0 until e.childNodes.length) {

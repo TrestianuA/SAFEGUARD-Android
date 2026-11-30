@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
@@ -165,6 +166,23 @@ private fun FoniWiseTheme(content: @Composable () -> Unit) {
 
 internal fun validFoniWiseLanguage(value: String?): String? = value?.takeIf { it == "ro" || it == "en" }
 
+// Save independent scroll positions for the library index, category and lesson.
+internal fun foniWisePageKey(tab: Int, category: Int, topic: Int, english: Boolean): String =
+    if (tab == 1 || tab == 5) "$tab:$category:$topic:$english" else "$tab:$english"
+
+// Keep technical identifiers in archived artwork, not in the displayed label.
+internal fun foniWiseDisplayLabel(value: String): String =
+    value.replaceFirst(Regex("^V[0-9]{1,2}\\s*—\\s*"), "")
+
+@Composable
+internal fun foniWiseSimulationChipColors(): SelectableChipColors =
+    FilterChipDefaults.filterChipColors(
+        containerColor = paleGreen,
+        labelColor = navy,
+        selectedContainerColor = Color(0xFFB5F52C),
+        selectedLabelColor = navy
+    )
+
 internal fun foniWisePatchDate(value: String, english: Boolean): String =
     if (english) value else runCatching {
         java.time.LocalDate.parse(value).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.uuuu"))
@@ -189,6 +207,7 @@ private fun SafeguardScreen(
     var scanning by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<ScanReport?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    val pageStateHolder = rememberSaveableStateHolder()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var libraryCategory by rememberSaveable { mutableIntStateOf(-1) }
     var libraryTopic by rememberSaveable { mutableStateOf(-1) }
@@ -292,6 +311,8 @@ private fun SafeguardScreen(
                 }
             }
         ) { innerPadding ->
+            val pageKey = foniWisePageKey(selectedTab, libraryCategory, libraryTopic, helpEnglish)
+            pageStateHolder.SaveableStateProvider(pageKey) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -522,6 +543,7 @@ private fun SafeguardScreen(
                 }
                 }
                 Text(if (helpEnglish) "FoniWise 0.7.3-rc1 • local analysis • no account or ads" else "FoniWise 0.7.3-rc1 • analiză locală • fără cont și fără reclame", style = MaterialTheme.typography.labelSmall)
+            }
             }
         }
 

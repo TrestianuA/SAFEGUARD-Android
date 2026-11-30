@@ -128,7 +128,7 @@ private fun Diagram(xml:String,desc:String,state:Any=0,edit:(Element)->Unit={}) 
 @Composable
 private fun Choices(label:String,items:List<String>,selected:Int,change:(Int)->Unit){
     Text(label,color=dark,fontWeight=FontWeight.Bold)
-    items.forEachIndexed{i,t->FilterChip(selected=i==selected,onClick={change(i)},label={Text(t,color=dark)},colors=FilterChipDefaults.filterChipColors(containerColor=pale,selectedContainerColor=lime),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp))}
+    items.forEachIndexed{i,t->FilterChip(selected=i==selected,onClick={change(i)},label={Text(t,color=dark,fontWeight=FontWeight.SemiBold)},colors=foniWiseSimulationChipColors(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp))}
 }
 // Short numeric choices can share a row, but retain the full-width layout
 // at narrow widths or when the user has enlarged system text.
@@ -142,7 +142,7 @@ private fun CompactFrequencyChoices(label:String,items:List<String>,selected:Int
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 items.forEachIndexed{i,t->
                     FilterChip(selected=i==selected,onClick={change(i)},label={Text(t,color=dark,fontWeight=FontWeight.SemiBold)},
-                        colors=FilterChipDefaults.filterChipColors(containerColor=pale,selectedContainerColor=lime),
+                        colors=foniWiseSimulationChipColors(),
                         modifier=Modifier.weight(1f).heightIn(min=48.dp))
                 }
             }

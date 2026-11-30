@@ -153,8 +153,8 @@ private fun NativeDiagram(xml: String, description: String, expanded: Boolean, s
 @Composable
 private fun Pick(items: List<String>, value: Int, onPick: (Int)->Unit) {
     items.forEachIndexed { index,label ->
-        FilterChip(selected=value==index,onClick={onPick(index)},label={Text(label,color=dark)},
-            colors=FilterChipDefaults.filterChipColors(containerColor=pale,selectedContainerColor=lime),
+        FilterChip(selected=value==index,onClick={onPick(index)},label={Text(label,color=dark,fontWeight=FontWeight.SemiBold)},
+            colors=foniWiseSimulationChipColors(),
             modifier=Modifier.fillMaxWidth().heightIn(min=48.dp))
     }
 }

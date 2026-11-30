@@ -24,4 +24,20 @@ class FoniWisePresentationTest {
         assertEquals("notification", foniWiseNotificationLabel(1, true))
         assertEquals("notifications", foniWiseNotificationLabel(0, true))
     }
+
+    @Test fun displayLabelsHideOnlyLeadingTechnicalIdentifiers() {
+        assertEquals("Setări obișnuite și dezvoltare", foniWiseDisplayLabel("V28 — Setări obișnuite și dezvoltare"))
+        assertEquals("Appearance and identity · Domain", foniWiseDisplayLabel("V13 — Appearance and identity · Domain"))
+        assertEquals("Wi-Fi 6", foniWiseDisplayLabel("Wi-Fi 6"))
+        assertEquals("Example V28", foniWiseDisplayLabel("Example V28"))
+    }
+
+    @Test fun libraryPagesHaveIndependentKeys() {
+        val root = foniWisePageKey(1, -1, -1, false)
+        val category = foniWisePageKey(1, 0, -1, false)
+        val lesson = foniWisePageKey(1, 0, 0, false)
+        assertEquals(3, setOf(root, category, lesson).size)
+        assertNotEquals(lesson, foniWisePageKey(1, 0, 0, true))
+        assertEquals(foniWisePageKey(0, -1, -1, false), foniWisePageKey(0, 0, 0, false))
+    }
 }
