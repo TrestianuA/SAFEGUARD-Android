@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Smartphone
@@ -343,7 +342,7 @@ private fun SafeguardScreen(
                 if (selectedTab == 0) {
                 DashboardOverview(helpEnglish)
                 Text(if (helpEnglish) "Quick access" else "Acces rapid", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = navy)
-                // Five full-width quick-access cards, in a stable single-column layout.
+                // Four full-width quick-access cards, in a stable single-column layout.
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             DashboardTile(Icons.Filled.Security, "foniwise_icon_security", if (helpEnglish) "Security scan" else "Scanare securitate",
                             if (helpEnglish) "Review apps and permissions with your consent" else "Verifică aplicațiile și permisiunile, cu acordul tău",
@@ -365,10 +364,6 @@ private fun SafeguardScreen(
                             helpEnglish, Modifier.fillMaxWidth()) {
                             launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS))
                             }
-                            DashboardTile(Icons.Filled.CleaningServices, "foniwise_icon_cleaning", if (helpEnglish) "Manual cleaning" else "Curățare manuală",
-                            "Cache Advisor",
-                            if (helpEnglish) "Shows when clearing an app's cache may help and how to avoid deleting its data." else "Îți arată când poate ajuta ștergerea cache-ului și cum eviți ștergerea datelor.",
-                            helpEnglish, Modifier.fillMaxWidth()) { showCacheGuide = true }
                 }
                 }
                 if (selectedTab == 1 || selectedTab == 5) {
