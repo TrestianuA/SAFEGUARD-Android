@@ -1,12 +1,12 @@
 # FoniWise — matrice de retestare fizică (01.12.2026)
 
-Ramura exclusivă: `test/foniwise-073-integration`. Candidat de cod: `6bd5e4542bfe0d54411ec7cd6ad82d1282a1a754`. Versiune: 0.7.3-rc1, versionCode 10. Dispozitiv de referință: Samsung Galaxy A13 SM-A137F, Android 14 (API 34).
+Ramura exclusivă: `test/foniwise-073-integration`. Candidat de cod: `153e03d18950b6c2b19accd47a00caded8c03ed4`. Versiune: 0.7.3-rc1, versionCode 10. Dispozitiv de referință: Samsung Galaxy A13 SM-A137F, Android 14 (API 34).
 
 Matrice derivată din cele 55 intrări DetailedLesson și mapările native visualFor, moreSpecs, legacySpecs, verificate în sursa GitHub. 48 identificatori unici V01–V48. Nu se confundă validarea automată a arhivelor HTML/SVG cu randarea nativă sau testarea fizică. Toate rezultatele fizice pentru candidatul actual sunt **NE (neexecutat)**. Capturile din 29.11.2026 provin dintr-o versiune anterioară.
 
 ## 1. Condiții de instalare
 
-- Compilare și testare automată: FoniWise 46414771085 / SAFEGUARD 46414778843 / Chromium 46414771038, toate success. Audit 288/288 HTML + 354/354 SVG, inclusiv 30/30 cazuri V29–V31.
+- Validare anterioară (6bd5e454): FoniWise 46414771085 / SAFEGUARD 46414778843 / Chromium 46414771038, toate success. Pentru candidatul actual se confirmă separat noua compilare FoniWise 46743763967 și SAFEGUARD 46743778508 (în desfășurare la verificare). Audit 288/288 HTML + 354/354 SVG, inclusiv 30/30 cazuri V29–V31.
 - Actualizare prin Android Studio din ZIP-ul ramurii autorizate, într-un director nou; păstrează proiectul anterior și semnătura locală. Nu folosi APK-ul CI ca înlocuitor direct fără verificarea semnăturii.
 - Compară SHA-256 al certificatului APK local și APK instalat înainte de actualizare. Dacă diferă sau nu pot fi citite, oprește instalarea; nu dezinstala și nu șterge date. Nu ocoli Play Protect.
 - Confirmă versiunea și datele existente după actualizare. Testul de instalare nouă pentru selectorul de limbă se execută separat, pe emulator/profil de test, fără ștergerea datelor de pe A13.
@@ -17,14 +17,14 @@ Matrice derivată din cele 55 intrări DetailedLesson și mapările native visua
 |---|---|---|
 | F01 | Pornire și actualizare fără pierdere de date; versiune afișată | NE |
 | F02 | Instalare nouă: selector RO/EN; alegere, relansare, actualizare cu preferința păstrată | NE |
-| F03 | Home: 5 pictograme albe pe medalion verde; aceleași acțiuni | NE |
+| F03 | Home: 4 pictograme albe pe medalion verde; aceleași acțiuni pentru cele 4 carduri păstrate; fără Curățare manuală/Manual cleaning | NE |
 | F04 | Font Nunito Sans, greutăți, contrast, titluri și texte lungi | NE |
 | F05 | Bara Android cu trei butoane și gesturi; contrast și zone de siguranță | NE |
 | F06 | Căutare, categorii, întoarcere la poziția anterioară, subiecte conexe | NE |
 | F07 | Selector nivel educativ și schimbare RO/EN | NE |
 | F08 | V07: 9 combinații, reset 120/60, valori, fallback vertical la text mărit | NE |
 | F09 | V28–V31: etichete, lipsa codurilor tehnice, V29 toate 3 selecții și reset | NE |
-| F10 | Cache Advisor: citire completă, derulare, avertismente, deschidere setări fără ștergere | NE |
+| F10 | Cache Advisor: acces din Recomandări și acțiuni (inclusiv subpagina Performanță), citire completă, derulare, avertismente, deschidere setări fără ștergere | NE |
 | F11 | Scanare și inspector notificări: consimțământ, istoric, singular/plural și dată | NE |
 | F12 | TalkBack: ordine focus, nume controale, stări selectate, rezultate și reset | NE |
 | F13 | Font mărit, orientare, zoom, derulare, zone tactile, fără suprapuneri | NE |
