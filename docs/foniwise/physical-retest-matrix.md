@@ -1,0 +1,97 @@
+# FoniWise — matrice de retestare fizică (01.12.2026)
+
+Ramura exclusivă: `test/foniwise-073-integration`. Candidat de cod: `6bd5e4542bfe0d54411ec7cd6ad82d1282a1a754`. Versiune: 0.7.3-rc1, versionCode 10. Dispozitiv de referință: Samsung Galaxy A13 SM-A137F, Android 14 (API 34).
+
+Matrice derivată din cele 55 intrări DetailedLesson și mapările native visualFor, moreSpecs, legacySpecs, verificate în sursa GitHub. 48 identificatori unici V01–V48. Nu se confundă validarea automată a arhivelor HTML/SVG cu randarea nativă sau testarea fizică. Toate rezultatele fizice pentru candidatul actual sunt **NE (neexecutat)**. Capturile din 29.11.2026 provin dintr-o versiune anterioară.
+
+## 1. Condiții de instalare
+
+- Compilare și testare automată: FoniWise 46414771085 / SAFEGUARD 46414778843 / Chromium 46414771038, toate success. Audit 288/288 HTML + 354/354 SVG, inclusiv 30/30 cazuri V29–V31.
+- Actualizare prin Android Studio din ZIP-ul ramurii autorizate, într-un director nou; păstrează proiectul anterior și semnătura locală. Nu folosi APK-ul CI ca înlocuitor direct fără verificarea semnăturii.
+- Compară SHA-256 al certificatului APK local și APK instalat înainte de actualizare. Dacă diferă sau nu pot fi citite, oprește instalarea; nu dezinstala și nu șterge date. Nu ocoli Play Protect.
+- Confirmă versiunea și datele existente după actualizare. Testul de instalare nouă pentru selectorul de limbă se execută separat, pe emulator/profil de test, fără ștergerea datelor de pe A13.
+
+## 2. Verificări transversale
+
+| ID | Test | Rezultat fizic |
+|---|---|---|
+| F01 | Pornire și actualizare fără pierdere de date; versiune afișată | NE |
+| F02 | Instalare nouă: selector RO/EN; alegere, relansare, actualizare cu preferința păstrată | NE |
+| F03 | Home: 5 pictograme albe pe medalion verde; aceleași acțiuni | NE |
+| F04 | Font Nunito Sans, greutăți, contrast, titluri și texte lungi | NE |
+| F05 | Bara Android cu trei butoane și gesturi; contrast și zone de siguranță | NE |
+| F06 | Căutare, categorii, întoarcere la poziția anterioară, subiecte conexe | NE |
+| F07 | Selector nivel educativ și schimbare RO/EN | NE |
+| F08 | V07: 9 combinații, reset 120/60, valori, fallback vertical la text mărit | NE |
+| F09 | V28–V31: etichete, lipsa codurilor tehnice, V29 toate 3 selecții și reset | NE |
+| F10 | Cache Advisor: citire completă, derulare, avertismente, deschidere setări fără ștergere | NE |
+| F11 | Scanare și inspector notificări: consimțământ, istoric, singular/plural și dată | NE |
+| F12 | TalkBack: ordine focus, nume controale, stări selectate, rezultate și reset | NE |
+| F13 | Font mărit, orientare, zoom, derulare, zone tactile, fără suprapuneri | NE |
+| F14 | Simulări educative locale fără acces la date reale sau modificări Android | NE |
+
+## 3. Matrice lecții (55 × 2 limbi × 2 niveluri = 220 variante)
+
+Pentru fiecare variantă: deschidere, titlu, definiție, explicație, exemplu practic, reprezentări asociate, etichete traduse, selecții și rezultate unde există, reset dacă este disponibil, lipsa decupajelor, navigare înapoi. Codurile V sunt pentru dezvoltare, nu etichete de interfață. „—” indică lipsa unei reprezentări în cele trei mapări native verificate, nu o eroare și nu o solicitare de a inventa o schemă. NE = neexecutat; PASS/FAIL numai după testul efectiv.
+
+| Nr. | Lecție (titlu RO din sursă) | Concepte mapate | RO simplu | RO aprofundat | EN simplu | EN aprofundat |
+|---:|---|---|---|---|---|---|
+| 1 | Opțiuni pentru dezvoltatori | V28 | NE | NE | NE | NE |
+| 2 | Depanare USB | V29 | NE | NE | NE | NE |
+| 3 | Animații | V24 | NE | NE | NE | NE |
+| 4 | Bootloader | V25, V30 | NE | NE | NE | NE |
+| 5 | Cache | V26, V31, V34 | NE | NE | NE | NE |
+| 6 | Dimensiunea textului | V22 | NE | NE | NE | NE |
+| 7 | TalkBack | V47 | NE | NE | NE | NE |
+| 8 | Mărirea ecranului | V23 | NE | NE | NE | NE |
+| 9 | Subtitrări | V48 | NE | NE | NE | NE |
+| 10 | Actualizările Android | V45 | NE | NE | NE | NE |
+| 11 | Actualizări de securitate | V20 | NE | NE | NE | NE |
+| 12 | Firmware | V46 | NE | NE | NE | NE |
+| 13 | Google Play Services | V21 | NE | NE | NE | NE |
+| 14 | Notificarea | V44 | NE | NE | NE | NE |
+| 15 | Canale de notificări | V18 | NE | NE | NE | NE |
+| 16 | Notificări silențioase | V44 | NE | NE | NE | NE |
+| 17 | Notificări push | V19 | NE | NE | NE | NE |
+| 18 | Wi-Fi | V15 | NE | NE | NE | NE |
+| 19 | Bluetooth | V41 | NE | NE | NE | NE |
+| 20 | NFC | V42 | NE | NE | NE | NE |
+| 21 | GPS | V16 | NE | NE | NE | NE |
+| 22 | Date mobile | V17 | NE | NE | NE | NE |
+| 23 | Hotspot | V43 | NE | NE | NE | NE |
+| 24 | DNS | V27 | NE | NE | NE | NE |
+| 25 | Phishing | V12, V13 | NE | NE | NE | NE |
+| 26 | Smishing | V12, V13 | NE | NE | NE | NE |
+| 27 | Vishing | V12, V13 | NE | NE | NE | NE |
+| 28 | Coduri QR frauduloase | V12, V13 | NE | NE | NE | NE |
+| 29 | Deepfake | V14 | NE | NE | NE | NE |
+| 30 | Blocarea ecranului | V38 | NE | NE | NE | NE |
+| 31 | Criptare | V04, V05 | NE | NE | NE | NE |
+| 32 | Autentificare în doi pași | V39 | NE | NE | NE | NE |
+| 33 | Biometrie | V40 | NE | NE | NE | NE |
+| 34 | Parolă și PIN | V06 | NE | NE | NE | NE |
+| 35 | Permisiunile aplicațiilor | V11 | NE | NE | NE | NE |
+| 36 | APK | V35 | NE | NE | NE | NE |
+| 37 | Procese în fundal | V36 | NE | NE | NE | NE |
+| 38 | Aplicații de sistem | V37 | NE | NE | NE | NE |
+| 39 | Dezinstalare | V03 | NE | NE | NE | NE |
+| 40 | Ecran tactil | V07 | NE | NE | NE | NE |
+| 41 | Camera foto | V08 | NE | NE | NE | NE |
+| 42 | Microfon | V09 | NE | NE | NE | NE |
+| 43 | Android | — | NE | NE | NE | NE |
+| 44 | Procesor | V02 | NE | NE | NE | NE |
+| 45 | Senzori | — | NE | NE | NE | NE |
+| 46 | Memoria RAM | V26 | NE | NE | NE | NE |
+| 47 | Memorie internă | V26, V33 | NE | NE | NE | NE |
+| 48 | Memorie cache | V26, V31, V34 | NE | NE | NE | NE |
+| 49 | Card microSD | — | NE | NE | NE | NE |
+| 50 | Memorie virtuală | — | NE | NE | NE | NE |
+| 51 | Bateria | V01 | NE | NE | NE | NE |
+| 52 | Cicluri de încărcare | V32 | NE | NE | NE | NE |
+| 53 | Încărcare rapidă | — | NE | NE | NE | NE |
+| 54 | Capacitate (mAh) | V01 | NE | NE | NE | NE |
+| 55 | Degradarea bateriei | V01, V10 | NE | NE | NE | NE |
+
+## 4. Raportarea unei probleme
+
+Identificator test/lecție, dispozitiv, versiune, limbă, nivel, stare, pași de reproducere, rezultat așteptat, rezultat observat și captură fără informații private. Separă observațiile vizuale de erorile funcționale; nu marchează PASS pe baza capturilor unei versiuni anterioare. Nu încărca datele private din telefon în repository.
