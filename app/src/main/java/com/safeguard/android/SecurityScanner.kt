@@ -55,6 +55,7 @@ class SecurityScanner(private val context: Context) {
     )
 
     fun scan(): ScanReport {
+        val counters = ScanCheck.values().associateWith { ScanCoverageCounter() }
         val apps = getInstalledApplications()
         val thirdPartyApps = apps.filter { app ->
             app.packageName != context.packageName && !app.isSystemApp()
@@ -62,7 +63,14 @@ class SecurityScanner(private val context: Context) {
 
         val permissionApps = thirdPartyApps.mapNotNull { app ->
             val granted = sensitivePermissions.mapNotNull { (permission, label) ->
-                if (packageManager.checkPermission(permission, app.packageName) == PackageManager.PERMISSION_GRANTED) {
+                val grantedStatus = try {
+                    when (packageManager.checkPermission(permission, app.packageName)) {
+                        PackageManager.PERMISSION_GRANTED -> true
+                        PackageManager.PERMISSION_DENIED -> false
+                        else -> null
+                    }
+                } catch (_: Exception) { null }
+                if (counters.getValue(ScanCheck.PERMISSIONS).record(grantedStatus)) {
                     label
                 } else {
                     null
@@ -77,32 +85,27 @@ class SecurityScanner(private val context: Context) {
 
         val specialAccess = buildList {
             addEnabledComponents(
-                settingValue = Settings.Secure.getString(
-                    context.contentResolver,
-                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-                ),
+                settingValue = readSecureSetting(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
+                coverage = counters.getValue(ScanCheck.ACCESSIBILITY),
                 category = "Serviciu Accessibility activ",
                 explanation = "Un serviciu Accessibility poate observa sau interacționa cu interfața. Unele servicii legitime au nevoie de acest acces.",
                 target = SettingsTarget.ACCESSIBILITY
             )
 
             addEnabledComponents(
-                settingValue = Settings.Secure.getString(
-                    context.contentResolver,
-                    "enabled_notification_listeners"
-                ),
+                settingValue = readSecureSetting("enabled_notification_listeners"),
+                coverage = counters.getValue(ScanCheck.NOTIFICATIONS),
                 category = "Acces la notificări activ",
                 explanation = "Aplicația poate primi notificările afișate de sistem. Verifică dacă recunoști aplicația și motivul accesului.",
                 target = SettingsTarget.NOTIFICATION_LISTENERS
             )
 
-            val devicePolicyManager = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
             val activeAdmins = try {
-                devicePolicyManager.activeAdmins.orEmpty()
-            } catch (_: Exception) {
-                emptyList()
-            }
-            activeAdmins.forEach { component ->
+                val manager = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
+                if (manager == null) null else manager.activeAdmins.orEmpty()
+            } catch (_: Exception) { null }
+            counters.getValue(ScanCheck.ADMINS).record(activeAdmins?.isNotEmpty())
+            activeAdmins.orEmpty().forEach { component ->
                 val pkg = component.packageName
                 if (pkg != context.packageName) {
                     add(
@@ -117,9 +120,10 @@ class SecurityScanner(private val context: Context) {
                 }
             }
 
-            val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+            val appOps = try { context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager }
+                catch (_: Exception) { null }
             thirdPartyApps.forEach { app ->
-                if (isOpAllowed(appOps, AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, app)) {
+                if (counters.getValue(ScanCheck.OVERLAY).record(readOpAllowed(appOps, AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, app))) {
                     add(
                         SpecialAccessItem(
                             category = "Afișare peste alte aplicații",
@@ -130,7 +134,7 @@ class SecurityScanner(private val context: Context) {
                         )
                     )
                 }
-                if (isOpAllowed(appOps, "android:request_install_packages", app)) {
+                if (counters.getValue(ScanCheck.INSTALL).record(readOpAllowed(appOps, "android:request_install_packages", app))) {
                     add(
                         SpecialAccessItem(
                             category = "Permisiune de solicitare instalare APK",
@@ -141,7 +145,7 @@ class SecurityScanner(private val context: Context) {
                         )
                     )
                 }
-                if (Build.VERSION.SDK_INT >= 30 && isOpAllowed(appOps, "android:manage_external_storage", app)) {
+                if (Build.VERSION.SDK_INT >= 30 && counters.getValue(ScanCheck.ALL_FILES).record(readOpAllowed(appOps, "android:manage_external_storage", app))) {
                     add(
                         SpecialAccessItem(
                             category = "Acces la toate fișierele",
@@ -152,7 +156,7 @@ class SecurityScanner(private val context: Context) {
                         )
                     )
                 }
-                if (isOpAllowed(appOps, AppOpsManager.OPSTR_GET_USAGE_STATS, app)) {
+                if (counters.getValue(ScanCheck.USAGE).record(readOpAllowed(appOps, AppOpsManager.OPSTR_GET_USAGE_STATS, app))) {
                     add(
                         SpecialAccessItem(
                             category = "Acces la datele de utilizare",
@@ -174,7 +178,15 @@ class SecurityScanner(private val context: Context) {
             installedApps = apps.size,
             userApps = thirdPartyApps.size,
             permissionApps = permissionApps,
-            specialAccess = specialAccess
+            specialAccess = specialAccess,
+            coverage = counters.mapValues { (check, counter) ->
+                val applicable = when (check) {
+                    ScanCheck.PERMISSIONS, ScanCheck.OVERLAY, ScanCheck.INSTALL, ScanCheck.USAGE -> thirdPartyApps.isNotEmpty()
+                    ScanCheck.ALL_FILES -> Build.VERSION.SDK_INT >= 30 && thirdPartyApps.isNotEmpty()
+                    else -> true
+                }
+                counter.snapshot(applicable)
+            }
         )
     }
 
@@ -214,13 +226,20 @@ class SecurityScanner(private val context: Context) {
 
     private fun MutableList<SpecialAccessItem>.addEnabledComponents(
         settingValue: String?,
+        coverage: ScanCoverageCounter,
         category: String,
         explanation: String,
         target: SettingsTarget
     ) {
-        settingValue.orEmpty()
-            .split(':')
-            .mapNotNull { ComponentName.unflattenFromString(it) }
+        if (settingValue == null) {
+            coverage.record(null)
+            return
+        }
+        val entries = settingValue.split(':').filter { it.isNotBlank() }
+        val components = entries.mapNotNull { ComponentName.unflattenFromString(it) }
+        if (entries.isEmpty() || components.isNotEmpty()) coverage.record(components.isNotEmpty())
+        if (components.size != entries.size) coverage.record(null)
+        components
             .distinctBy { it.packageName }
             .filter { it.packageName != context.packageName }
             .forEach { component ->
@@ -236,19 +255,31 @@ class SecurityScanner(private val context: Context) {
             }
     }
 
+    private fun readSecureSetting(key: String): String? = try {
+        Settings.Secure.getString(context.contentResolver, key)
+    } catch (_: Exception) { null }
+
     @Suppress("DEPRECATION")
-    private fun isOpAllowed(
-        appOps: AppOpsManager,
+    private fun readOpAllowed(
+        appOps: AppOpsManager?,
         operation: String,
         app: ApplicationInfo
-    ): Boolean = try {
-        val mode = if (Build.VERSION.SDK_INT >= 29) {
-            appOps.unsafeCheckOpNoThrow(operation, app.uid, app.packageName)
-        } else {
-            appOps.checkOpNoThrow(operation, app.uid, app.packageName)
-        }
-        mode == AppOpsManager.MODE_ALLOWED
-    } catch (_: Exception) {
-        false
+    ): Boolean? {
+        if (appOps == null) return null
+        return try {
+            val mode = if (Build.VERSION.SDK_INT >= 29) {
+                appOps.unsafeCheckOpRawNoThrow(operation, app.uid, app.packageName)
+            } else {
+                appOps.checkOp(operation, app.uid, app.packageName)
+            }
+            classifyScanOpMode(mode)
+        } catch (_: Exception) { null }
     }
+}
+
+/** DEFAULT, FOREGROUND, ERRORED and unrecognized modes are not confirmed negatives. */
+internal fun classifyScanOpMode(mode: Int): Boolean? = when (mode) {
+    AppOpsManager.MODE_ALLOWED -> true
+    AppOpsManager.MODE_IGNORED -> false
+    else -> null
 }
