@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -717,7 +718,7 @@ private fun ManualResult(en: Boolean, positiveRo: String, positiveEn: String, ne
     result: Int, onResult: (Int) -> Unit) {
     Text(tr(en, "Ce ai observat?", "What did you observe?"), fontWeight = FontWeight.Bold, color = testNavy)
     listOf(tr(en, positiveRo, positiveEn), tr(en, negativeRo, negativeEn), tr(en, "Nu sunt sigur", "Not sure")).forEachIndexed { i, label ->
-        OutlinedButton(onClick = { onResult(i) }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { onResult(i) }, modifier = Modifier.fillMaxWidth().semantics { selected = result == i }) {
             Text((if (result == i) "✓ " else "") + label)
         }
     }
@@ -790,32 +791,43 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
     var registered by remember { mutableStateOf(emptySet<Int>()) }
     SideEffect { onReading(readings.keys.count { it in types }, sensors.count { it != null }, attempted) }
     DisposableEffect(active, manager, lifecycle) {
+        var accepting = false
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                readings = readings + (event.sensor.type to event.values.toList())
+                if (accepting && active && event.sensor.type in registered) {
+                    readings = readings + (event.sensor.type to event.values.toList())
+                }
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        fun stop() { manager?.unregisterListener(listener); registered = emptySet() }
+        fun stop() {
+            accepting = false
+            manager?.unregisterListener(listener)
+            registered = emptySet()
+        }
         fun start() {
-            if (active && registered.isEmpty()) registered = sensors.filterNotNull().filter {
-                runCatching { manager?.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI) == true }.getOrDefault(false)
-            }.map { it.type }.toSet()
+            if (active && !accepting && lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
+                registered = sensors.filterNotNull().filter {
+                    runCatching { manager?.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI) == true }.getOrDefault(false)
+                }.map { it.type }.toSet()
+                accepting = registered.isNotEmpty()
+            }
         }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> start()
-                Lifecycle.Event.ON_PAUSE -> stop()
+                Lifecycle.Event.ON_PAUSE -> { stop(); active = false }
                 else -> Unit
             }
         }
-        if (lifecycle != null) lifecycle.addObserver(observer) else start()
-        onDispose { lifecycle?.removeObserver(observer); manager?.unregisterListener(listener) }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer); stop() }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr(en, "Pornește citirea. Mișcă ușor telefonul, schimbă lumina din jur sau apropie mâna de senzor. Observă dacă valorile se modifică.",
             "Start reading. Move the phone gently, change surrounding light or move a hand near the sensor. Observe whether readings change."))
-        Button(onClick = { if (!active) { readings = emptyMap(); attempted = true }; active = !active }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { if (!active) { readings = emptyMap(); attempted = true }; active = !active },
+            enabled = lifecycle != null, modifier = Modifier.fillMaxWidth()) {
             Text(if (active) tr(en, "Oprește citirea", "Stop reading") else tr(en, "Pornește citirea", "Start reading"))
         }
         types.forEachIndexed { i, type ->
@@ -834,8 +846,8 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
                 }
             }
         }
-        Text(tr(en, "Sunt valori raportate de Android, nu o calibrare sau o evaluare a preciziei. Un senzor absent nu reprezintă automat o problemă.",
-            "These are Android-reported readings, not calibration or an accuracy assessment. An absent sensor does not automatically indicate a problem."), style = MaterialTheme.typography.bodySmall)
+        Text(tr(en, "Citirea se oprește când părăsești pagina sau aplicația trece în fundal. Pentru o nouă citire, apasă din nou Pornește citirea. Sunt valori raportate de Android, nu o calibrare sau o evaluare a preciziei. Un senzor absent nu reprezintă automat o problemă.",
+            "Reading stops when you leave the page or the app moves into the background. To read again, tap Start reading. These are Android-reported readings, not calibration or an accuracy assessment. An absent sensor does not automatically indicate a problem."), style = MaterialTheme.typography.bodySmall)
     }
 }
 
