@@ -163,32 +163,32 @@ internal fun FoniWiseSecondHandGuide(en: Boolean, onBack: () -> Unit, onHardware
     var preparingReset by rememberSaveable { mutableStateOf(false) }
     val back: () -> Unit = { if (preparingReset) preparingReset = false else onBack() }
     key(preparingReset) {
-        PrivacyPage(if (preparingReset) p(en, "Pregătirea resetării", "Preparing a reset") else p(en, "Telefon second-hand", "Second-hand phone"), en, back) {
+        PrivacyPage(if (preparingReset) p(en, "Pregătirea resetării", "Preparing a reset") else p(en, "Verificarea telefonului", "Phone check"), en, back) {
             if (!preparingReset) {
-                Text(p(en, "Verifică telefonul înainte de cumpărare sau înainte de a introduce date personale. Testele sunt orientative, nu o garanție.",
-                    "Check the phone before purchase or before entering personal data. Checks are informational, not a guarantee."), color = privacyNavy)
+                Text(p(en, "Verifică telefonul, fie că este nou sau deja utilizat, înainte sau după cumpărare ori atunci când observi o problemă. Testele sunt orientative, nu o garanție.",
+                    "Check your phone, whether new or already in use, before or after purchase or whenever you notice a problem. Checks are informational, not a guarantee."), color = privacyNavy)
                 PrivacyTile(p(en, "1. Verifică funcționarea componentelor", "1. Check hardware"),
                     p(en, "Deschide testele reale ale telefonului.", "Open the phone's real checks."), onHardware)
                 PrivacyTile(p(en, "2. Verifică accesul și confidențialitatea", "2. Review access and privacy"),
                     p(en, "Permisiuni, conturi, administratori, partajare.", "Permissions, accounts, administrators, sharing."), onPrivacy)
                 PrivacyTile(p(en, "3. Pregătește resetarea în siguranță", "3. Prepare for a safe reset"),
-                    p(en, "Copii de siguranță, transfer autorizat și FRP.", "Backups, authorized transfer and FRP.")) { preparingReset = true }
+                    p(en, "Dacă ai nevoie de resetare: copii de siguranță, transfer autorizat dacă este cazul și FRP.", "If a reset is needed: backups, authorized transfer if applicable, and FRP.")) { preparingReset = true }
                 PrivacyTile(p(en, "Asistent pentru copii de siguranță", "Backup assistant"),
                     p(en, "Alege o metodă și verifică datele salvate înainte de resetare.", "Choose a method and review saved data before resetting."), onBackup)
-                Text(p(en, "4. După transfer: configurează propriul cont, instalează actualizările disponibile, verifică Play Protect și activează autentificarea în doi pași. Nu restaura automat aplicații necunoscute.",
-                    "4. After transfer: set up your own account, install available updates, review Play Protect and enable two-step verification. Do not automatically restore unfamiliar apps."), color = privacyNavy)
+                Text(p(en, "4. Pentru utilizare în siguranță: instalează actualizările disponibile, verifică Play Protect și activează autentificarea în doi pași. Dacă telefonul a fost preluat de la alt proprietar, configurează propriul cont după transferul autorizat. Nu restaura automat aplicații necunoscute.",
+                    "4. For safe use: install available updates, review Play Protect and enable two-step verification. If the phone was transferred from another owner, set up your own account after the authorized transfer. Do not automatically restore unfamiliar apps."), color = privacyNavy)
             } else {
                 Text(p(en, "Atenție: resetarea completă șterge datele personale din memoria internă. Nu o executa doar pentru a încerca un test.",
                     "Warning: factory reset erases personal data from internal storage. Do not perform it just to try a test."), fontWeight = FontWeight.Bold, color = Color(0xFF795000))
                 val steps = if (en) listOf(
-                    "Confirm that you own the phone or have authorization from its owner. Ask the previous owner to complete authorized account removal and transfer.",
+                    "Confirm that you own the phone or have authorization from its owner. If the phone belonged to someone else, ask the previous owner to complete authorized account removal and transfer.",
                     "Back up important data separately and verify that the copies can be accessed. Some apps, local files and authentication codes may need separate backups.",
                     "Make sure the authorized owner knows the required screen-lock credentials and Google account. FRP (Factory Reset Protection) can require prior account verification. Do not attempt to bypass it.",
                     "Check manufacturer instructions and the selected options for microSD and eSIM. Keep the phone sufficiently charged.",
                     "If abusive tracking is suspected, use a safe device and seek help before changing settings or destroying evidence through a reset.",
                     "Only after these precautions, if you choose to reset, use the manufacturer's official Settings instructions. FoniWise does not open or execute the reset."
                 ) else listOf(
-                    "Confirmă că telefonul îți aparține sau ai acordul proprietarului. Cere fostului proprietar să finalizeze eliminarea autorizată a conturilor și transferul.",
+                    "Confirmă că telefonul îți aparține sau ai acordul proprietarului. Dacă telefonul a aparținut altei persoane, cere fostului proprietar să finalizeze eliminarea autorizată a conturilor și transferul.",
                     "Salvează separat datele importante și verifică dacă poți accesa copiile. Unele aplicații, fișiere locale și coduri de autentificare necesită copii separate.",
                     "Asigură-te că proprietarul autorizat cunoaște datele de deblocare și contul Google necesar. FRP (Factory Reset Protection, protecția după resetare) poate cere verificarea contului anterior. Nu încerca să ocolești protecția.",
                     "Consultă instrucțiunile producătorului și opțiunile pentru microSD și eSIM. Asigură un nivel suficient de încărcare.",
