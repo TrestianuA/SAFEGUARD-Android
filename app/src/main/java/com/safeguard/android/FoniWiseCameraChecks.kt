@@ -68,12 +68,11 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
     var notice by remember { mutableIntStateOf(0) }
     var focusNotice by remember { mutableIntStateOf(0) }
     var camera by remember { mutableStateOf<Camera?>(null) }
-    val view = remember(context) {
-        PreviewView(context).apply {
-            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-            scaleType = PreviewView.ScaleType.FIT_CENTER
-        }
+    fun newPreviewView() = PreviewView(context).apply {
+        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        scaleType = PreviewView.ScaleType.FIT_CENTER
     }
+    var view by remember(context) { mutableStateOf(newPreviewView()) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notice = if (granted) 1 else 2
         if (!granted) currentEvidence(PhoneCheckEvidence(attempted = true, available = 1, permissionDenied = true))
@@ -88,6 +87,7 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
             var provider: ProcessCameraProvider? = null
             var preview: Preview? = null
             val executor = ContextCompat.getMainExecutor(context)
+            val boundView = view
             val streamObserver = Observer<PreviewView.StreamState> { state ->
                 if (!closed) {
                     streaming = state == PreviewView.StreamState.STREAMING
@@ -97,7 +97,7 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
             fun closePreview() {
                 if (closed) return
                 closed = true
-                view.previewStreamState.removeObserver(streamObserver)
+                boundView.previewStreamState.removeObserver(streamObserver)
                 preview?.let { runCatching { provider?.unbind(it) } }
                 camera = null
                 streaming = false
@@ -110,7 +110,7 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
                 }
             }
             lifecycle?.addObserver(pauseObserver)
-            view.previewStreamState.observe(owner, streamObserver)
+            boundView.previewStreamState.observe(owner, streamObserver)
             try {
                 val future = ProcessCameraProvider.getInstance(context)
                 future.addListener({
@@ -129,7 +129,7 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
                             } else {
                                 val useCase = Preview.Builder().build()
                                 preview = useCase
-                                useCase.setSurfaceProvider(view.surfaceProvider)
+                                useCase.setSurfaceProvider(boundView.surfaceProvider)
                                 camera = p.bindToLifecycle(owner, selector, useCase)
                             }
                         } catch (_: Exception) {
@@ -175,13 +175,16 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
                 context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED -> request.launch(Manifest.permission.CAMERA)
                 lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true -> {
                     currentEvidence(PhoneCheckEvidence(attempted = true, available = 1))
+                    view = newPreviewView()
                     active = true
                 }
                 else -> notice = 5
             }
         }, enabled = !active, modifier = Modifier.fillMaxWidth()) { Text(ct(en, "Pornește previzualizarea", "Start preview")) }
         if (active) {
-            AndroidView(factory = { view }, modifier = Modifier.fillMaxWidth().height(260.dp).background(Color.Black))
+            key(view) {
+                AndroidView(factory = { view }, modifier = Modifier.fillMaxWidth().height(260.dp).background(Color.Black))
+            }
             Text(if (streaming) ct(en, "Imagine în direct", "Live preview") else ct(en, "Se așteaptă imaginea…", "Waiting for preview…"),
                 color = cameraNavy, fontWeight = FontWeight.Bold)
             if (streaming) {
