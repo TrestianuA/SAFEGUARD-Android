@@ -274,3 +274,6 @@ A05 build/unit tests confirmate; A06 implementat cu retenție 100/24h și revoca
 
 ### A11 — navigare și stabilitate nativă, 02.12.2026
 A11 candidat d86a70c692eb3f89a4d28597c6e96adcc5ee38cd: Back comun taburi secundare, semantics selected fără redesign, stare saveable ghid second-hand, ViewModel pentru raport hardware agregat la recreare; mesaje RO/EN de întrerupere și retenție, confirmări existente păstrate. CI și fizic NE. 57/50/15, aspect Home și arhive HTML/SVG neschimbate.
+
+### A11e — informare la întreruperea scanării, 02.12.2026
+Candidat 16b4dd460bfae240810b3e7b3260f4c69607d138: mesaje RO/EN distincte în InfoCard existent pentru scanare întreruptă/raport temporar indisponibil/eșec. Fără redesign sau modificări la Home/HTML/SVG. CI candidat și retest fizic NE; helper 13/13 JVM.
