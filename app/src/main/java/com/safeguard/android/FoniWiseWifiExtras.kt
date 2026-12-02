@@ -38,6 +38,8 @@ internal fun summarizeWifiStability(samples: List<WifiStabilitySample>, complete
     return WifiStabilitySummary(samples.size, accepted.size, accepted.count { it.validated }, levels.size,
         levels.minOrNull(), levels.maxOrNull(), complete && samples.size == WIFI_STABILITY_SAMPLES)
 }
+internal fun wifiStabilityNeedsReview(s: WifiStabilitySummary?): Boolean =
+    s != null && s.total > 0 && (s.sameWifi < s.total || s.validated < s.total)
 internal data class WifiExternalSpeed(val download: Double?, val upload: Double?, val latency: Double?, val jitter: Double?)
 internal fun parseWifiManualNumber(text: String): Double? {
     val trimmed = text.trim()
@@ -60,7 +62,7 @@ internal fun wifiExtraEvidenceLabel(en: Boolean, e: PhoneCheckEvidence): String 
             (if (s.minRssi != null && s.maxRssi != null) wt(en, "Semnal: ", "Signal: ") + s.minRssi + " … " + s.maxRssi + " dBm (" + s.rssiCount + wt(en, " citiri).", " readings).") else wt(en, "Semnal indisponibil.", "Signal unavailable.")) +
             wt(en, " Nu măsoară pierderile de pachete.", " Does not measure packet loss.")
     val external = if (speed == null) wt(en, "Viteza reală a internetului nu a fost măsurată în FoniWise.", "Actual internet speed was not measured in FoniWise.")
-        else wt(en, "Rezultate din test extern, introduse manual (neverificate de FoniWise): ", "External test results, entered manually (not verified by FoniWise): ") +
+        else wt(en, "Rezultate din test extern, introduse manual (valorile și rețeaua folosită nu sunt verificate de FoniWise): ", "External test results, entered manually (values and network used not verified by FoniWise): ") +
             wt(en, "Descărcare ", "Download ") + metricNumber(en, speed.download) + " Mbps; " +
             wt(en, "încărcare ", "upload ") + metricNumber(en, speed.upload) + " Mbps; " +
             wt(en, "latență ", "latency ") + metricNumber(en, speed.latency) + " ms; jitter " + metricNumber(en, speed.jitter) + " ms."
@@ -136,8 +138,8 @@ internal fun WifiStabilityPanel(en: Boolean, readLocal: () -> PhoneCheckEvidence
                     else wt(en, "Interval semnal indisponibil", "Signal range unavailable"))
                 if (!running) Text(if (summary.complete) wt(en, "Serie completă", "Complete series") else wt(en, "Serie parțială", "Partial series"), fontWeight = FontWeight.Bold)
             }
-            Text(wt(en, "Citirile sunt instantanee, nu o supraveghere continuă. Nu detectează toate întreruperile dintre citiri și nu măsoară pierderile de pachete, latența sau viteza reală.",
-                "Readings are snapshots, not continuous surveillance. They do not detect every interruption between readings or measure packet loss, latency or actual speed."), style = MaterialTheme.typography.bodySmall)
+            Text(wt(en, "Citirile sunt instantanee, nu o supraveghere continuă. Aceeași rețea este identificată prin conexiunea activă raportată de Android, nu prin identificatorul routerului. Nu detectăm toate întreruperile dintre citiri și nu măsurăm pierderile de pachete, latența sau viteza reală.",
+                "Readings are snapshots, not continuous surveillance. The same network means the active connection reported by Android, not a router identifier. We do not detect every interruption between readings or measure packet loss, latency or actual speed."), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -157,8 +159,8 @@ internal fun WifiExternalSpeedPanel(en: Boolean, onResult: (WifiExternalSpeed?) 
             Text(wt(en, "Viteza reală a internetului — test extern", "Actual internet speed — external test"), fontWeight = FontWeight.Bold, color = extraNavy)
             Text(wt(en, "Deschide opțional testul oficial Cloudflare în browser. Cloudflare primește adresa IP și poate prelucra datele de măsurare conform politicii sale de confidențialitate. Testul consumă trafic, iar volumul este controlat de serviciul extern, nu de FoniWise.",
                 "Optionally open the official Cloudflare test in your browser. Cloudflare receives your IP address and may process measurement data under its privacy policy. The test uses data; the external service, not FoniWise, controls the amount."))
-            Text(wt(en, "Rămâi pe Wi-Fi și verifică în browser că nu ai trecut pe date mobile. Poți opri testul din browser. FoniWise nu pornește singur trafic, nu citește pagina și nu preia automat rezultatele.",
-                "Stay on Wi-Fi and check in the browser that you have not switched to mobile data. You can stop the test in the browser. FoniWise does not initiate test traffic, read the page or retrieve results automatically."))
+            Text(wt(en, "Rămâi pe Wi-Fi. Dacă vrei să eviți trecerea pe date mobile, le poți opri manual înainte de test. FoniWise nu poate controla rețeaua folosită de browser. Poți închide testul din browser. FoniWise nu pornește singur trafic, nu citește pagina și nu preia automat rezultatele.",
+                "Stay on Wi-Fi. To avoid a switch to mobile data, you can turn it off manually before the test. FoniWise cannot control the network used by the browser. You can close the test in the browser. FoniWise does not initiate test traffic, read the page or retrieve results automatically."))
             OutlinedButton(onClick = {
                 openError = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.cloudflare.com/privacypolicy/"))) }.isFailure
             }, modifier = Modifier.fillMaxWidth()) { Text(wt(en, "Politica de confidențialitate Cloudflare (extern)", "Cloudflare privacy policy (external)")) }
@@ -178,8 +180,8 @@ internal fun WifiExternalSpeedPanel(en: Boolean, onResult: (WifiExternalSpeed?) 
             if (launched) {
                 HorizontalDivider()
                 Text(wt(en, "Notează rezultatele din browser (opțional)", "Note browser results (optional)"), fontWeight = FontWeight.Bold, color = extraNavy)
-                Text(wt(en, "Introdu numai valorile afișate de test. Lasă necompletat ce nu ai măsurat. Aceste valori sunt confirmate manual, nu verificate automat.",
-                    "Enter only values shown by the test. Leave unmeasured values blank. These values are manually recorded, not automatically verified."))
+                Text(wt(en, "Introdu numai valorile afișate de test. Lasă necompletat ce nu ai măsurat. Valorile și rețeaua folosită nu sunt verificate automat.",
+                    "Enter only values shown by the test. Leave unmeasured values blank. The values and network used are not verified automatically."))
                 labels.forEachIndexed { index, label ->
                     OutlinedTextField(value = fields[index], onValueChange = { value ->
                         fields = fields.toMutableList().also { it[index] = value.take(12) }
