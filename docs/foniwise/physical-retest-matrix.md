@@ -95,3 +95,15 @@ Pentru fiecare variantă: deschidere, titlu, definiție, explicație, exemplu pr
 ## 4. Raportarea unei probleme
 
 Identificator test/lecție, dispozitiv, versiune, limbă, nivel, stare, pași de reproducere, rezultat așteptat, rezultat observat și captură fără informații private. Separă observațiile vizuale de erorile funcționale; nu marchează PASS pe baza capturilor unei versiuni anterioare. Nu încărca datele private din telefon în repository.
+
+## 5. Retestare suplimentară — ghiduri practice (02.12.2026)
+
+Candidat nou de cod: `009d1f5ac4654d9146c8fcfbe09d91239cf7d4fa`, neinstalat și fără rezultat CI confirmat la consemnare. Matricea anterioară rămâne reper pentru candidatul instalat dimineața. Utilizatorul aprobă aspectul general și fontul bibliotecii, nu toate rezultatele fizice.
+
+| ID | Verificare RO și EN | Rezultat |
+|---|---|---|
+| G01 | Cache Advisor: cinci pași, avertismentul lângă acțiune, exemplu informativ complet derulabil, buton Deschide lista aplicațiilor | NE |
+| G02 | Deschidere listă → alegere aplicație → Stocare → identificarea Golire cache; revenire în FoniWise cu ghidul disponibil, fără golirea datelor | NE |
+| G03 | Asistent securitate: toate cele trei etape, pașii numerotați, deschiderea destinațiilor Android, revenire la etapa curentă, Înapoi/Închide/Finalizează | NE |
+| G04 | Dialoguri informative: fără titlurile Ce face?/Ce NU face?, explicațiile și limitele importante păstrate; RO/EN, derulare, font mărit, TalkBack | NE |
+| G05 | Regresie bibliotecă, Home, limbă și date locale după actualizarea noului candidat | NE |
