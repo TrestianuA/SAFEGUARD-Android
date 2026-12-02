@@ -361,3 +361,14 @@ Regula 100 evenimente/24h și ștergere la revocare detectată aprobată explici
 
 ### A06 — implementare și validare parțială, 02.12.2026
 A05h: PASS pentru compilare și unit tests, workflow 46925247471/job 143618029451; audit manifest/semnătură separat al candidatului și A05a–g fizic NE. A06a: codec JVM 6/6 PASS (blob verificat), persistență și integrare NE. A06b–f NE. Candidat A06 a716c5f9fab6dd8123d9af0731f1f3b9cf80aeb5, Gradle CI neconfirmat. Retest explicit: revocare și reacordare fără detectare intermediară, deconectare temporară, acces necunoscut, snapshot la refresh, expirare 24h inclusiv limită și scriere asincronă. Fără declarare test fizic.
+
+## A10 — criterii propuse de integrare test nativ, 02.12.2026
+| ID | Criteriu A10 (condiționat de aprobarea integrării) | Rezultat |
+|---|---|---|
+| A10a | Furnizor autorizat, cost/limită trafic, licență, informare IP și condiții de date aprobate | NE |
+| A10b | INTERNET și audit izolare date; acord per test, TLS, domenii autorizate, fără identificatori inutili | NE |
+| A10c | Network Wi-Fi original validat, fără VPN/fallback mobil; anulare la pierdere/rețea schimbată | NE |
+| A10d | Buget bytes, deadline, timeout, anulare și cleanup, server indisponibil, măsurători valide/limitate | NE |
+| A10e | Debite/latență/jitter reale definite, rezultate native vs manuale, fără diagnostic sau scor fals | NE |
+| A10f | Teste fizice, trafic și persistență, RO/EN, accesibilitate, Data safety și politica înainte de release | NE |
+A10 analiză documentară fără implementare. A06 CI încă neconfirmat. Funcția locală și browserul existent rămân neschimbate.
