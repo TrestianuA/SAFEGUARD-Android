@@ -120,8 +120,12 @@ internal fun FoniWisePrivacyGuide(en: Boolean, scan: ScanReport?, onBack: () -> 
                         val apps = scan.permissionApps.filter { app -> app.grantedPermissions.any { it in labels } }
                         Text(p(en, "Doar aplicații terțe vizibile cu permisiuni acordate la momentul scanării; nu istoric de utilizare.",
                             "Only visible third-party apps with granted permissions at scan time; not usage history."), style = MaterialTheme.typography.bodySmall)
-                        if (apps.isEmpty()) Text(p(en, "Nicio aplicație terță găsită în această categorie. Aceasta nu exclude monitorizarea.",
-                            "No third-party app found in this category. This does not rule out monitoring."))
+                        val coverage = scan.coverageFor(ScanCheck.PERMISSIONS)
+                        Text(coverage.label(en), fontWeight = FontWeight.SemiBold, color = privacyNavy)
+                        if (coverage.hasUnknown()) Text(p(en, "Verificarea generală a permisiunilor a fost incompletă. Lista de mai jos poate omite aplicații; verifică și în Setări.",
+                            "The overall permission review was incomplete. The list below may omit apps; also review Settings."))
+                        if (apps.isEmpty()) Text(p(en, "Nicio aplicație terță confirmată prin citirile disponibile în această categorie. Aceasta nu exclude monitorizarea.",
+                            "No third-party app confirmed by available readings in this category. This does not rule out monitoring."))
                         apps.forEach { app ->
                             val detail = app.grantedPermissions.filter { it in labels }.joinToString(" · ") {
                                 if (!en) it else when (it) {
@@ -138,8 +142,12 @@ internal fun FoniWisePrivacyGuide(en: Boolean, scan: ScanReport?, onBack: () -> 
                     } else {
                         val label = if (topic == 3) "Administrator dispozitiv activ" else "Serviciu Accessibility activ"
                         val items = scan.specialAccess.filter { it.category == label }
-                        if (items.isEmpty()) Text(p(en, "Niciun rezultat disponibil în această categorie la ultima scanare. Verifică și în Setări.",
-                            "No result available in this category at the last scan. Also review Settings."))
+                        val coverage = scan.coverageFor(if (topic == 3) ScanCheck.ADMINS else ScanCheck.ACCESSIBILITY)
+                        Text(coverage.label(en), fontWeight = FontWeight.SemiBold, color = privacyNavy)
+                        if (coverage.hasUnknown()) Text(p(en, "Rezultatul poate fi incomplet sau indisponibil. Verifică în Setări.",
+                            "The result may be incomplete or unavailable. Review Settings."))
+                        if (items.isEmpty()) Text(p(en, "Niciun acces confirmat prin citirile disponibile în această categorie. Verifică și în Setări.",
+                            "No access confirmed by available readings in this category. Also review Settings."))
                         items.forEach { item -> PrivacyTile(item.appLabel, item.packageName) { onApp(item.packageName) } }
                     }
                 }
