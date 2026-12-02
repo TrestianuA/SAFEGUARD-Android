@@ -398,3 +398,6 @@ Candidat d86a70c692eb3f89a4d28597c6e96adcc5ee38cd: A11a/b/c/d/f intervenții în
 
 ### Stabilizare finală FoniWise 1.0 — decizie aprobată și prevalidare A11e, 02.12.2026
 A06 #598/run 46930435778/job 143637276019 confirmat direct success pentru candidat a716c5f; unit tests/build/verify/upload success, artefact 15632957642 disponibil. A06 fizic NE. A11 CI neconfirmat, A11e corecție proiectată: indicator de stare fără date de scanare, mesaj întrerupere/rezultat pierdut, fără reluare automată; toate A11a–f fizic NE. Stabilizare 1.0 aprobată, fără extinderi majore.
+
+### A11e — implementare, validare restantă, 02.12.2026
+A11 #618 run 46935344827/job 143655366689 success direct și capturi, APK artifact 15634983621. A11e candidat 16b4dd460bfae240810b3e7b3260f4c69607d138: helper de stare 13/13 Kotlin/JVM local, două teste JUnit noi neexecutate în Gradle, CI neconfirmat. Toate A11a–f fizic NE. A11e retest explicit scanare activă la recreare, rezultat anterior pierdut, eșec distinct, cold start fără stare, revenire din Setări, pornire manuală și RO/EN; nu se salvează raportul.
