@@ -280,3 +280,6 @@ Candidat 16b4dd460bfae240810b3e7b3260f4c69607d138: mesaje RO/EN distincte în In
 
 ### Terminologie generală — Verificarea telefonului, 02.12.2026
 Titularul aprobă redenumirea ghidului Telefon second-hand în Verificarea telefonului / Phone check, recomandări raport generalizate, exemple resetare și transfer condiționat. Candidat 9921d104a72ac97423470b0bb7116b57f49d544b. Fără schimbări de geometrie, culori, pictograme, Home, HTML/SVG sau funcționalitate. 57/50/15, CI în desfășurare și fizic NE. Denumirile istorice din documente sunt păstrate ca evidență, noua terminologie le înlocuiește în aplicație.
+
+### Confirmare CI — terminologie generală, 03.12.2026
+Candidat 9921d104a72ac97423470b0bb7116b57f49d544b: CI #637 (46962000494) și #686 (46962018617) completed/success, verificat direct. Audit semnătură și permisiuni CI success, verificare locală noului binar și testare fizică NE. Termenii RO/EN verificați în sursă, randarea fizică rămâne NE. Testarea fizică precedă pregătirea Play.
