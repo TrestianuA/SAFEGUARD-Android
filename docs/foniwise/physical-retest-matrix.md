@@ -166,3 +166,13 @@ Candidat `25b3e353b3033591f2789d5614077fecb42faacb`; validarea fizică rămâne 
 | E05 | Lanternă: detectarea caracteristicii bliț, aprindere/stingere manuală în Setări rapide, confirmări separate, problemă observată, reset și lipsa caracteristicii | NE |
 | E06 | Wi-Fi: citire la cerere, rețea absentă/alt transport/Wi-Fi validat/nevalidat/portal de autentificare, VPN, revenire din setări | NE |
 | E07 | Ghid și raport 10/10, sărire/repetare, RO/EN, accesibilitate, ecran mic, lipsa accesului la cameră/locație și a traficului de test | NE |
+
+## 11. Analizor Wi-Fi — etapa locală și explicații (02.12.2026)
+Candidat `dc0eb52d7eade1df6341b8819717786e9a4da725`. Validare fizică NE.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| W01 | Citire manuală, RSSI/dBm, viteză legătură/Mbps, frecvență MHz, praguri orientative și câmpuri indisponibile; comparație cu Android | NE |
+| W02 | Monitorizare aproximativ 2 s, pornire/oprire, pauză la fundal/ieșire, reconectare, VPN/transport diferit, Android 8–15 după disponibilitate | NE |
+| W03 | Locuri denumite manual, captură proaspătă, maximum 12, reset, fără GPS/SSID/BSSID, fără date fictive, raport număr puncte și ultima citire | NE |
+| W04 | Explicații dBm/Mbps/MHz/GHz și internet validat, font mare, TalkBack, landscape; stări necunoscute și lipsa accesului INTERNET | NE |
