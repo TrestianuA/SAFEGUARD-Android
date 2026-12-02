@@ -257,3 +257,18 @@ Candidat nativ `4c19db1ebc507585dd3a9ecb062f210b0e7a5d28`. Toate verificările f
 | Q04 | Metode, limite și recomandări specifice tuturor testelor; rezultate externe Wi-Fi distincte, inclusiv nevalidate; orientare second-hand spre ghid și confidențialitate | NE |
 | Q05 | Font mare, ecrane mici/landscape (inclusiv spațiul util touch/display/multitouch cu noul footer), TalkBack, navigare, fără salvare/export/transmisie, fără schimbări de permisiuni | NE |
 | Q06 | Repetare/anulare în timpul camerei, microfonului și GPS, ieșire în fundal; oprire resurse conform testelor anterioare; raport nu preia date brute | NE |
+
+## 19. Audit general — corecție lifecycle senzori și accesibilitate, 02.12.2026
+Candidat `7292699b3c44449237e3faf33409af8e963d7547`, CI nou neconfirmat.
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| A01a | Pornește citirea senzorilor, oprește, repornește de cel puțin trei ori; valori noi și stări de înregistrare coerente | NE |
+| A01b | Citire activă, Home/recente/Setări și revenire: listener oprit, fără repornire automată; numai acțiunea utilizatorului reia citirea | NE |
+| A01c | Ieșire/repetare/sărire și rotație în timpul citirii; callback-urile tardive nu modifică rezultatul altui test | NE |
+| A03a | TalkBack anunță selecția observațiilor la afișaj/difuzor/vibrație; selecția unică, font mare, ambele limbi | NE |
+| A07a | Ieșirea din secțiune și recrearea activității: verifică avertismentul și pierderea documentată a raportului, fără persistență implicită | NE |
+| A08a | Touch/display/multitouch la font mărit, orientare orizontală și ecran mic: suprafață de test utilă și controale accesibile | NE |
+| A06a | Inspector notificări: consimțământ, metadate locale, revocare acces, limita istoricului, ștergere și relansare; fără titlu/conținut | NE |
+| A11a | Trasee Home/second-hand/confidențialitate/backup/teste, Înapoi și restaurarea stării; fără dialoguri informative suprapuse | NE |
+
+Auditul general: `docs/foniwise/general-integration-audit.md`. A02, A12, A13 și alte remedieri deschise necesită teste dedicate după implementare. Nu marca PASS înainte de verificare.
