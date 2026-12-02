@@ -157,3 +157,12 @@ Candidat `29e9d03e4eee099b8249c3b6311b802520e3f053`. Utilizatorul nu are acces l
 | E02 | Butoane volum: pornire, +/− separat, apăsări repetate, oprire, reset prin test nou; comportament normal al volumului | NE |
 | E03 | Evenimente volum în afara testului, la pierderea focusului/ieșire, TalkBack și interceptare de sistem; fără rezultate fabricate | NE |
 | E04 | Verificare ghidată 8/8, sărire/repetare, raport parțial/final, cele șase verificări anterioare; ecran mic, font mare, landscape | NE |
+
+## 10. Lanternă și Wi-Fi — 02.12.2026
+Candidat `25b3e353b3033591f2789d5614077fecb42faacb`; validarea fizică rămâne amânată, nu eliminată. Ghidul și raportul cuprind zece teste.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| E05 | Lanternă: detectarea caracteristicii bliț, aprindere/stingere manuală în Setări rapide, confirmări separate, problemă observată, reset și lipsa caracteristicii | NE |
+| E06 | Wi-Fi: citire la cerere, rețea absentă/alt transport/Wi-Fi validat/nevalidat/portal de autentificare, VPN, revenire din setări | NE |
+| E07 | Ghid și raport 10/10, sărire/repetare, RO/EN, accesibilitate, ecran mic, lipsa accesului la cameră/locație și a traficului de test | NE |
