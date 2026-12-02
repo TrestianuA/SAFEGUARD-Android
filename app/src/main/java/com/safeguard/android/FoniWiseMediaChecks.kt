@@ -103,7 +103,10 @@ internal fun BluetoothPhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEv
     val currentEvidence by rememberUpdatedState(onEvidence)
     val feature = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) }
     val permission = Manifest.permission.BLUETOOTH_CONNECT
+    val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
+    var permissionNotice by remember { mutableStateOf(false) }
     fun read() {
+        if (lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) return
         val allowed = Build.VERSION.SDK_INT < 31 || context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         val state = if (!feature || !allowed) classifyPhoneBluetooth(feature, allowed, null, null) else runCatching {
             val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
@@ -117,7 +120,8 @@ internal fun BluetoothPhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEv
         currentEvidence(PhoneCheckEvidence(attempted = true, bluetoothState = state))
     }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) read() else currentEvidence(PhoneCheckEvidence(attempted = true, bluetoothState = PhoneBluetoothState.PERMISSION_DENIED))
+        permissionNotice = granted
+        if (!granted) currentEvidence(PhoneCheckEvidence(attempted = true, bluetoothState = PhoneBluetoothState.PERMISSION_DENIED))
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -131,9 +135,11 @@ internal fun BluetoothPhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEv
         Text(m(en, "Pe Android 12 sau mai nou, accesul la dispozitive din apropiere este necesar pentru această citire. Nu căutăm dispozitive, nu citim numele sau adresele lor și nu asociem automat accesorii.",
             "On Android 12 or later, Nearby devices access is needed for this reading. We do not scan devices, read names or addresses, or pair accessories automatically."), style = MaterialTheme.typography.bodyMedium)
         Button(onClick = {
+            permissionNotice = false
             if (feature && Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) request.launch(permission)
             else read()
         }, modifier = Modifier.fillMaxWidth()) { Text(m(en, "Verifică Bluetooth", "Check Bluetooth")) }
+        if (permissionNotice) Text(m(en, "Permisiune acordată. Apasă din nou pentru verificare.", "Permission granted. Tap again to check."))
         if (evidence.attempted) {
             Surface(color = mediaPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -177,6 +183,12 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
         livePeak = 0
         elapsed = 0
     }
+    fun permissionGranted() = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    fun discardForPermissionLoss() {
+        clearClip()
+        notice = 2
+        currentEvidence(PhoneCheckEvidence(attempted = true, available = 1, permissionDenied = true))
+    }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notice = if (granted) 1 else 2
         if (!granted) currentEvidence(PhoneCheckEvidence(attempted = true, available = 1, permissionDenied = true))
@@ -210,7 +222,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
             var count = 0
             var peak = 0
             try {
-                check(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+                check(permissionGranted())
                 val minimum = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
                 check(minimum > 0)
                 val device = AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
@@ -222,6 +234,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
                 val start = SystemClock.elapsedRealtime()
                 while (count < samples.size && SystemClock.elapsedRealtime() - start < MAX_RECORD_MS &&
                     lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
+                    check(permissionGranted())
                     val n = device.read(samples, count, minOf(1600, samples.size - count), AudioRecord.READ_NON_BLOCKING)
                     check(n >= 0)
                     if (n > 0) {
@@ -234,6 +247,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
                     elapsed = (SystemClock.elapsedRealtime() - start).toInt().coerceIn(0, 5000)
                     delay(20)
                 }
+                check(permissionGranted())
                 check(count > 0)
                 if (lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
                     clip = samples.copyOf(count)
@@ -244,8 +258,10 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
-                notice = 4
-                currentEvidence(PhoneCheckEvidence(attempted = true, available = 1, mediaError = true))
+                if (!permissionGranted()) discardForPermissionLoss() else {
+                    notice = 4
+                    currentEvidence(PhoneCheckEvidence(attempted = true, available = 1, mediaError = true))
+                }
             } finally {
                 runCatching { recorder?.stop() }
                 runCatching { recorder?.release() }
@@ -255,6 +271,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
             val data = clip
             var track: AudioTrack? = null
             try {
+                check(permissionGranted())
                 check(data != null && data.isNotEmpty())
                 val device = AudioTrack.Builder()
                     .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
@@ -267,20 +284,36 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
                 device.play()
                 check(device.playState == AudioTrack.PLAYSTATE_PLAYING)
                 val deadline = SystemClock.elapsedRealtime() + data.size * 1000L / SAMPLE_RATE + 1500L
-                while (SystemClock.elapsedRealtime() < deadline && device.playbackHeadPosition < data.size) delay(50)
+                while (SystemClock.elapsedRealtime() < deadline && device.playbackHeadPosition < data.size) {
+                    check(permissionGranted())
+                    delay(50)
+                }
+                check(permissionGranted())
                 check(device.playbackHeadPosition >= data.size)
                 currentEvidence(evidence.copy(accepted = true, observation = -1, mediaError = false))
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
-                notice = 5
-                currentEvidence(evidence.copy(accepted = false, observation = -1, mediaError = true))
+                if (!permissionGranted()) discardForPermissionLoss() else {
+                    notice = 5
+                    currentEvidence(evidence.copy(accepted = false, observation = -1, mediaError = true))
+                }
             } finally {
                 runCatching { track?.stop() }
                 runCatching { track?.release() }
             }
         }
         mode = 0
+    }
+    // A clip waiting to be played must not survive a detected permission loss.
+    LaunchedEffect(clip != null, mode) {
+        while (clip != null && mode == 0) {
+            if (!permissionGranted()) {
+                discardForPermissionLoss()
+                break
+            }
+            delay(250)
+        }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
