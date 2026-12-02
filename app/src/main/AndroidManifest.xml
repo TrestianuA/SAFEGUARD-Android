@@ -4,6 +4,8 @@
     <!-- Broad visibility is needed for this prototype's core local security scan.
          Google Play distribution requires a policy declaration and approval. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Read current network capabilities only; no traffic or location access. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="false"
