@@ -410,3 +410,6 @@ SAFEGUARD #682 run 46951307905/job 143713036993, merge temporar b6db5c7 cu tree 
 
 ### Actualizare terminologie înaintea retestării — 02.12.2026
 Candidat 9921d104a72ac97423470b0bb7116b57f49d544b; titlu Verificarea telefonului / Phone check, recomandări generale, transfer condiționat; 3 fișiere text RO/EN, fără logică nouă. CI #637 și #686 in_progress la verificare, audit binar nou NE. Retest titlu card și ghid, raport, lecția resetare în ambele limbi, text la font mărit, Back și subghiduri, fără pierderea avertismentelor FRP/backup. Toate testele fizice rămân NE. Testarea fizică și eventualele remedieri preced pregătirea Play conform aprobării titularului.
+
+### Confirmare CI — terminologie generală, 03.12.2026
+Candidat 9921d104a72ac97423470b0bb7116b57f49d544b: CI #637 (46962000494) și #686 (46962018617) completed/success, verificat direct. Audit semnătură și permisiuni CI success, verificare locală noului binar și testare fizică NE. Termenii RO/EN verificați în sursă, randarea fizică rămâne NE. Testarea fizică precedă pregătirea Play.
