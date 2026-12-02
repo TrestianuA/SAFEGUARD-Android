@@ -199,3 +199,14 @@ Candidat nativ `6399b2ebbdbfd31ef6668a6a0a36a68830639016`. Aprobare de extindere
 | B03 | Nouă categorii, confirmare manuală, nu se aplică, neconfirmat, exclusivitate, reset, fără garanție automată; TalkBack și font mare | NE |
 | B04 | Lecția 57 în Memorie și stocare, căutare, dicționar, două niveluri, RO/EN; V50 opt stări, pierdere virtuală, recuperare condiționată, reset | NE |
 | B05 | Verificare pe dispozitiv cu date de test neimportante: copii reale prin instrumentele oficiale, integritate, restaurare fără resetarea telefonului personal; fără permisiuni noi, acces la fișiere sau transmisie FoniWise | NE |
+
+## 14. Bluetooth și microfon — 02.12.2026
+Candidat nativ `9c038f1f9890f842df8606f857c156473256c988`. Ghidul hardware cuprinde 12 verificări. Toate verificările fizice precedente rămân NE.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| M01 | Bluetooth: caracteristică absentă, oprit/pornit/tranziție, profil A2DP/Headset conectat sau absent, permisiune refuzată/acordată pe API31+, revenire din Setări, observație manuală | NE |
+| M02 | Bluetooth: accesorii LE Audio sau non-audio neacoperite, fără scanare/asociere automată/identificatori; lipsa profilului nu este defect | NE |
+| M03 | Microfon: cerere explicită RECORD_AUDIO, refuz/acord/revocare, pornire distinctă după acord, captură maxim 5 secunde, nivel relativ, redare, confirmare manuală, lipsă semnal/erori | NE |
+| M04 | Microfon: oprire, ștergere, repetare, Înapoi/sărire, ON_PAUSE, schimbare orientare, blocare ecran, eliberare AudioRecord/AudioTrack, fără fișier sau trafic, rutare media | NE |
+| M05 | Ghid/raport 12/12, rezultate incomplete și indisponibile, reluare individuală, font mare, TalkBack, ecrane mici și regresie anterioară | NE |
