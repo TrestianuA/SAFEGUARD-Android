@@ -269,13 +269,14 @@ private fun SafeguardScreen(
     fun startScan() {
         scanning = true
         error = null
+        report = null
         scope.launch {
             try {
                 report = withContext(Dispatchers.IO) {
                     SecurityScanner(context.applicationContext).scan()
                 }
             } catch (exception: Exception) {
-                error = exception.localizedMessage
+                error = "scan_failed"
             } finally {
                 scanning = false
             }
@@ -493,7 +494,7 @@ private fun SafeguardScreen(
                 ) {
                     Text(if (scanning) (if (helpEnglish) "Scanning…" else "Se scanează…") else if (report == null) (if (helpEnglish) "Start scan" else "Începe scanarea") else (if (helpEnglish) "Scan again" else "Scanează din nou"))
                 }
-                error?.let { InfoCard((if (helpEnglish) "Scan failed. Please try again." else "Scanarea nu a putut fi finalizată. Încearcă din nou.") + (if (it.isNotBlank()) " ($it)" else "")) }
+                error?.let { InfoCard(if (helpEnglish) "Scan unavailable. No current result is available. Please try again." else "Scanare indisponibilă. Nu există un rezultat actual. Încearcă din nou.") }
                 report?.let { scan ->
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -505,7 +506,28 @@ private fun SafeguardScreen(
                         }
                     }
                     Section(if (helpEnglish) "Special access" else "Accesări speciale", if (helpEnglish) "These are not automatically threats. Check whether you recognize the apps." else "Nu reprezintă automat amenințări. Verifică dacă recunoști aplicațiile.")
-                    if (scan.specialAccess.isEmpty()) InfoCard(if (helpEnglish) "No special access found in the checked categories." else "Nu au fost găsite accesări speciale în categoriile verificate.")
+                    val specialChecks = ScanCheck.values().filter { it != ScanCheck.PERMISSIONS }
+                    val specialUnknown = specialChecks.any { scan.coverageFor(it).hasUnknown() }
+                    Surface(color = paleGreen, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(if (helpEnglish) "Check coverage" else "Acoperirea verificărilor", fontWeight = FontWeight.Bold, color = navy)
+                            specialChecks.forEach { check ->
+                                val coverage = scan.coverageFor(check)
+                                Text((if (helpEnglish) check.en else check.ro) + " — " + coverage.label(helpEnglish), color = navy)
+                            }
+                            if (specialUnknown) Text(if (helpEnglish) "Android did not provide a conclusive result for every check. Review the incomplete categories in Settings."
+                                else "Android nu a oferit un rezultat concludent pentru toate verificările. Consultă în Setări categoriile incomplete.", color = navy)
+                        }
+                    }
+                    if (scan.specialAccess.isEmpty()) InfoCard(if (specialUnknown) {
+                        if (helpEnglish) "No special access confirmed by available readings. Some checks are incomplete or unavailable."
+                        else "Niciun acces special confirmat prin citirile disponibile. Unele verificări sunt incomplete sau indisponibile."
+                    } else {
+                        if (helpEnglish) "No special access reported within the checked scope."
+                        else "Nu a fost raportat acces special în limitele analizei."
+                    })
+                    else InfoCard(if (helpEnglish) "Needs attention: review the reported configurations. They are not necessarily threats."
+                        else "Necesită atenție: analizează configurările raportate. Nu sunt neapărat amenințări.")
                     scan.specialAccess.forEach { item ->
                         Card {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -525,7 +547,19 @@ private fun SafeguardScreen(
                     }) {
                         Text(if (helpEnglish) "Understand what permissions mean" else "Înțelege ce înseamnă permisiunile")
                     }
-                    if (scan.permissionApps.isEmpty()) InfoCard(if (helpEnglish) "No third-party apps found with the checked permissions." else "Nu au fost găsite aplicații terțe cu permisiunile verificate.")
+                    val permissionCoverage = scan.coverageFor(ScanCheck.PERMISSIONS)
+                    InfoCard(permissionCoverage.label(helpEnglish))
+                    if (permissionCoverage.hasUnknown()) InfoCard(if (helpEnglish) "Some permission readings are inconclusive. The displayed list may be incomplete."
+                        else "Unele citiri ale permisiunilor sunt neconcludente. Lista afișată poate fi incompletă.")
+                    if (scan.permissionApps.isEmpty()) InfoCard(if (permissionCoverage.hasUnknown()) {
+                        if (helpEnglish) "No granted permission confirmed by the available readings."
+                        else "Nicio permisiune acordată confirmată prin citirile disponibile."
+                    } else if (permissionCoverage.state == ScanCoverageState.NOT_APPLICABLE) {
+                        if (helpEnglish) "No visible third-party apps in scope." else "Nu există aplicații terțe vizibile în limitele analizei."
+                    } else {
+                        if (helpEnglish) "No granted sensitive permissions reported within the checked scope."
+                        else "Nu au fost raportate permisiuni sensibile acordate în limitele analizei."
+                    })
                     scan.permissionApps.take(40).forEach { app ->
                         Card {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
