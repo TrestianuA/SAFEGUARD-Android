@@ -271,3 +271,6 @@ Audit static și modificări native punctuale Bluetooth, microfon, cameră; GPS 
 
 ### A06 — informare Inspector notificări, 02.12.2026
 A05 build/unit tests confirmate; A06 implementat cu retenție 100/24h și revocare detectată, texte RO/EN de informare și ștergere, refresh la intrarea în tab Inspector, fără redesign/Home. Codec 6/6 teste Kotlin locale, CI candidat neconfirmat și fizic NE. 57/50/15, arhive HTML/SVG intacte. A10 după confirmarea CI.
+
+### A11 — navigare și stabilitate nativă, 02.12.2026
+A11 candidat d86a70c692eb3f89a4d28597c6e96adcc5ee38cd: Back comun taburi secundare, semantics selected fără redesign, stare saveable ghid second-hand, ViewModel pentru raport hardware agregat la recreare; mesaje RO/EN de întrerupere și retenție, confirmări existente păstrate. CI și fizic NE. 57/50/15, aspect Home și arhive HTML/SVG neschimbate.
