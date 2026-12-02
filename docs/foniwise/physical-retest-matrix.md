@@ -107,3 +107,14 @@ Candidat nou de cod: `009d1f5ac4654d9146c8fcfbe09d91239cf7d4fa`, neinstalat și 
 | G03 | Asistent securitate: toate cele trei etape, pașii numerotați, deschiderea destinațiilor Android, revenire la etapa curentă, Înapoi/Închide/Finalizează | NE |
 | G04 | Dialoguri informative: fără titlurile Ce face?/Ce NU face?, explicațiile și limitele importante păstrate; RO/EN, derulare, font mărit, TalkBack | NE |
 | G05 | Regresie bibliotecă, Home, limbă și date locale după actualizarea noului candidat | NE |
+
+## 6. Navigare în pagini separate — 02.12.2026
+Candidat de cod `de7e5c94323647abcd4c686a799fd925282a2552`. Testele suplimentare se execută după confirmarea CI și actualizarea locală compatibilă. Nu se transformă rezultate ale versiunilor vechi în PASS pentru candidatul nou.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| P01 | Asistent securitate și Cache Advisor: pagină completă, fără fundalul paginii precedente vizibil; titlu și Înapoi; toate instrucțiunile și controalele | NE |
+| P02 | Despre, antifraudă, permisiuni, dezvoltatori, RAM, baterie, actualizări: pagini complete, revenire la origine, derulare | NE |
+| P03 | Înapoi din antet și Android, revenire din Setări la ghid/etapă, păstrare poziție listă și limbă | NE |
+| P04 | Ecran mic, landscape, font mărit, TalkBack; butoane accesibile, fără decupaj | NE |
+| P05 | Confirmările explicite scanare, acces notificări, ștergere istoric rămân distincte; anularea nu declanșează acțiuni | NE |
