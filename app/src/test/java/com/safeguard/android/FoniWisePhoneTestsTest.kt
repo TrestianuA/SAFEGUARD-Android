@@ -5,6 +5,8 @@ import android.os.BatteryManager
 import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class FoniWisePhoneTestsTest {
@@ -233,8 +235,8 @@ class FoniWisePhoneTestsTest {
         assertNull(gpsAccuracyOrNull(Float.NaN))
         assertNull(gpsAccuracyOrNull(Float.POSITIVE_INFINITY))
         assertNull(gpsAccuracyOrNull(-1f))
-        assertEquals(4.5f, gpsAccuracyOrNull(4.5f))
-        assertEquals(0f, gpsAccuracyOrNull(0f))
+        assertEquals(4.5f, gpsAccuracyOrNull(4.5f)!!, 0f)
+        assertEquals(0f, gpsAccuracyOrNull(0f)!!, 0f)
     }
 
     @Test fun gpsReportDoesNotTreatSatelliteCountsOrTimeoutAsFix() {
