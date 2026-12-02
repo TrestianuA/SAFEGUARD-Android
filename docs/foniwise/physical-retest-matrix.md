@@ -355,3 +355,6 @@ A05 static efectuat; nicio validare fizică declarată.
 | A06e | Fundal, Home, kill/restart, reboot, schimbare oră; purjare la reluare, informare transparentă și fără promisiune de ștergere exactă când procesul nu rulează | NE |
 | A06f | RO/EN, accesibilitate, fereastră 15 min și prag 5 fără diagnostic malware; audit stocare și manifest final | NE |
 A06 analiză preliminară, implementare neîncepută; A05 CI neconfirmat. Perioada de 24h propusă, nu aprobată încă.
+
+### Standard permanent — confidențialitatea Inspectorului notificărilor (A06), 02.12.2026
+Regula 100 evenimente/24h și ștergere la revocare detectată aprobată explicit. A06a–f rămân NE, inclusiv limita exactă a ferestrei, purjarea persistentă, deconectare temporară vs revocare, reacordarea accesului, informare RO/EN și ștergerea manuală. Implementare amânată până la CI A05 confirmat.
