@@ -395,3 +395,6 @@ A06: FoniWise Android test APK #598, commit a716c5f, bifă verde în captura tit
 
 ### A11 — candidat implementat, validare restantă, 02.12.2026
 Candidat d86a70c692eb3f89a4d28597c6e96adcc5ee38cd: A11a/b/c/d/f intervenții în cod, 3 teste unitare noi neexecutate, CI neconfirmat; toate testele fizice A11a–f NE. A11e: raport hardware fără persistență permanentă, scanare sensibilă rămâne temporară; avertisment specific la recreare în timpul scanării restant. Retest explicit rotație în fiecare tip de test, rezultate înregistrate/skip, anulare retest, ieșire/confirmare și nouă sesiune, proces ucis, Back/ghiduri/scroll, TalkBack. Nu declarăm PASS.
+
+### Stabilizare finală FoniWise 1.0 — decizie aprobată și prevalidare A11e, 02.12.2026
+A06 #598/run 46930435778/job 143637276019 confirmat direct success pentru candidat a716c5f; unit tests/build/verify/upload success, artefact 15632957642 disponibil. A06 fizic NE. A11 CI neconfirmat, A11e corecție proiectată: indicator de stare fără date de scanare, mesaj întrerupere/rezultat pierdut, fără reluare automată; toate A11a–f fizic NE. Stabilizare 1.0 aprobată, fără extinderi majore.
