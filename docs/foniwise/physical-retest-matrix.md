@@ -401,3 +401,6 @@ A06 #598/run 46930435778/job 143637276019 confirmat direct success pentru candid
 
 ### A11e — implementare, validare restantă, 02.12.2026
 A11 #618 run 46935344827/job 143655366689 success direct și capturi, APK artifact 15634983621. A11e candidat 16b4dd460bfae240810b3e7b3260f4c69607d138: helper de stare 13/13 Kotlin/JVM local, două teste JUnit noi neexecutate în Gradle, CI neconfirmat. Toate A11a–f fizic NE. A11e retest explicit scanare activă la recreare, rezultat anterior pierdut, eșec distinct, cold start fără stare, revenire din Setări, pornire manuală și RO/EN; nu se salvează raportul.
+
+### Candidat consolidat pentru retest fizic — 02.12.2026
+Candidat de cod de referință 16b4dd460bfae240810b3e7b3260f4c69607d138, debug 0.7.3-rc1 versionCode10; #629 CI success confirmat vizual, 1m56s, detaliile job/artefact încă neaccesibile prin conector. Actualizările de documente nu schimbă codul. Domeniu 57 lecții × 2 limbi × 2 niveluri = 228 variante, 50 concepte și 15 verificări. Toate criteriile fizice din matrice rămân NE până la execuție efectivă; A04 poartă distribuție, A10 nativ condițional/amânat, nu PASS. Înainte de instalare se confirmă exact candidatul, artefactul și compatibilitatea certificatului cu instalarea existentă; fără dezinstalare, ștergere date sau ocolirea Play Protect. Urmează auditul binar și pregătirea retestării.
