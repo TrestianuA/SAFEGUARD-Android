@@ -214,7 +214,7 @@ private fun SafeguardScreen(
         if (libraryTopic >= 0) libraryTopic = -1 else libraryCategory = -1
     }
     var showHelp by remember { mutableStateOf(false) }
-    var showCacheGuide by remember { mutableStateOf(false) }
+    var showCacheGuide by rememberSaveable { mutableStateOf(false) }
     var showPermissionsGuide by remember { mutableStateOf(false) }
     var showFraudGuide by remember { mutableStateOf(false) }
     var showSecuritySteps by remember { mutableStateOf(false) }
@@ -622,10 +622,8 @@ private fun SafeguardScreen(
             english = helpEnglish,
             onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showCacheGuide = false },
-            onSettings = {
-                showCacheGuide = false
-                launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS))
-            }
+            onSettings = { launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS)) },
+            cacheGuide = true
         )
     }
 
@@ -1101,6 +1099,102 @@ private fun DeveloperOptionsGuideDialog(
 }
 
 @Composable
+private fun GuideNumberedSteps(steps: List<Pair<String, String>>) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        steps.forEachIndexed { index, (heading, detail) ->
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier.size(30.dp).background(green, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("${index + 1}", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(heading, color = navy, fontWeight = FontWeight.Bold)
+                    Text(detail, color = navy)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CacheGuideSteps(english: Boolean) {
+    Text(if (english) "How to clear cache" else "Cum eliberezi spațiul ocupat de cache?",
+        color = green, fontWeight = FontWeight.Bold)
+    GuideNumberedSteps(if (english) listOf(
+        "Open the app list" to "Tap the button below this guide. If the main Settings page opens, choose Apps.",
+        "Choose an app" to "For example, Chrome, Facebook or Instagram.",
+        "Open Storage" to "Find Storage in the app information screen.",
+        "Tap Clear cache" to "This removes temporary files. Do not select Clear data or Clear storage.",
+        "Return to FoniWise" to "You can repeat the operation for another app if needed."
+    ) else listOf(
+        "Deschide lista aplicațiilor" to "Apasă butonul de jos. Dacă se deschide pagina principală Setări, alege Aplicații.",
+        "Alege o aplicație" to "De exemplu, Chrome, Facebook sau Instagram.",
+        "Accesează Stocare" to "Caută Stocare sau Spațiu de stocare în informațiile aplicației.",
+        "Apasă Golire cache" to "Se elimină fișiere temporare. Nu alege Golire date, Șterge datele sau Golire stocare.",
+        "Revino la FoniWise" to "Poți repeta operațiunea pentru altă aplicație, dacă este necesar."
+    ))
+    Surface(color = Color(0xFFFFF4DB), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(if (english) "Important" else "Atenție!", color = Color(0xFF795000), fontWeight = FontWeight.Bold)
+            Text(if (english) "Clear data or Clear storage may remove saved information, settings and sign-in sessions." else
+                "Golirea datelor sau a stocării poate elimina informațiile salvate, setările și sesiunile de conectare.", color = navy)
+        }
+    }
+    Surface(
+        color = paleBlue, shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Color(0xFFC5E9B6)), modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = null, tint = navy)
+                Text(if (english) "Storage" else "Spațiu de stocare", fontWeight = FontWeight.Bold, color = navy)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.Apps, contentDescription = null, tint = green)
+                Text(if (english) "Example app" else "Aplicație exemplu", fontWeight = FontWeight.SemiBold, color = navy)
+            }
+            val values = listOf(
+                (if (english) "App" else "Aplicație") to "180 MB",
+                (if (english) "Data" else "Date") to "95 MB",
+                "Cache" to "250 MB",
+                "Total" to "525 MB"
+            )
+            values.forEach { (label, amount) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(label, Modifier.weight(1f), color = navy)
+                    Text(amount, color = navy, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp),
+                    color = Color.White, border = BorderStroke(1.dp, Color.Gray)
+                ) {
+                    Text(if (english) "Clear data" else "Golire date", Modifier.padding(8.dp),
+                        textAlign = TextAlign.Center, color = navy)
+                }
+                Surface(
+                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp),
+                    color = paleGreen, border = BorderStroke(2.dp, green)
+                ) {
+                    Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(if (english) "Clear cache" else "Golire cache", fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center, color = navy)
+                        Text(if (english) "Choose this" else "Apasă aici", color = green,
+                            textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            Text(if (english) "Illustrative example. These are not measurements of your phone. Menu labels may vary." else
+                "Exemplu informativ. Valorile nu sunt măsurători ale telefonului tău. Denumirile meniurilor pot diferi.",
+                color = navy, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
 private fun SecurityStepsDialog(
     english: Boolean,
     onLanguageChange: (Boolean) -> Unit,
@@ -1108,17 +1202,41 @@ private fun SecurityStepsDialog(
     onSettings: (Int) -> Unit
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
-    val headingsRo = listOf("Blocarea ecranului", "Actualizări Android", "Accesări speciale")
-    val headingsEn = listOf("Screen lock", "Android updates", "Special access")
-    val instructionsRo = listOf(
-        "Deschide Setări → Securitate sau Ecran de blocare. Verifică dacă folosești un PIN, o parolă ori o metodă de blocare potrivită. Denumirile meniurilor diferă între telefoane.",
-        "Deschide Setări → Actualizare software (sau Sistem → Actualizări) și verifică manual dacă există actualizări. Versiunea Android și data patch-ului afișate de FoniWise nu dovedesc singure că telefonul este sigur sau nesigur.",
-        "În Setări → Aplicații, caută meniul Acces special (pe unele telefoane este în meniul cu trei puncte). Verifică separat accesul la notificări și dreptul de a instala aplicații din surse necunoscute. Pentru fiecare aplicație, întreabă-te dacă recunoști scopul accesului și dacă mai ai nevoie de el. Nu modifica setări dacă nu înțelegi consecințele."
+    val headingsRo = listOf("Protejează accesul la telefon", "Verifică actualizările telefonului", "Verifică accesurile speciale ale aplicațiilor")
+    val headingsEn = listOf("Protect access to your phone", "Check phone updates", "Review special app access")
+    val stepsRo = listOf(
+        listOf(
+            "Deschide setările de securitate" to "Caută Ecran de blocare sau Securitate și confidențialitate.",
+            "Alege Tip blocare ecran" to "Verifică metoda de deblocare afișată.",
+            "Verifică protecția" to "Un PIN, o parolă sau un model protejează accesul la telefon. Dacă apare Glisare sau Niciuna, verifică opțiunile de blocare."
+        ),
+        listOf(
+            "Deschide actualizările de sistem" to "Dacă ajungi în Setări, caută Actualizare software sau Sistem → Actualizări.",
+            "Caută actualizări" to "Alege Descărcare și instalare sau Verifică actualizările, dacă opțiunea există.",
+            "Citește rezultatul" to "Android îți spune dacă există o actualizare disponibilă. Urmează instrucțiunile telefonului dacă alegi să o instalezi."
+        ),
+        listOf(
+            "Deschide setările aplicațiilor" to "Caută Acces special sau Acces special aplicații. Poate fi în meniul cu trei puncte.",
+            "Verifică accesul la notificări" to "Vezi ce aplicații pot citi notificările și dacă recunoști motivul pentru care au acces.",
+            "Verifică instalarea din surse necunoscute" to "Caută Instalare aplicații necunoscute și verifică ce aplicații au acest drept. Nu modifica permisiuni dacă nu înțelegi efectul."
+        )
     )
-    val instructionsEn = listOf(
-        "Open Settings → Security or Lock screen. Check whether you use a PIN, password or suitable screen lock. Menu names vary between devices.",
-        "Open Settings → Software update (or System → Updates) and manually check for updates. The Android version and patch date shown by FoniWise alone do not prove a device safe or unsafe.",
-        "In Settings → Apps, look for Special app access (on some phones it is under the three-dot menu). Review notification access and permission to install unknown apps separately. For each app, consider whether you recognize why it needs that access and whether you still need it. Do not change settings if you are unsure of the consequences."
+    val stepsEn = listOf(
+        listOf(
+            "Open Security settings" to "Look for Lock screen or Security and privacy.",
+            "Choose Screen lock type" to "Check which unlock method is shown.",
+            "Check protection" to "A PIN, password or pattern protects access to your phone. If Swipe or None is shown, review the lock options."
+        ),
+        listOf(
+            "Open system updates" to "If Settings opens, look for Software update or System → Updates.",
+            "Check for updates" to "Choose Download and install or Check for updates, if available.",
+            "Read the result" to "Android shows whether an update is available. Follow the phone's instructions if you choose to install it."
+        ),
+        listOf(
+            "Open Apps settings" to "Look for Special access or Special app access. It may be in the three-dot menu.",
+            "Review notification access" to "See which apps can read notifications and whether you recognize why they need access.",
+            "Review installation from unknown sources" to "Find Install unknown apps and check which apps have this access. Do not change permissions if you are unsure of the effect."
+        )
     )
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1130,20 +1248,33 @@ private fun SecurityStepsDialog(
                     color = navy, style = MaterialTheme.typography.titleLarge)
                 Text(if (english) "Step ${step + 1} of 3" else "Pasul ${step + 1} din 3",
                     color = green, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                     listOf(false to "RO", true to "EN").forEach { (isEnglish, label) ->
-                        OutlinedButton(onClick = { onLanguageChange(isEnglish) },
-                            enabled = english != isEnglish) { Text(label) }
+                        val selected = english == isEnglish
+                        Surface(
+                            onClick = { onLanguageChange(isEnglish) },
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (selected) green else Color(0xFFF0F7EE),
+                            border = BorderStroke(1.dp, if (selected) green else Color(0xFFC5E9B6)),
+                            modifier = Modifier.padding(horizontal = 3.dp)
+                        ) {
+                            Text(label, modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp),
+                                color = if (selected) Color.White else navy, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
         },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()),
+            val scroll = rememberScrollState()
+            LaunchedEffect(step) { scroll.scrollTo(0) }
+            Column(modifier = Modifier.verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (english) headingsEn[step] else headingsRo[step],
                     color = navy, fontWeight = FontWeight.Bold)
-                Text(if (english) instructionsEn[step] else instructionsRo[step])
+                GuideNumberedSteps(if (english) stepsEn[step] else stepsRo[step])
+                Text(if (english) "Menu names may vary by phone." else "Denumirile meniurilor pot diferi între telefoane.",
+                    style = MaterialTheme.typography.bodySmall, color = navy)
                 Surface(color = paleGreen, shape = RoundedCornerShape(12.dp)) {
                     Text(
                         if (english) when (step) {
@@ -1172,22 +1303,23 @@ private fun SecurityStepsDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = navy
                 )
-                OutlinedButton(onClick = { onSettings(step) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (english) (if (step == 0) "Open Security settings" else if (step == 1) "Open system updates" else "Open Apps settings")
-                        else (if (step == 0) "Deschide setările de securitate" else if (step == 1) "Deschide actualizările de sistem" else "Deschide setările aplicațiilor"))
-                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { if (step < 2) step++ else onDismiss() }) {
-                Text(if (step == 2) (if (english) "Finish" else "Finalizează")
-                    else (if (english) "Next step" else "Pasul următor"))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { if (step > 0) step-- else onDismiss() }) {
-                Text(if (step > 0) (if (english) "Previous" else "Înapoi")
-                    else (if (english) "Close" else "Închide"))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = { onSettings(step) }, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = green)) {
+                    Text(if (english) (if (step == 0) "Open Security settings" else if (step == 1) "Open system updates" else "Open Apps settings")
+                        else (if (step == 0) "Deschide setările de securitate" else if (step == 1) "Deschide actualizările de sistem" else "Deschide setările aplicațiilor"))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { if (step > 0) step-- else onDismiss() }) {
+                        Text(if (step > 0) (if (english) "Previous" else "Înapoi") else (if (english) "Close" else "Închide"))
+                    }
+                    TextButton(onClick = { if (step < 2) step++ else onDismiss() }) {
+                        Text(if (step == 2) (if (english) "Finish" else "Finalizează") else (if (english) "Next step" else "Pasul următor"))
+                    }
+                }
             }
         }
     )
@@ -1208,7 +1340,8 @@ private fun SafeguardInfoDialog(
     english: Boolean,
     onLanguageChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
-    onSettings: (() -> Unit)? = null
+    onSettings: (() -> Unit)? = null,
+    cacheGuide: Boolean = false
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1249,9 +1382,12 @@ private fun SafeguardInfoDialog(
                 Surface(color = paleGreen, shape = RoundedCornerShape(16.dp)) {
                     Text(if (english) summaryEn else summaryRo, modifier = Modifier.padding(14.dp), color = navy)
                 }
-                Text(if (english) "What does it do?" else "Ce face?", fontWeight = FontWeight.Bold, color = green)
-                Text(if (english) doesEn else doesRo)
-                Text(if (english) "What doesn't it do?" else "Ce NU face?", fontWeight = FontWeight.Bold, color = green)
+                if (cacheGuide) {
+                    CacheGuideSteps(english)
+                } else {
+                    Text(if (english) doesEn else doesRo)
+                }
+                Text(if (english) "Keep in mind" else "De reținut", fontWeight = FontWeight.Bold, color = green)
                 Text(if (english) limitsEn else limitsRo)
                 Text(if (english) "Recommendation" else "Recomandare", fontWeight = FontWeight.Bold, color = green)
                 Text(if (english) adviceEn else adviceRo)
@@ -1259,9 +1395,20 @@ private fun SafeguardInfoDialog(
         },
         confirmButton = {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (cacheGuide) {
+                    Text(
+                        if (english) "Choose Clear cache, not Clear data." else "Alege Golire cache, nu Golire date.",
+                        color = Color(0xFF795000), fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 if (onSettings != null) {
                     TextButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (english) "Open Android settings" else "Deschide setările Android")
+                        Text(if (cacheGuide) {
+                            if (english) "Open app list" else "Deschide lista aplicațiilor"
+                        } else {
+                            if (english) "Open Android settings" else "Deschide setările Android"
+                        })
                     }
                 }
                 Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth(),
