@@ -306,3 +306,13 @@ CI A12/A13/A03 46911851376 confirmat success. Candidat `a8997121d30dd030ead8348e
 | A08d | Ecran mic/landscape, font 100/130/200%, TalkBack, footer scrollabil: toate comenzile accesibile, suprafață de test utilă | NE |
 | A08e | Multitouch: punctele curente dispar la ascunderea suprafeței, maximul se păstrează până la reset; testare reală a evenimentelor | NE |
 Două teste unitare adăugate pentru criteriul de confirmare și pragul compact, nu teste UI. CI nou: [{"id":46913161270,"status":"in_progress","conclusion":null}].
+
+## 23. Audit A09 — 02.12.2026
+Candidat `9650288ad6872a45e8e812ebe84290b7efdaea2f`. CI anterior A07/A08 46913161270 success confirmat.
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| A09a | V06: 4/6/8 cifre, grafic logaritmic, combinații și selecție, comparație HTML/SVG/Android | NE |
+| A09b | V49: trei moduri, șase categorii, înainte/după, copii online, reset simulare, fără operațiuni reale | NE |
+| A09c | V50: opt stări, recuperare permisă doar cu copie disponibilă, reset și fără acces la fișiere reale | NE |
+| A09d | Lățimi 320/360/412 px, font mărit, contrast, TalkBack, stări și reset; fidelitate față de arhive | NE |
+Browser-audit extins pentru V49/V50 HTML și V06/V49/V50 SVG, execuție Chromium neconfirmată, capturi neinspectate. Fără validare fizică nouă.
