@@ -333,4 +333,22 @@ class FoniWisePhoneTestsTest {
         assertEquals(second, recordPhoneCheck(second, -1, PhoneCheckEvidence()))
         assertEquals(second, recordPhoneCheck(second, PHONE_CHECK_COUNT, PhoneCheckEvidence()))
     }
+
+    @Test fun unavailableSpeakerGeneratorIsDistinctFromFailedPlayback() {
+        val unavailable = PhoneCheckEvidence(attempted = true, speakerGeneratorUnavailable = true)
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(2, unavailable))
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(2, unavailable.copy(observation = 0)))
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(2, PhoneCheckEvidence(attempted = true)))
+        assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(2, PhoneCheckEvidence()))
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(3, unavailable))
+    }
+
+    @Test fun sensorReadingsUseSelectedLanguageAndLabelAxes() {
+        val readings = listOf(1.25f, -2.5f, 9.81f)
+        assertEquals("X: 1,25 · Y: -2,50 · Z: 9,81", sensorReadingText(false, readings, true))
+        assertEquals("X: 1.25 · Y: -2.50 · Z: 9.81", sensorReadingText(true, readings, true))
+        assertEquals("12,50", sensorReadingText(false, listOf(12.5f), false))
+        assertEquals("unavailable", sensorReadingText(true, listOf(Float.NaN), false))
+        assertEquals("indisponibil", sensorReadingText(false, listOf(Float.POSITIVE_INFINITY), false))
+    }
 }
