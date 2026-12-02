@@ -210,3 +210,14 @@ Candidat nativ `9c038f1f9890f842df8606f857c156473256c988`. Ghidul hardware cupri
 | M03 | Microfon: cerere explicită RECORD_AUDIO, refuz/acord/revocare, pornire distinctă după acord, captură maxim 5 secunde, nivel relativ, redare, confirmare manuală, lipsă semnal/erori | NE |
 | M04 | Microfon: oprire, ștergere, repetare, Înapoi/sărire, ON_PAUSE, schimbare orientare, blocare ecran, eliberare AudioRecord/AudioTrack, fără fișier sau trafic, rutare media | NE |
 | M05 | Ghid/raport 12/12, rezultate incomplete și indisponibile, reluare individuală, font mare, TalkBack, ecrane mici și regresie anterioară | NE |
+
+## 15. Camera frontală și camera din spate — 02.12.2026
+Candidat nativ `048f751830679a2d62d18bf29f0437ffefdfeac6`. Ghidul hardware cuprinde 14 verificări. Toate verificările fizice precedente rămân NE.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| K01 | Camera implicită din spate: disponibilitate, cerere explicită permisiune/refuz/acord, pornire distinctă după acord, flux real, claritate și observație manuală | NE |
+| K02 | Camera frontală: aceleași stări; focalizare fixă și cerere AF acceptată/nesuportată fără diagnostic automat | NE |
+| K03 | Previzualizare întreruptă, cameră ocupată, comutator confidențialitate, lipsa fluxului după 10 secunde, reluare; rotație, ecrane mici și font mare | NE |
+| K04 | Oprire explicită, Înapoi/sărire/înregistrare rezultat, ON_PAUSE și revenire fără repornire automată; callback întârziat nu redeschide camera; fără fotografii, video, fișiere sau transmisie | NE |
+| K05 | Ghid/raport 14/14, stări distincte, repetare, RO/EN, TalkBack; regresie confidențialitate, microfon și celelalte teste | NE |
