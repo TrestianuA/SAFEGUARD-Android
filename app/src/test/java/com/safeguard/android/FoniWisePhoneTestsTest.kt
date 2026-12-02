@@ -107,4 +107,32 @@ class FoniWisePhoneTestsTest {
         for (mask in 0..2) assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(7, PhoneCheckEvidence(attempted = true, available = 2, volumeMask = mask)))
         assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(7, PhoneCheckEvidence(attempted = true, available = 2, volumeMask = 3)))
     }
+
+    @Test fun flashlightRequiresBothManualConfirmations() {
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(8, PhoneCheckEvidence(attempted = true)))
+        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(8, PhoneCheckEvidence(attempted = true, available = 1, count = 1)))
+        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(8, PhoneCheckEvidence(attempted = true, available = 1, count = 2)))
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(8, PhoneCheckEvidence(attempted = true, available = 1, observation = 1)))
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(8, PhoneCheckEvidence(attempted = true, available = 1, count = 2, observation = 0)))
+    }
+
+    @Test fun wifiClassificationDistinguishesActiveTransportAndValidation() {
+        assertEquals(PhoneWifiState.NO_ACTIVE_NETWORK, classifyPhoneWifi(false, false, false, false, false))
+        assertEquals(PhoneWifiState.UNKNOWN, classifyPhoneWifi(true, false, false, false, false))
+        assertEquals(PhoneWifiState.OTHER_TRANSPORT, classifyPhoneWifi(true, true, false, true, false))
+        assertEquals(PhoneWifiState.WIFI_UNVALIDATED, classifyPhoneWifi(true, true, true, false, false))
+        assertEquals(PhoneWifiState.WIFI_CAPTIVE_PORTAL, classifyPhoneWifi(true, true, true, false, true))
+        assertEquals(PhoneWifiState.WIFI_VALIDATED, classifyPhoneWifi(true, true, true, true, false))
+    }
+
+    @Test fun wifiReportNeverTreatsAnotherTransportAsValidatedWifi() {
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(9, PhoneCheckEvidence(attempted = true)))
+        for (state in listOf(PhoneWifiState.NO_ACTIVE_NETWORK, PhoneWifiState.OTHER_TRANSPORT, PhoneWifiState.UNKNOWN)) {
+            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(9, PhoneCheckEvidence(attempted = true, wifiState = state)))
+        }
+        for (state in listOf(PhoneWifiState.WIFI_UNVALIDATED, PhoneWifiState.WIFI_CAPTIVE_PORTAL)) {
+            assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(9, PhoneCheckEvidence(attempted = true, wifiState = state)))
+        }
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(9, PhoneCheckEvidence(attempted = true, wifiState = PhoneWifiState.WIFI_VALIDATED)))
+    }
 }
