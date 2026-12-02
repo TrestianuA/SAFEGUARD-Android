@@ -294,3 +294,15 @@ CI A01/A02 confirmat success, run 46908720196 și 46910561980. Candidat nou `8ff
 | A13b | Senzor absent sau date invalide nu sunt contabilizate ca citire validă; oprire și repornire manuală | NE |
 | A03b | TalkBack anunță selecția observațiilor Bluetooth, microfon, cameră frontală/spate; font mărit, orientare, RO/EN | NE |
 Două teste unitare adăugate în FoniWisePhoneTestsTest.kt. Nicio validare fizică nouă.
+
+## 22. Audit A07/A08 — 02.12.2026
+CI A12/A13/A03 46911851376 confirmat success. Candidat `a8997121d30dd030ead8348ece06c2efa8d8bac0`. 
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| A07b | Meniu fără rezultate: ieșire fără dialog; cu rezultat înregistrat/sărit: Înapoi hardware și antet => confirmare; anulare păstrează toate intrările, confirmare ieșire le elimină | NE |
+| A07c | Raport -> meniu -> raport și retest anulat păstrează intrările; reset sesiune cere confirmare distinctă; rotația/procesul pot pierde datele, mesaj clar | NE |
+| A08b | Touch, display, multitouch în mod normal și compact: comutare comenzi/suprafață păstrează progresul, fără scroll pe suprafața tactilă | NE |
+| A08c | Display compact: selectarea culorii ascunse nu crește numărul de culori; suprafața afișată cu dimensiune pozitivă crește numărul numai pentru culoare nouă | NE |
+| A08d | Ecran mic/landscape, font 100/130/200%, TalkBack, footer scrollabil: toate comenzile accesibile, suprafață de test utilă | NE |
+| A08e | Multitouch: punctele curente dispar la ascunderea suprafeței, maximul se păstrează până la reset; testare reală a evenimentelor | NE |
+Două teste unitare adăugate pentru criteriul de confirmare și pragul compact, nu teste UI. CI nou: [{"id":46913161270,"status":"in_progress","conclusion":null}].
