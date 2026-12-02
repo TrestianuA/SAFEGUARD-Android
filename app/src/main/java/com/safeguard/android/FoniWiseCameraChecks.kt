@@ -70,6 +70,7 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
     var notice by remember { mutableIntStateOf(0) }
     var focusNotice by remember { mutableIntStateOf(0) }
     var camera by remember { mutableStateOf<Camera?>(null) }
+    fun permissionGranted() = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     fun newPreviewView() = PreviewView(context).apply {
         implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         scaleType = PreviewView.ScaleType.FIT_CENTER
@@ -91,7 +92,8 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
             val executor = ContextCompat.getMainExecutor(context)
             val boundView = view
             val streamObserver = Observer<PreviewView.StreamState> { state ->
-                if (!closed) {
+                if (!closed && active && permissionGranted() &&
+                    lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
                     streaming = state == PreviewView.StreamState.STREAMING
                     if (streaming) currentEvidence(PhoneCheckEvidence(attempted = true, available = 1, accepted = true))
                 }
@@ -116,10 +118,10 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
             try {
                 val future = ProcessCameraProvider.getInstance(context)
                 future.addListener({
-                    if (!closed) {
+                    if (!closed && active) {
                         try {
                             check(lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true)
-                            check(context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+                            check(permissionGranted())
                             val p = future.get()
                             provider = p
                             val selector = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
@@ -154,12 +156,26 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
             }
         }
     }
+    // The OS enforces permissions; also stop our own active session if loss is detected.
+    LaunchedEffect(active) {
+        while (active) {
+            if (!permissionGranted()) {
+                active = false
+                notice = 2
+                currentEvidence(PhoneCheckEvidence(attempted = true, available = 1, permissionDenied = true))
+                break
+            }
+            kotlinx.coroutines.delay(250)
+        }
+    }
     LaunchedEffect(active, streaming) {
         if (active && !streaming) {
             kotlinx.coroutines.delay(10000)
-            notice = 6
-            currentEvidence(evidence.copy(attempted = true, available = 1, mediaError = true, observation = -1))
-            active = false
+            if (active && !streaming) {
+                notice = 6
+                currentEvidence(evidence.copy(attempted = true, available = 1, mediaError = true, observation = -1))
+                active = false
+            }
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -192,7 +208,8 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
             if (streaming) {
                 OutlinedButton(onClick = {
                     val current = camera
-                    if (current != null && view.width > 0 && view.height > 0) {
+                    if (active && permissionGranted() && lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true &&
+                        current != null && view.width > 0 && view.height > 0) {
                         runCatching {
                             val point = view.meteringPointFactory.createPoint(view.width / 2f, view.height / 2f)
                             val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF).build()
