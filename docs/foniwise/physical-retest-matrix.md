@@ -283,3 +283,14 @@ Candidat `7515b50b6786d17dbb537ec33300b8fec4a84977`, CI neconfirmat.
 | A02d | Ghid confidențialitate: stări și avertismente concordante cu ultima scanare; permisiuni agregate vs categorii speciale; fără solicitare hardware | NE |
 | A02e | RO/EN, TalkBack, font mare, ecran mic, derulare, acces la Setări și revenire; nicio permisiune nouă | NE |
 6 teste unitare adăugate în SecurityScanCoverageTest.kt, neconfirmate ca executate. Nicio validare fizică nouă.
+
+## 21. Audit A12/A13/A03 — 02.12.2026
+CI A01/A02 confirmat success, run 46908720196 și 46910561980. Candidat nou `8ff6c6903062b203a0957070f0d68c9eee86452c`, CI 46911851376 in_progress la verificare.
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| A12a | Generator audio inițializare eșuată (simulare controlată): indisponibil, nu defect; repetare posibilă | NE |
+| A12b | Comandă de redare respinsă => reverificare; comandă acceptată și observație manuală => clasificare corectă; pauză/ieșire oprește sunetul | NE |
+| A13a | Accelerometru/giroscop axe X/Y/Z, unități explicate; lumină și proximitate, valori finite, RO/EN separator zecimal corect | NE |
+| A13b | Senzor absent sau date invalide nu sunt contabilizate ca citire validă; oprire și repornire manuală | NE |
+| A03b | TalkBack anunță selecția observațiilor Bluetooth, microfon, cameră frontală/spate; font mărit, orientare, RO/EN | NE |
+Două teste unitare adăugate în FoniWisePhoneTestsTest.kt. Nicio validare fizică nouă.
