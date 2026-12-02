@@ -219,4 +219,35 @@ class FoniWisePhoneTestsTest {
             assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(index, attempt.copy(accepted = true, observation = 0, mediaError = true)))
         }
     }
+
+    @Test fun gpsRejectsStaleAndFutureSamples() {
+        assertFalse(gpsFreshSample(100L, 99L, 200L))
+        assertTrue(gpsFreshSample(100L, 100L, 200L))
+        assertTrue(gpsFreshSample(100L, 200L, 200L))
+        assertFalse(gpsFreshSample(100L, 201L, 200L))
+        assertFalse(gpsFreshSample(-1L, 100L, 200L))
+    }
+
+    @Test fun gpsAccuracyRejectsInvalidValues() {
+        assertNull(gpsAccuracyOrNull(null))
+        assertNull(gpsAccuracyOrNull(Float.NaN))
+        assertNull(gpsAccuracyOrNull(Float.POSITIVE_INFINITY))
+        assertNull(gpsAccuracyOrNull(-1f))
+        assertEquals(4.5f, gpsAccuracyOrNull(4.5f))
+        assertEquals(0f, gpsAccuracyOrNull(0f))
+    }
+
+    @Test fun gpsReportDoesNotTreatSatelliteCountsOrTimeoutAsFix() {
+        val attempt = PhoneCheckEvidence(attempted = true, gpsState = PhoneGpsState.WAITING, gpsSatellites = 12, gpsUsed = 7)
+        assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(14, null))
+        assertEquals(PhoneCheckStatus.SKIPPED, phoneCheckStatus(14, attempt.copy(skipped = true)))
+        for (state in listOf(PhoneGpsState.NO_FEATURE, PhoneGpsState.DENIED, PhoneGpsState.APPROXIMATE_ONLY)) {
+            assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(14, attempt.copy(gpsState = state)))
+        }
+        for (state in listOf(PhoneGpsState.WAITING, PhoneGpsState.DISABLED, PhoneGpsState.TIMEOUT, PhoneGpsState.STOPPED, PhoneGpsState.MOCK_ONLY, PhoneGpsState.RECEIVED)) {
+            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(14, attempt.copy(gpsState = state)))
+        }
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(14, attempt.copy(gpsState = PhoneGpsState.ERROR)))
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(14, attempt.copy(gpsState = PhoneGpsState.RECEIVED, gpsFirstFixMs = 2500L)))
+    }
 }
