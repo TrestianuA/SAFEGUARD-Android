@@ -252,4 +252,49 @@ class FoniWisePhoneTestsTest {
         assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(14, attempt.copy(gpsState = PhoneGpsState.ERROR)))
         assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(14, attempt.copy(gpsState = PhoneGpsState.RECEIVED, gpsFirstFixMs = 2500L)))
     }
+
+    @Test fun wifiStabilityCountsOnlyOriginalNetworkAndValidReadings() {
+        val samples = listOf(
+            WifiStabilitySample(true, true, -50),
+            WifiStabilitySample(true, false, -72),
+            WifiStabilitySample(false, true, -25),
+            WifiStabilitySample(true, true, -127),
+            WifiStabilitySample(true, true, null))
+        val s = summarizeWifiStability(samples, false)
+        assertEquals(5, s.total)
+        assertEquals(4, s.sameWifi)
+        assertEquals(3, s.validated)
+        assertEquals(2, s.rssiCount)
+        assertEquals(-72, s.minRssi)
+        assertEquals(-50, s.maxRssi)
+        assertFalse(s.complete)
+        assertTrue(wifiStabilityNeedsReview(s))
+        val current = PhoneCheckEvidence(attempted = true, wifiState = PhoneWifiState.WIFI_VALIDATED, wifiStability = s)
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(9, current))
+    }
+
+    @Test fun wifiStabilityCompletionDoesNotInventSignalOrNetworkQuality() {
+        val samples = List(WIFI_STABILITY_SAMPLES) { WifiStabilitySample(true, true, null) }
+        val s = summarizeWifiStability(samples, true)
+        assertTrue(s.complete)
+        assertEquals(WIFI_STABILITY_SAMPLES, s.validated)
+        assertNull(s.minRssi)
+        assertNull(s.maxRssi)
+        assertFalse(wifiStabilityNeedsReview(s))
+        assertFalse(summarizeWifiStability(samples.dropLast(1), true).complete)
+        assertFalse(wifiStabilityNeedsReview(null))
+        assertFalse(wifiStabilityNeedsReview(summarizeWifiStability(emptyList(), false)))
+    }
+
+    @Test fun wifiExternalNumbersSupportBothDecimalFormatsWithoutInvalidValues() {
+        assertEquals(247.6, parseWifiManualNumber("247,6")!!, 0.0001)
+        assertEquals(96.4, parseWifiManualNumber("96.4")!!, 0.0001)
+        assertEquals(0.0, parseWifiManualNumber("0")!!, 0.0001)
+        for (invalid in listOf("", " ", "-1", "NaN", "Infinity", "1e4", "1.2.3", "1000001", "12 Mbps", "1,2345")) {
+            assertNull(parseWifiManualNumber(invalid))
+        }
+        val e = PhoneCheckEvidence(attempted = true, wifiState = PhoneWifiState.NO_ACTIVE_NETWORK,
+            wifiExternalSpeed = WifiExternalSpeed(247.6, null, 12.0, null))
+        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(9, e))
+    }
 }
