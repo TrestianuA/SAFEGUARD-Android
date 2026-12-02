@@ -33,6 +33,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -161,6 +163,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
     val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
     val supported = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE) }
     val currentEvidence by rememberUpdatedState(onEvidence)
+    val operationJob = remember { arrayOfNulls<Job>(1) }
     var mode by remember { mutableIntStateOf(0) } // 0 idle, 1 capture, 2 playback
     var clip by remember { mutableStateOf<ShortArray?>(null) }
     var livePeak by remember { mutableIntStateOf(0) }
@@ -179,6 +182,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
+                operationJob[0]?.cancel()
                 mode = 0
                 clearClip()
                 notice = 3
@@ -187,11 +191,13 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
         lifecycle?.addObserver(observer)
         onDispose {
             lifecycle?.removeObserver(observer)
+            operationJob[0]?.cancel()
             clip?.fill(0)
         }
     }
     LaunchedEffect(mode) {
         if (mode == 0) return@LaunchedEffect
+        operationJob[0] = currentCoroutineContext()[Job]
         if (lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) {
             mode = 0
             return@LaunchedEffect
@@ -284,6 +290,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
         Button(onClick = {
             notice = 0
             clearClip()
+            currentEvidence(PhoneCheckEvidence())
             when {
                 !supported -> currentEvidence(PhoneCheckEvidence(attempted = true, available = 0))
                 context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED -> request.launch(Manifest.permission.RECORD_AUDIO)
@@ -299,6 +306,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
         if (mode != 0) {
             Text(if (mode == 1) m(en, "Se înregistrează…", "Recording…") else m(en, "Se redă…", "Playing…"), fontWeight = FontWeight.Bold, color = mediaNavy)
             OutlinedButton(onClick = {
+                operationJob[0]?.cancel()
                 mode = 0
                 clearClip()
                 currentEvidence(PhoneCheckEvidence(attempted = true, available = 1))
