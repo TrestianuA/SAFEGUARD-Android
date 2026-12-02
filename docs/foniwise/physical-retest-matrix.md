@@ -176,3 +176,15 @@ Candidat `dc0eb52d7eade1df6341b8819717786e9a4da725`. Validare fizică NE.
 | W02 | Monitorizare aproximativ 2 s, pornire/oprire, pauză la fundal/ieșire, reconectare, VPN/transport diferit, Android 8–15 după disponibilitate | NE |
 | W03 | Locuri denumite manual, captură proaspătă, maximum 12, reset, fără GPS/SSID/BSSID, fără date fictive, raport număr puncte și ultima citire | NE |
 | W04 | Explicații dBm/Mbps/MHz/GHz și internet validat, font mare, TalkBack, landscape; stări necunoscute și lipsa accesului INTERNET | NE |
+
+## 12. Lecția 56, V49 și ghidurile de confidențialitate/second-hand — 02.12.2026
+Candidat nativ `21c1fe7e75370b9c87fa88d46e0486d5a861181a`. Aprobare explicită de extindere a bibliotecii la 56 lecții și a catalogului la 49 concepte. 224 variante textuale (56×2 limbi×2 niveluri), fără a declara PASS pe baza compilării.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| L56 | Categorie Sistem și actualizări, căutare, dicționar, niveluri, text/analogie/exemplu/FRP, regresie 55 lecții | NE |
+| V49 | Trei operațiuni simulate, înainte/după, șase categorii, explicații, reset, fără acces real la telefon, font mare, TalkBack | NE |
+| C01 | Confidențialitate: 8 destinații, fără scanare/după scanare, filtre locație precisă/aproximativă/fundal, microfon/cameră, administratori/accesibilitate, rezultate vechi și limite | NE |
+| C02 | Deschidere Setări/Detalii aplicație, navigare și revenire, Google Play Protect/conturi/VPN manual, fără revocări automate sau solicitări de permisiuni | NE |
+| C03 | Telefon second-hand: acces la testele hardware și confidențialitate, Înapoi la ghid, pregătirea resetării, copii/FRP/dovezi, fără lansare ori executare resetare | NE |
+| C04 | Ecrane mici, font mare, landscape, TalkBack, RO/EN; regresie Home, scanare cu acord și raport hardware | NE |
