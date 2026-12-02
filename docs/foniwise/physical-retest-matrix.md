@@ -331,3 +331,16 @@ CI 46915357551/job 143581724362 confirmat success, 682/682 (300 HTML și 382 SVG
 | A04f | Verificare date/SDK/transferuri, politică publică și în aplicație, Data safety, informare și retenție după A05/A06 | NE |
 | A04g | Cerințe de testare/distribuție aplicabile contului Play și revizuire finală | NE |
 Analiză documentară A04 efectuată; nu reprezintă aprobarea distribuției.
+
+## A05 — retest explicit permisiuni și resurse, 02.12.2026
+| ID | Test fizic/integrare A05 | Rezultat |
+|---|---|---|
+| A05a | Android 12+ Bluetooth refuz/acord: nicio citire la acord; apăsare repetată în RESUMED; revocare/retest, lipsă hardware | NE |
+| A05b | Microfon refuz, acord unic, permanent, revocare în captură/redare/clip în așteptare: stop, clip eliminat, UNAVAILABLE dacă refuz detectat | NE |
+| A05c | Microfon Home/Back/lock/rotație, ieșire în timpul capturii/redării, reluare fără repornire automată; indicator microfon și lipsă fișiere audio | NE |
+| A05d | Ambele camere refuz/acord/revocare, blocare cameră din Android, timeout, stop în timpul inițializării, navigare rapidă; nicio redeschidere tardivă | NE |
+| A05e | Camere Home/Back/lock/rotație, indicator acces și eliberare resursă, fără foto/video generate; reluare numai explicită | NE |
+| A05f | GPS refuz/aproximativ/precis, revocare/stop/timeout/Home, poziție simulată, fără coordonate în raport sau fișiere | NE |
+| A05g | Verificare trafic, stocare, acord scanare, scanare autorizată întreruptă, inspector distinct A06, Wi-Fi extern distinct A10 | NE |
+| A05h | Build, teste unitare, audit manifest candidat 8b731f1a537222942f685f869959e885114a860a | NE — nicio rulare confirmată la verificare |
+A05 static efectuat; nicio validare fizică declarată.
