@@ -392,3 +392,6 @@ A11a–f: criterii aprobate explicit, implementare și testare NE până la CI A
 
 ### A06 — confirmare CI prin capturi GitHub furnizate de titular, 02.12.2026
 A06: FoniWise Android test APK #598, commit a716c5f, bifă verde în captura titularului, 1m55s; #599–614 succes vizual. CI confirmat la nivel de workflow, detalii job/artefact neaccesibile prin conector. A06a: codec 7/7 local deja consemnat, persistență/serviciu/UI fizic NE; A06b–f fizic NE. A11 aprobat, implementare neîncepută.
+
+### A11 — candidat implementat, validare restantă, 02.12.2026
+Candidat d86a70c692eb3f89a4d28597c6e96adcc5ee38cd: A11a/b/c/d/f intervenții în cod, 3 teste unitare noi neexecutate, CI neconfirmat; toate testele fizice A11a–f NE. A11e: raport hardware fără persistență permanentă, scanare sensibilă rămâne temporară; avertisment specific la recreare în timpul scanării restant. Retest explicit rotație în fiecare tip de test, rezultate înregistrate/skip, anulare retest, ieșire/confirmare și nouă sesiune, proces ucis, Back/ghiduri/scroll, TalkBack. Nu declarăm PASS.
