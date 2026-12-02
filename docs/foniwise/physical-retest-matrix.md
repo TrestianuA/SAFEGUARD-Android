@@ -344,3 +344,14 @@ Analiză documentară A04 efectuată; nu reprezintă aprobarea distribuției.
 | A05g | Verificare trafic, stocare, acord scanare, scanare autorizată întreruptă, inspector distinct A06, Wi-Fi extern distinct A10 | NE |
 | A05h | Build, teste unitare, audit manifest candidat 8b731f1a537222942f685f869959e885114a860a | NE — nicio rulare confirmată la verificare |
 A05 static efectuat; nicio validare fizică declarată.
+
+## A06 — criterii propuse de validare Inspector notificări, 02.12.2026
+| ID | Test A06 propus | Rezultat |
+|---|---|---|
+| A06a | Limita 100 evenimente, ordonare, invalid/future, expirare la limita temporală aprobată și purjare persistentă | NE |
+| A06b | Acord/refuz acces special, metadate exclusiv packageName/postTime, fără extras și propriul pachet exclus | NE |
+| A06c | Revocare efectivă: stop/clear la detectare, reactivare fără istoric vechi; deconectare temporară distinctă | NE |
+| A06d | Ștergere manuală confirmată/anulată; noi evenimente după clear numai cât accesul rămâne activ | NE |
+| A06e | Fundal, Home, kill/restart, reboot, schimbare oră; purjare la reluare, informare transparentă și fără promisiune de ștergere exactă când procesul nu rulează | NE |
+| A06f | RO/EN, accesibilitate, fereastră 15 min și prag 5 fără diagnostic malware; audit stocare și manifest final | NE |
+A06 analiză preliminară, implementare neîncepută; A05 CI neconfirmat. Perioada de 24h propusă, nu aprobată încă.
