@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -126,6 +127,10 @@ internal data class PhoneCheckEvidence(
     val wifiLinkMbps: Int? = null,
     val wifiFrequencyMhz: Int? = null,
     val wifiPointCount: Int = 0,
+    val wifiCoverageMin: Int? = null,
+    val wifiCoverageMax: Int? = null,
+    val wifiStability: WifiStabilitySummary? = null,
+    val wifiExternalSpeed: WifiExternalSpeed? = null,
     val bluetoothState: PhoneBluetoothState? = null,
     val permissionDenied: Boolean = false,
     val mediaError: Boolean = false,
@@ -282,7 +287,9 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
                 (e.wifiLinkMbps?.let { "\n" + tr(en, "Viteza legăturii: ", "Link speed: ") + it + " Mbps" } ?: "") +
                 (e.wifiFrequencyMhz?.let { "\n" + tr(en, "Frecvență: ", "Frequency: ") + it + " MHz" } ?: "") +
                 "\n" + tr(en, "Puncte de măsurare comparate: ", "Measurement points compared: ") + e.wifiPointCount +
-                "\n" + tr(en, "Viteza reală a internetului nu a fost măsurată.", "Actual internet speed was not measured.")
+                (if (e.wifiCoverageMin != null && e.wifiCoverageMax != null)
+                    "\n" + tr(en, "Interval puncte de acoperire: ", "Coverage points range: ") + e.wifiCoverageMin + " … " + e.wifiCoverageMax + " dBm" else "") +
+                wifiExtraEvidenceLabel(en, e)
         10 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else
             bluetoothLabel(en, e.bluetoothState) + ". " + mediaObservation(en, e.observation)
         11 -> when {
@@ -538,8 +545,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                         }
                     }
                 }
-                Text(tr(english, "Testele pornesc numai la alegerea ta. Rezultatele rămân pe ecran, nu sunt salvate sau trimise.",
-                    "Tests run only when you choose them. Results stay on screen and are not saved or sent."), style = MaterialTheme.typography.bodySmall)
+                Text(tr(english, "Testele pornesc numai la alegerea ta. FoniWise păstrează rezultatele în sesiune, fără să le trimită. Testul opțional de viteză în browser este un serviciu extern, cu reguli proprii.",
+                    "Checks run only when you choose them. FoniWise keeps results in the session without sending them. The optional browser speed test is an external service with its own rules."), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -889,7 +896,7 @@ private fun FlashlightCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidenc
 }
 
 
-private data class WifiMeasurementPoint(val label: String, val rssi: Int)
+private data class WifiMeasurementPoint(val slot: Int, val label: String, val rssi: Int)
 
 @Suppress("DEPRECATION")
 private fun readWifiEvidence(context: Context): PhoneCheckEvidence {
@@ -956,10 +963,21 @@ private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (Ph
     var live by remember { mutableStateOf(false) }
     var points by remember { mutableStateOf(emptyList<WifiMeasurementPoint>()) }
     var pointName by remember { mutableStateOf("") }
+    var selectedSlot by remember { mutableIntStateOf(0) }
+    var stability by remember { mutableStateOf<WifiStabilitySummary?>(null) }
+    var externalSpeed by remember { mutableStateOf<WifiExternalSpeed?>(null) }
     val currentEvidence by rememberUpdatedState(onEvidence)
     val unavailable = tr(en, "Indisponibil", "Unavailable")
-    fun read() {
-        currentEvidence(readWifiEvidence(context).copy(wifiPointCount = points.size))
+    fun publish(base: PhoneCheckEvidence) {
+        currentEvidence(base.copy(wifiPointCount = points.size,
+            wifiCoverageMin = points.minOfOrNull { it.rssi },
+            wifiCoverageMax = points.maxOfOrNull { it.rssi },
+            wifiStability = stability, wifiExternalSpeed = externalSpeed))
+    }
+    fun read() { publish(readWifiEvidence(context)) }
+    fun chooseSlot(slot: Int) {
+        selectedSlot = slot
+        pointName = points.firstOrNull { it.slot == slot }?.label ?: ""
     }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -1036,25 +1054,70 @@ private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (Ph
             evidence.wifiFrequencyMhz?.let { "$it MHz" } ?: unavailable,
             tr(en, "MHz și GHz indică frecvența undelor radio. 1 GHz = 1000 MHz. În general, banda de 2,4 GHz trece mai bine prin obstacole; benzile de 5 și 6 GHz pot oferi capacitate mai mare, dar rezultatul depinde de echipamente și mediu.",
                 "MHz and GHz indicate radio-wave frequency. 1 GHz = 1000 MHz. In general, 2.4 GHz penetrates obstacles better; 5 and 6 GHz bands may offer greater capacity, but results depend on equipment and surroundings."))
+        WifiStabilityPanel(en, readLocal = { readWifiEvidence(context) }, onResult = { result ->
+            stability = result
+            read()
+        })
+        WifiExternalSpeedPanel(en, onResult = { result ->
+            externalSpeed = result
+            read()
+        })
         Text(tr(en, "Compară acoperirea în locuri diferite", "Compare coverage in different locations"),
             fontWeight = FontWeight.Bold, color = testNavy, style = MaterialTheme.typography.titleMedium)
         Text(tr(en, "Rămâi conectat la aceeași rețea și alege un loc (de exemplu, lângă router sau în dormitor). Măsoară fiecare loc separat. FoniWise nu cunoaște distanța, planul locuinței sau identitatea punctului de acces.",
             "Stay connected to the same network and choose a location (for example, next to the router or in the bedroom). Measure each location separately. FoniWise does not know the distance, floor plan or access point identity."), color = testNavy)
+        Text(tr(en, "Schemă de acoperire — 12 puncte poziționate de tine", "Coverage diagram — 12 points placed by you"),
+            color = testNavy, fontWeight = FontWeight.Bold)
+        Text(tr(en, "Alege o celulă care reprezintă locul în care te afli, numește-o și măsoară. Culorile arată numai citirile efectuate, nu zonele dintre puncte. Grila nu este un plan la scară și nu calculează distanța.",
+            "Choose a cell representing your location, name it and measure. Colors show only measured points, not areas between them. The grid is not a scaled floor plan and does not calculate distance."), style = MaterialTheme.typography.bodyMedium)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = if (maxWidth >= 280.dp && LocalConfiguration.current.fontScale <= 1.3f) 3 else 1
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                (0 until 12).toList().chunked(columns).forEach { slots ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        slots.forEach { slot ->
+                            val point = points.firstOrNull { it.slot == slot }
+                            val q = point?.rssi?.let(::wifiSignalQuality)
+                            val bg = when (q) {
+                                WifiSignalQuality.EXCELLENT, WifiSignalQuality.VERY_GOOD, WifiSignalQuality.GOOD -> testPale
+                                WifiSignalQuality.WEAK -> Color(0xFFF9E8D0)
+                                WifiSignalQuality.VERY_WEAK -> Color(0xFFF2C2B9)
+                                null -> Color(0xFFF3F4F3)
+                            }
+                            Surface(onClick = { chooseSlot(slot) }, color = bg,
+                                shape = RoundedCornerShape(8.dp),
+                                border = androidx.compose.foundation.BorderStroke(if (selectedSlot == slot) 2.dp else 1.dp,
+                                    if (selectedSlot == slot) testGreen else Color(0xFFD4DED3)),
+                                modifier = Modifier.weight(1f).heightIn(min = 60.dp)) {
+                                Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text((if (selectedSlot == slot) "✓ " else "") + tr(en, "Punct ", "Point ") + (slot + 1),
+                                        fontWeight = FontWeight.Bold, color = testNavy, style = MaterialTheme.typography.bodySmall)
+                                    Text(point?.let { "${it.rssi} dBm" } ?: tr(en, "Nemăsurat", "Unmeasured"),
+                                        color = signalColor(q), style = MaterialTheme.typography.bodySmall)
+                                    if (point != null) Text(signalQualityLabel(en, q), color = signalColor(q), style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text(tr(en, "Punct selectat: ", "Selected point: ") + (selectedSlot + 1), color = testNavy, fontWeight = FontWeight.Bold)
         OutlinedTextField(value = pointName, onValueChange = { pointName = it.take(40) }, singleLine = true,
             label = { Text(tr(en, "Numele locului (opțional)", "Location label (optional)")) }, modifier = Modifier.fillMaxWidth())
         OutlinedButton(onClick = {
-            // Obtain a new local reading at capture time, never reuse a stale one.
             val fresh = readWifiEvidence(context)
             val rssi = fresh.wifiRssi
-            if (rssi != null && points.size < 12) {
-                points = points + WifiMeasurementPoint(pointName.trim().ifBlank {
-                    tr(en, "Punctul ", "Point ") + (points.size + 1)
+            if (rssi != null) {
+                val point = WifiMeasurementPoint(selectedSlot, pointName.trim().ifBlank {
+                    tr(en, "Punctul ", "Point ") + (selectedSlot + 1)
                 }, rssi)
-                pointName = ""
+                points = (points.filter { it.slot != selectedSlot } + point).sortedBy { it.slot }
+                pointName = point.label
             }
-            currentEvidence(fresh.copy(wifiPointCount = points.size))
-        }, enabled = points.size < 12, modifier = Modifier.fillMaxWidth()) {
-            Text(tr(en, "Măsoară și adaugă locul", "Measure and add location"))
+            publish(fresh)
+        }, modifier = Modifier.fillMaxWidth()) {
+            Text(tr(en, "Măsoară punctul selectat", "Measure selected point"))
         }
         if (evidence.attempted && evidence.wifiRssi == null) Text(tr(en, "Puterea semnalului nu este disponibilă; nu se adaugă o valoare inventată.",
             "Signal strength is unavailable; no invented reading is added."), style = MaterialTheme.typography.bodySmall)
@@ -1070,14 +1133,23 @@ private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (Ph
                 }
             }
         }
-        if (points.isNotEmpty()) OutlinedButton(onClick = {
-            points = emptyList()
-            currentEvidence(evidence.copy(wifiPointCount = 0))
-        }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Șterge măsurătorile locurilor", "Clear location readings")) }
-        Text(tr(en, "Măsurătorile locurilor rămân pe această pagină; raportul reține doar numărul lor și ultima citire. Nu putem deduce raza exactă în metri din dBm.",
-            "Location readings remain on this page; the report retains only their count and the last reading. Exact range in meters cannot be inferred from dBm."), style = MaterialTheme.typography.bodySmall)
+        if (points.isNotEmpty()) {
+            OutlinedButton(onClick = {
+                points = points.filter { it.slot != selectedSlot }
+                pointName = ""
+                publish(evidence)
+            }, enabled = points.any { it.slot == selectedSlot }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Șterge punctul selectat", "Clear selected point")) }
+            OutlinedButton(onClick = {
+                points = emptyList()
+                pointName = ""
+                selectedSlot = 0
+                publish(evidence)
+            }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Șterge măsurătorile locurilor", "Clear location readings")) }
+        }
+        Text(tr(en, "Măsurătorile locurilor rămân pe această pagină; raportul reține numărul punctelor, intervalul semnalului și ultima citire. Nu putem deduce raza exactă în metri din dBm. Pozițiile celulelor sunt alese de tine, nu detectate de telefon.",
+            "Location readings remain on this page; the report retains point count, signal range and the last reading. Exact range in meters cannot be inferred from dBm. Cell positions are chosen by you, not detected by the phone."), style = MaterialTheme.typography.bodySmall)
         Text(recheckAdvice(en, 9), color = testNavy)
-        Text(tr(en, "În această etapă nu se măsoară viteza reală a internetului și nu se transmite trafic de test. FoniWise nu scanează rețele, nu citește identificatori, parole sau locație GPS. Unele versiuni Android sau VPN-uri pot limita datele disponibile.",
-            "Actual internet speed is not measured at this stage and no test traffic is sent. FoniWise does not scan networks, read identifiers, passwords or GPS location. Some Android versions or VPNs may limit available data."), style = MaterialTheme.typography.bodySmall)
+        Text(tr(en, "FoniWise nu efectuează direct trafic de test; testul vitezei din browser este separat, opțional și consumă trafic. Analizorul Wi-Fi nu scanează rețele, nu citește parole sau locație GPS și nu colectează SSID/BSSID. Unele versiuni Android sau VPN-uri pot limita datele disponibile.",
+            "FoniWise does not directly generate test traffic; the browser speed test is separate, optional and uses data. The Wi-Fi analyzer does not scan networks, read passwords or GPS location, or collect SSID/BSSID. Some Android versions or VPNs may limit available data."), style = MaterialTheme.typography.bodySmall)
     }
 }
