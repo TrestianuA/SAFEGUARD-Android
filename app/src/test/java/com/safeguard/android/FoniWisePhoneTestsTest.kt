@@ -1,5 +1,7 @@
 package com.safeguard.android
 
+import android.os.BatteryManager
+import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -33,7 +35,7 @@ class FoniWisePhoneTestsTest {
     }
 
     @Test fun skippedAndUntestedChecksNeverReceiveObservedStatus() {
-        for (index in 0..5) {
+        for (index in 0 until PHONE_CHECK_COUNT) {
             assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(index, null))
             assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(index, PhoneCheckEvidence()))
             assertEquals(PhoneCheckStatus.SKIPPED, phoneCheckStatus(index, PhoneCheckEvidence(count = 48, skipped = true)))
@@ -69,5 +71,40 @@ class FoniWisePhoneTestsTest {
         assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(4, PhoneCheckEvidence(attempted = true, available = 3)))
         assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(4, PhoneCheckEvidence(attempted = true, available = 3, count = 2)))
         assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(4, PhoneCheckEvidence(attempted = true, available = 3, count = 3)))
+    }
+
+    @Test fun chargingStateSeparatesPowerAndCharging() {
+        assertNull(classifyPhoneCharge(-1, BatteryManager.BATTERY_STATUS_CHARGING))
+        assertEquals(PhoneChargeState.DISCONNECTED, classifyPhoneCharge(0, BatteryManager.BATTERY_STATUS_CHARGING))
+        assertEquals(PhoneChargeState.CHARGING, classifyPhoneCharge(BatteryManager.BATTERY_PLUGGED_USB, BatteryManager.BATTERY_STATUS_CHARGING))
+        assertEquals(PhoneChargeState.FULL, classifyPhoneCharge(BatteryManager.BATTERY_PLUGGED_AC, BatteryManager.BATTERY_STATUS_FULL))
+        assertEquals(PhoneChargeState.NOT_CHARGING, classifyPhoneCharge(BatteryManager.BATTERY_PLUGGED_AC, BatteryManager.BATTERY_STATUS_NOT_CHARGING))
+        assertEquals(PhoneChargeState.NOT_CHARGING, classifyPhoneCharge(BatteryManager.BATTERY_PLUGGED_AC, BatteryManager.BATTERY_STATUS_DISCHARGING))
+        assertEquals(PhoneChargeState.UNKNOWN, classifyPhoneCharge(BatteryManager.BATTERY_PLUGGED_WIRELESS, BatteryManager.BATTERY_STATUS_UNKNOWN))
+    }
+
+    @Test fun chargingReportNeverTreatsDisconnectedOrUnknownAsObserved() {
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(6, PhoneCheckEvidence(attempted = true)))
+        for (state in listOf(PhoneChargeState.DISCONNECTED, PhoneChargeState.UNKNOWN)) {
+            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(6, PhoneCheckEvidence(attempted = true, chargeState = state)))
+        }
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(6, PhoneCheckEvidence(attempted = true, chargeState = PhoneChargeState.NOT_CHARGING)))
+        for (state in listOf(PhoneChargeState.CHARGING, PhoneChargeState.FULL)) {
+            assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(6, PhoneCheckEvidence(attempted = true, chargeState = state)))
+        }
+    }
+
+    @Test fun volumeEventsRequireBothDirectionsWithoutCountingRepeatedKeys() {
+        val up = volumeKeyMask(0, KeyEvent.KEYCODE_VOLUME_UP)
+        assertEquals(1, up)
+        assertEquals(up, volumeKeyMask(up, KeyEvent.KEYCODE_VOLUME_UP))
+        assertEquals(up, volumeKeyMask(up, KeyEvent.KEYCODE_POWER))
+        val down = volumeKeyMask(0, KeyEvent.KEYCODE_VOLUME_DOWN)
+        assertEquals(2, down)
+        assertEquals(3, volumeKeyMask(up, KeyEvent.KEYCODE_VOLUME_DOWN))
+        assertEquals(3, volumeKeyMask(down, KeyEvent.KEYCODE_VOLUME_UP))
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(7, PhoneCheckEvidence(attempted = true)))
+        for (mask in 0..2) assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(7, PhoneCheckEvidence(attempted = true, available = 2, volumeMask = mask)))
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(7, PhoneCheckEvidence(attempted = true, available = 2, volumeMask = 3)))
     }
 }
