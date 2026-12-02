@@ -360,6 +360,21 @@ class FoniWisePhoneTestsTest {
         assertTrue(phoneSessionHasRecordedResults(recordPhoneCheck(empty, 5, PhoneCheckEvidence())))
     }
 
+    @Test fun permissionLossCannotBeReportedAsSuccessfulMediaCheck() {
+        val audio = PhoneCheckEvidence(attempted = true, available = 1, audioSamples = 16000,
+            audioPeak = 1000, accepted = true, observation = 0, permissionDenied = true)
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, microphoneCheckStatus(audio))
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, cameraCheckStatus(audio))
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, cameraCheckStatus(audio.copy(mediaError = true)))
+        val bluetooth = PhoneCheckEvidence(attempted = true,
+            bluetoothState = PhoneBluetoothState.PERMISSION_DENIED, observation = 0)
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, bluetoothCheckStatus(bluetooth))
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, gpsCheckStatus(PhoneCheckEvidence(
+            attempted = true, gpsState = PhoneGpsState.DENIED, gpsFirstFixMs = 1000L)))
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, gpsCheckStatus(PhoneCheckEvidence(
+            attempted = true, gpsState = PhoneGpsState.APPROXIMATE_ONLY, gpsFirstFixMs = 1000L)))
+    }
+
     @Test fun graphicCompactLayoutRespondsToHeightOrFontScale() {
         assertFalse(phoneCompactGraphic(320f, 1.0f))
         assertFalse(phoneCompactGraphic(600f, 1.29f))
