@@ -223,7 +223,8 @@ private fun SafeguardScreen(
     var showUpdateInfo by rememberSaveable { mutableStateOf(false) }
     var showBatteryGuide by rememberSaveable { mutableStateOf(false) }
     var guideRamSnapshot by remember { mutableStateOf<ActivityManager.MemoryInfo?>(null) }
-    val guideOpen = showHelp || showCacheGuide || showPermissionsGuide || showFraudGuide ||
+    var showPhoneTests by rememberSaveable { mutableStateOf(false) }
+    val guideOpen = showPhoneTests || showHelp || showCacheGuide || showPermissionsGuide || showFraudGuide ||
         showSecuritySteps || showDeveloperGuide || showRamInfo || showUpdateInfo || showBatteryGuide
     val languagePreferences = remember(context) {
         context.applicationContext.getSharedPreferences("foniwise_language", Context.MODE_PRIVATE)
@@ -365,12 +366,10 @@ private fun SafeguardScreen(
                             helpEnglish, Modifier.fillMaxWidth()) {
                             launchSettings(context, Intent("android.intent.action.POWER_USAGE_SUMMARY"))
                             }
-                            DashboardTile(Icons.Filled.Apps, "foniwise_icon_apps", if (helpEnglish) "Apps" else "Aplicații",
-                            if (helpEnglish) "Permissions and settings" else "Permisiuni și setări",
-                            if (helpEnglish) "Helps you review installed apps, their permissions and available controls." else "Te ajută să verifici aplicațiile instalate, permisiunile și controalele disponibile.",
-                            helpEnglish, Modifier.fillMaxWidth()) {
-                            launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS))
-                            }
+                            DashboardTile(Icons.Filled.Smartphone, "foniwise_icon_phone_tests", if (helpEnglish) "Test your phone" else "Testează telefonul",
+                            if (helpEnglish) "Check how components respond" else "Verifică funcționarea componentelor",
+                            if (helpEnglish) "Interactive checks of touch, display, sound, vibration and sensors." else "Verificări interactive ale ecranului, sunetului, vibrațiilor și senzorilor.",
+                            helpEnglish, Modifier.fillMaxWidth()) { showPhoneTests = true }
                 }
                 }
                 if (selectedTab == 1 || selectedTab == 5) {
@@ -555,6 +554,8 @@ private fun SafeguardScreen(
             }
         }
 
+    } else if (showPhoneTests) {
+        FoniWisePhoneTestsPage(english = helpEnglish, onBack = { showPhoneTests = false })
     } else if (showDeveloperGuide) {
         DeveloperOptionsGuidePage(
             english = helpEnglish,
