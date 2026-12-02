@@ -375,3 +375,14 @@ A10 analiză documentară fără implementare. A06 CI încă neconfirmat. Funcț
 
 ### Decizie permanentă A10 — test de viteză fără costuri, 02.12.2026
 Strategie aprobată: A10a–f condiționale pentru motorul nativ, amânate dacă nu există soluție autorizată, sustenabilă și fără costuri. Nu blochează FoniWise 1.0 cu analizorul local + test browser existent; nu sunt declarate PASS. Testarea fizică a variantei existente rămâne NE și obligatorie. Nu se adaugă INTERNET, nu se contractează servicii sau costuri. A06 CI încă neconfirmat.
+
+## A11 — criterii propuse de validare navigare și sesiune, 02.12.2026
+| ID | Criteriu A11 | Rezultat |
+|---|---|---|
+| A11a | Back sistem și săgeată echivalente pe scanare, Inspector, dicționar, performanță și bibliotecă, inclusiv rădăcini și dialoguri | NE |
+| A11b | Second-hand → pregătire resetare → backup → revenire exactă; hardware/privacy/backup și ghiduri independente; scroll și nivel | NE |
+| A11c | Rotație/recreate cu raport parțial sau complet; păstrare în memorie a rezultatelor înregistrate, fără pornire automată hardware | NE |
+| A11d | Rotație în fiecare tip de test activ, anulare, retest și sesiune nouă; cleanup și rezultat anterior păstrat | NE |
+| A11e | Process death, revenire, fără rezultate inventate sau persistență de date sensibile; scanare întreruptă, consimțământ, limbă | NE |
+| A11f | TalkBack, semantică selectată, font mare, landscape/split-screen, gesturi, scroll și accesibilitate RO/EN | NE |
+A11 analiză statică, remediere neîncepută; A06 CI încă neconfirmat.
