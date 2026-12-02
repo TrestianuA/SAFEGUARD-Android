@@ -1,6 +1,10 @@
 package com.safeguard.android
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.view.KeyEvent
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -48,6 +52,7 @@ private val testNavy = Color(0xFF064D2B)
 private val testPale = Color(0xFFE7F8DB)
 private const val TEST_COLUMNS = 6
 private const val TEST_ROWS = 8
+internal const val PHONE_CHECK_COUNT = 8
 
 internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int? {
     if (!x.isFinite() || !y.isFinite() || !width.isFinite() || !height.isFinite() ||
@@ -59,6 +64,21 @@ internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int
 
 private fun tr(en: Boolean, ro: String, english: String) = if (en) english else ro
 
+internal enum class PhoneChargeState { DISCONNECTED, CHARGING, FULL, NOT_CHARGING, UNKNOWN }
+internal fun classifyPhoneCharge(plugged: Int, status: Int): PhoneChargeState? = when {
+    plugged < 0 -> null
+    plugged == 0 -> PhoneChargeState.DISCONNECTED
+    status == BatteryManager.BATTERY_STATUS_CHARGING -> PhoneChargeState.CHARGING
+    status == BatteryManager.BATTERY_STATUS_FULL -> PhoneChargeState.FULL
+    status == BatteryManager.BATTERY_STATUS_NOT_CHARGING ||
+        status == BatteryManager.BATTERY_STATUS_DISCHARGING -> PhoneChargeState.NOT_CHARGING
+    else -> PhoneChargeState.UNKNOWN
+}
+internal fun volumeKeyMask(mask: Int, key: Int): Int = when (key) {
+    KeyEvent.KEYCODE_VOLUME_UP -> mask or 1
+    KeyEvent.KEYCODE_VOLUME_DOWN -> mask or 2
+    else -> mask
+}
 // Session-local evidence; never infer a hardware diagnosis.
 internal data class PhoneCheckEvidence(
     val count: Int = 0,
@@ -66,7 +86,10 @@ internal data class PhoneCheckEvidence(
     val attempted: Boolean = false,
     val accepted: Boolean = false,
     val observation: Int = -1, // 0 positive, 1 possible issue, 2 unsure, -1 none
-    val skipped: Boolean = false
+    val skipped: Boolean = false,
+    val chargeState: PhoneChargeState? = null,
+    val powerSource: Int = -1,
+    val volumeMask: Int = 0
 )
 internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, REVIEW, UNAVAILABLE }
 
@@ -103,6 +126,19 @@ internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStat
             e.count == 1 -> PhoneCheckStatus.INCOMPLETE
             else -> PhoneCheckStatus.NOT_DONE
         }
+        6 -> when {
+            !e.attempted -> PhoneCheckStatus.NOT_DONE
+            e.chargeState == null -> PhoneCheckStatus.UNAVAILABLE
+            e.chargeState == PhoneChargeState.CHARGING || e.chargeState == PhoneChargeState.FULL -> PhoneCheckStatus.OBSERVED
+            e.chargeState == PhoneChargeState.NOT_CHARGING -> PhoneCheckStatus.REVIEW
+            else -> PhoneCheckStatus.INCOMPLETE
+        }
+        7 -> when {
+            !e.attempted -> PhoneCheckStatus.NOT_DONE
+            e.available == 0 -> PhoneCheckStatus.UNAVAILABLE
+            e.volumeMask and 3 == 3 -> PhoneCheckStatus.OBSERVED
+            else -> PhoneCheckStatus.INCOMPLETE
+        }
         else -> PhoneCheckStatus.NOT_DONE
     }
 }
@@ -113,6 +149,22 @@ private fun phoneStatusLabel(en: Boolean, status: PhoneCheckStatus) = when (stat
     PhoneCheckStatus.OBSERVED -> tr(en, "Rezultat observat", "Result observed")
     PhoneCheckStatus.REVIEW -> tr(en, "Necesită reverificare", "Needs rechecking")
     PhoneCheckStatus.UNAVAILABLE -> tr(en, "Indisponibil", "Unavailable")
+}
+private fun chargeLabel(en: Boolean, state: PhoneChargeState?) = when (state) {
+    PhoneChargeState.DISCONNECTED -> tr(en, "Fără sursă de alimentare detectată", "No power source detected")
+    PhoneChargeState.CHARGING -> tr(en, "Android raportează încărcare", "Android reports charging")
+    PhoneChargeState.FULL -> tr(en, "Android raportează încărcare completă", "Android reports full charge")
+    PhoneChargeState.NOT_CHARGING -> tr(en, "Sursă detectată, bateria nu se încarcă acum", "Power source detected, battery not charging now")
+    PhoneChargeState.UNKNOWN -> tr(en, "Sursă detectată, stare de încărcare necunoscută", "Power source detected, charging state unknown")
+    null -> tr(en, "Citire indisponibilă", "Reading unavailable")
+}
+private fun powerLabel(en: Boolean, source: Int): String = when (source) {
+    0 -> tr(en, "Fără alimentare externă", "No external power")
+    BatteryManager.BATTERY_PLUGGED_AC -> tr(en, "Alimentare de tip AC", "AC power")
+    BatteryManager.BATTERY_PLUGGED_USB -> tr(en, "Alimentare USB", "USB power")
+    BatteryManager.BATTERY_PLUGGED_WIRELESS -> tr(en, "Alimentare wireless", "Wireless power")
+    else -> if (source > 0) tr(en, "Alt tip de alimentare raportat", "Other reported power source")
+        else tr(en, "Sursă necunoscută", "Unknown source")
 }
 private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String {
     if (e == null) return tr(en, "Nu există rezultat în această sesiune.", "No result in this session.")
@@ -139,6 +191,11 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
             tr(en, "Senzori cu valori primite: ", "Sensors with readings received: ") + e.count + "/" + e.available +
                 tr(en, " detectați dintre cei 4 verificați. Nu este test de calibrare.", " detected out of the 4 checked. Not a calibration test.")
         5 -> tr(en, "Maxim de atingeri simultane observat: ", "Observed maximum simultaneous touches: ") + e.count
+        6 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else
+            chargeLabel(en, e.chargeState) + ". " + powerLabel(en, e.powerSource) + "."
+        7 -> if (!e.attempted) tr(en, "Testul nu a fost pornit.", "The check was not started.") else
+            tr(en, "Volum +: ", "Volume up: ") + (if (e.volumeMask and 1 != 0) tr(en, "detectat", "detected") else tr(en, "nedetectat", "not detected")) +
+                " · " + tr(en, "Volum −: ", "Volume down: ") + (if (e.volumeMask and 2 != 0) tr(en, "detectat", "detected") else tr(en, "nedetectat", "not detected"))
         else -> ""
     }
 }
@@ -153,8 +210,13 @@ private fun recheckAdvice(en: Boolean, test: Int) = when (test) {
         "Check whether haptic feedback is enabled in Android, then repeat the check.")
     4 -> tr(en, "Mișcă ușor telefonul, schimbă lumina sau apropie mâna de senzor. Unele modele nu includ toți senzorii.",
         "Move the phone gently, change the light or move a hand near the sensor. Some models lack certain sensors.")
-    else -> tr(en, "Încearcă două sau mai multe degete în interiorul zonei de test, fără gesturi de sistem.",
+    5 -> tr(en, "Încearcă două sau mai multe degete în interiorul zonei de test, fără gesturi de sistem.",
         "Try two or more fingers inside the test area, avoiding system gestures.")
+    6 -> tr(en, "Încearcă un încărcător și un cablu compatibile, în stare bună. Protecțiile bateriei pot suspenda încărcarea; nu forța conectorul.",
+        "Try a compatible charger and cable in good condition. Battery protections may pause charging; do not force the connector.")
+    7 -> tr(en, "Apasă pe rând butoanele fizice + și −. Unele dispozitive sau servicii de accesibilitate pot intercepta evenimentele.",
+        "Press the physical + and − buttons one at a time. Some devices or accessibility services may intercept events.")
+    else -> ""
 }
 @Composable
 private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<PhoneCheckEvidence?>,
@@ -166,9 +228,9 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(tr(en, "Rezultate observate: ", "Results observed: ") + observed + "/6", color = testNavy)
+                Text(tr(en, "Rezultate observate: ", "Results observed: ") + observed + "/" + titles.size, color = testNavy)
                 Text(tr(en, "De reverificat: ", "Needs rechecking: ") + review, color = testNavy)
-                Text(tr(en, "Alte stări (inclusiv neefectuate): ", "Other states (including not performed): ") + (6 - observed - review), color = testNavy)
+                Text(tr(en, "Alte stări (inclusiv neefectuate): ", "Other states (including not performed): ") + (titles.size - observed - review), color = testNavy)
             }
         }
         titles.forEachIndexed { index, title ->
@@ -205,7 +267,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
     var retesting by remember { mutableStateOf(false) }
     var reviewingDisplay by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    var results by remember { mutableStateOf(List<PhoneCheckEvidence?>(6) { null }) }
+    var results by remember { mutableStateOf(List<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null }) }
     var evidence by remember { mutableStateOf(PhoneCheckEvidence()) }
     fun openTest(index: Int) {
         evidence = PhoneCheckEvidence()
@@ -215,7 +277,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
         report = false
     }
     fun startGuided() {
-        results = List(6) { null }
+        results = List(PHONE_CHECK_COUNT) { null }
         started = true
         guided = true
         retesting = false
@@ -229,16 +291,18 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
             report = true; test = -1; guided = false; retesting = false
         } else openTest(test + 1)
     }
-    val titles = if (english) listOf("Touchscreen", "Display", "Speaker", "Vibration", "Sensors", "Multitouch")
-        else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch")
+    val titles = if (english) listOf("Touchscreen", "Display", "Speaker", "Vibration", "Sensors", "Multitouch", "Charging", "Volume buttons")
+        else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch", "Încărcare", "Butoane de volum")
     val descriptions = if (english) listOf(
         "Check which areas receive touch input.", "Look for unusual spots or pixels using solid colors.",
         "Listen to a short test tone.", "Check whether you feel a short haptic pulse.",
-        "Observe readings reported by available sensors.", "Check how many simultaneous touches Android reports."
+        "Observe readings reported by available sensors.", "Check how many simultaneous touches Android reports.",
+        "Check whether Android detects power and reports charging.", "Check whether Android delivers volume key events."
     ) else listOf(
         "Verifică zonele în care sunt detectate atingerile.", "Caută vizual pete sau pixeli neobișnuiți folosind culori uniforme.",
         "Ascultă un sunet scurt de test.", "Verifică dacă simți un impuls haptic scurt.",
-        "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android."
+        "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android.",
+        "Verifică dacă Android detectează alimentarea și raportează încărcarea.", "Verifică dacă Android transmite evenimentele butoanelor de volum."
     )
     val back: () -> Unit = {
         when {
@@ -266,7 +330,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                 onRetest = { index -> guided = true; retesting = true; openTest(index) },
                 onRestart = { startGuided() }, onClose = { report = false })
         } else if (test >= 0) {
-            if (guided) Text(tr(english, "Verificare ghidată — testul ", "Guided check — test ") + (test + 1) + "/6",
+            if (guided) Text(tr(english, "Verificare ghidată — testul ", "Guided check — test ") + (test + 1) + "/" + PHONE_CHECK_COUNT,
                 Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontWeight = FontWeight.Bold, color = testGreen)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 key(test, attempt, reviewingDisplay) {
@@ -290,6 +354,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                             evidence = evidence.copy(count = count, available = available, attempted = attempted)
                         }
                         5 -> MultiTouchCheck(english) { evidence = evidence.copy(count = it) }
+                        6 -> ChargingCheck(english, evidence) { evidence = it }
+                        7 -> VolumeButtonsCheck(english, evidence) { evidence = it }
                         else -> Unit
                     }
                 }
@@ -304,7 +370,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (test == 1 && !reviewingDisplay) tr(english, "Notează observația", "Record observation")
                             else if (!guided) tr(english, "Înapoi la teste", "Back to checks")
-                            else if (retesting || test == 5) tr(english, "Înregistrează și vezi raportul", "Record and view report")
+                            else if (retesting || test == results.lastIndex) tr(english, "Înregistrează și vezi raportul", "Record and view report")
                             else tr(english, "Înregistrează și continuă", "Record and continue"))
                     }
                     if (guided) TextButton(onClick = { finish(PhoneCheckEvidence(skipped = true)) },
@@ -320,7 +386,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                     colors = CardDefaults.cardColors(containerColor = testPale)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(tr(english, "Verificare completă a telefonului", "Complete phone check"), fontWeight = FontWeight.Bold, color = testNavy)
-                        Text(tr(english, "Parcurge cele 6 teste, pas cu pas, apoi consultă raportul.", "Go through all 6 checks step by step, then review the report."), color = testNavy)
+                        Text(tr(english, "Parcurge cele 8 teste, pas cu pas, apoi consultă raportul.", "Go through all 8 checks step by step, then review the report."), color = testNavy)
                     }
                 }
                 if (started) OutlinedButton(onClick = { report = true }, modifier = Modifier.fillMaxWidth()) {
@@ -570,5 +636,87 @@ private fun MultiTouchCheck(en: Boolean, onCount: (Int) -> Unit) {
         OutlinedButton(onClick = { maximum = points.size }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
         Text(tr(en, "Maximul observat nu este limita tehnică certificată. Gesturile sistemului și TalkBack pot influența rezultatul.",
             "The observed maximum is not a certified hardware limit. System gestures and TalkBack may affect the result."), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+
+@Composable
+private fun ChargingCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
+    val context = LocalContext.current
+    var level by remember { mutableStateOf<Int?>(null) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr(en, "1. Conectează un încărcător compatibil.\n2. Așteaptă ca telefonul să afișeze starea de încărcare.\n3. Apasă Citește starea. Poți repeta și după deconectare.",
+            "1. Connect a compatible charger.\n2. Wait for the phone to show its charging state.\n3. Tap Read status. You can repeat after disconnecting."))
+        Button(onClick = {
+            val reading = runCatching {
+                context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            }.getOrNull()
+            val plugged = reading?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) ?: -1
+            val status = reading?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+            val rawLevel = reading?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = reading?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+            level = if (rawLevel >= 0 && scale > 0 && rawLevel <= scale) (rawLevel.toDouble() * 100 / scale).toInt() else null
+            onEvidence(PhoneCheckEvidence(attempted = true, chargeState = classifyPhoneCharge(plugged, status), powerSource = plugged))
+        }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Citește starea", "Read status")) }
+        if (evidence.attempted) {
+            Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(chargeLabel(en, evidence.chargeState), color = testNavy, fontWeight = FontWeight.Bold)
+                    Text(powerLabel(en, evidence.powerSource), color = testNavy)
+                    level?.let { Text(tr(en, "Nivel baterie: ", "Battery level: ") + it + "%", color = testNavy) }
+                    Text(tr(en, "Ultima citire, nu monitorizare continuă.", "Last reading, not continuous monitoring."), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        Text(recheckAdvice(en, 6), color = testNavy)
+        Text(tr(en, "Testul nu măsoară viteza reală de încărcare, puterea în wați, starea bateriei sau integritatea portului. Încărcarea completă, limitele de protecție și temperatura pot influența rezultatul.",
+            "This check does not measure charging speed, watts, battery health or port integrity. Full charge, protection limits and temperature may affect the result."), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun VolumeButtonsCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
+    val activity = LocalView.current.findViewTreeLifecycleOwner() as? MainActivity
+    var listening by remember { mutableStateOf(false) }
+    var mask by remember { mutableIntStateOf(0) }
+    val currentEvidence by rememberUpdatedState(onEvidence)
+    DisposableEffect(activity, listening) {
+        val observer: (Int) -> Unit = { key ->
+            mask = volumeKeyMask(mask, key)
+            currentEvidence(PhoneCheckEvidence(attempted = true, available = 2, volumeMask = mask))
+        }
+        if (listening && activity != null) activity.phoneVolumeObserver = observer
+        onDispose {
+            if (activity != null && activity.phoneVolumeObserver === observer) activity.phoneVolumeObserver = null
+        }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr(en, "Pornește testul și apasă pe rând butoanele fizice Volum + și Volum −. Nu le ține apăsate împreună.",
+            "Start the check and press the physical Volume up and Volume down buttons one at a time. Do not hold them together."))
+        Button(onClick = {
+            if (listening) listening = false else {
+                mask = 0
+                onEvidence(PhoneCheckEvidence(attempted = true, available = if (activity != null) 2 else 0))
+                listening = activity != null
+            }
+        }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (listening) tr(en, "Oprește testul", "Stop check") else tr(en, "Pornește un test nou", "Start a new check"))
+        }
+        if (evidence.attempted && evidence.available == 0) Text(tr(en, "Recepția evenimentelor nu este disponibilă.", "Key-event reception is unavailable."))
+        listOf(tr(en, "Volum +", "Volume up") to 1, tr(en, "Volum −", "Volume down") to 2).forEach { (label, bit) ->
+            val detected = evidence.volumeMask and bit != 0
+            Surface(color = if (detected) testPale else Color(0xFFF3FBF2), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(label, color = testNavy, fontWeight = FontWeight.Bold)
+                    Text(if (detected) tr(en, "Eveniment detectat", "Event detected") else tr(en, "Nedetectat încă", "Not yet detected"),
+                        color = if (detected) testGreen else testNavy)
+                }
+            }
+        }
+        Text(tr(en, "Butoanele pot modifica volumul normal. FoniWise nu blochează evenimentele și nu le înregistrează în afara testului. Un eveniment lipsă poate fi cauzat de sistem, nu neapărat de un defect fizic.",
+            "Buttons may change volume normally. FoniWise does not consume events or record them outside the check. Missing events may be caused by the system, not necessarily a physical fault."), style = MaterialTheme.typography.bodySmall)
+        Text(recheckAdvice(en, 7), color = testNavy)
     }
 }
