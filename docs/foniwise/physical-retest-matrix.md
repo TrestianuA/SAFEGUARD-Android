@@ -245,3 +245,15 @@ Candidat nativ `4360ebf1b95d7d413648e8b2d8edeed4587f9770`. Toate verificările f
 | W09 | Raport sesiune: rezumat stabilitate complet/parțial, min/max acoperire, recheck când citirile arată schimbare sau pierdere validare; 15 teste, RO/EN, accesibilitate și regresie | NE |
 
 Motorul nativ autorizat de măsurare a vitezei rămâne neimplementat; browserul este o soluție intermediară. Nu declara testul Wi-Fi complet validat.
+
+## 18. Consolidarea raportului celor 15 verificări — 02.12.2026
+Candidat nativ `4c19db1ebc507585dd3a9ecb062f210b0e7a5d28`. Toate verificările fizice precedente rămân NE.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| Q01 | Raport cu șase stări distincte, număr intrări versus criterii observate, total 15, filtre inclusiv rezultate zero, ordine reverificare/incomplet/neefectuat/sărit/indisponibil/observat | NE |
+| Q02 | Sugestie următorul test, alegere manuală, înregistrare individuală, integrare cu ghidul și revenire la raport; nicio certificare | NE |
+| Q03 | Reverificare înlocuiește doar intrarea selectată la confirmare; anulare/Înapoi păstrează rezultatul vechi, confirmare înainte de ștergerea sesiunii, continuare din meniu fără ștergere | NE |
+| Q04 | Metode, limite și recomandări specifice tuturor testelor; rezultate externe Wi-Fi distincte, inclusiv nevalidate; orientare second-hand spre ghid și confidențialitate | NE |
+| Q05 | Font mare, ecrane mici/landscape (inclusiv spațiul util touch/display/multitouch cu noul footer), TalkBack, navigare, fără salvare/export/transmisie, fără schimbări de permisiuni | NE |
+| Q06 | Repetare/anulare în timpul camerei, microfonului și GPS, ieșire în fundal; oprire resurse conform testelor anterioare; raport nu preia date brute | NE |
