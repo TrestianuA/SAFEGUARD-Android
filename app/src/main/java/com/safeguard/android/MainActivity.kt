@@ -611,8 +611,8 @@ private fun SafeguardScreen(
         SafeguardInfoDialog(
             titleRo = "Cache Advisor",
             titleEn = "Cache Advisor",
-            summaryRo = "Cache-ul este un spațiu în care aplicațiile păstrează temporar imagini și alte informații, ca să se deschidă mai repede. În timp, unele aplicații pot ocupa mult spațiu. Poți recupera spațiu pe telefon ștergând manual cache-ul unei aplicații, dacă Android permite.",
-            summaryEn = "A cache is temporary storage where apps keep images and other information so they can open faster. Over time, some apps may use a lot of space. You may recover phone storage by manually clearing an app\'s cache, if Android allows it.",
+            summaryRo = "Cache-ul conține imagini și alte fișiere temporare care ajută aplicațiile să se deschidă mai repede. Dacă ocupă mult spațiu, îl poți goli manual pentru o aplicație, atunci când Android permite.",
+            summaryEn = "A cache holds images and other temporary files that help apps open faster. If it uses a lot of storage, you can clear an app's cache manually when Android allows it.",
             doesRo = "FoniWise îți explică pașii pentru a curăța manual cache-ul unei aplicații. Poți deschide lista aplicațiilor Android, alege aplicația dorită, apoi căuta Stocare → Șterge cache. Numele opțiunilor diferă între telefoane.",
             doesEn = "FoniWise explains how to clear an app's cache manually. Open the Android app list, choose an app, then look for Storage → Clear cache. The labels vary by phone.",
             limitsRo = "FoniWise nu șterge automat cache-ul altor aplicații și nu garantează că telefonul va deveni mai rapid. Atenție: «Șterge datele» sau «Golire stocare» este altă acțiune și poate elimina setări ori sesiuni de conectare.",
@@ -1104,7 +1104,7 @@ private fun GuideNumberedSteps(steps: List<Pair<String, String>>) {
         steps.forEachIndexed { index, (heading, detail) ->
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    Modifier.size(30.dp).background(green, CircleShape),
+                    Modifier.sizeIn(minWidth = 30.dp, minHeight = 30.dp).background(green, CircleShape).padding(5.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("${index + 1}", color = Color.White, fontWeight = FontWeight.Bold)
@@ -1402,18 +1402,24 @@ private fun SafeguardInfoDialog(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-                if (onSettings != null) {
-                    TextButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (cacheGuide) {
-                            if (english) "Open app list" else "Deschide lista aplicațiilor"
-                        } else {
-                            if (english) "Open Android settings" else "Deschide setările Android"
-                        })
+                if (cacheGuide && onSettings != null) {
+                    Button(onClick = onSettings, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = green)) {
+                        Text(if (english) "Open app list" else "Deschide lista aplicațiilor")
                     }
-                }
-                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = green)) {
-                    Text(if (english) "Got it" else "Am înțeles")
+                    TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (english) "Close" else "Închide")
+                    }
+                } else {
+                    if (onSettings != null) {
+                        TextButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (english) "Open Android settings" else "Deschide setările Android")
+                        }
+                    }
+                    Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = green)) {
+                        Text(if (english) "Got it" else "Am înțeles")
+                    }
                 }
             }
         }
