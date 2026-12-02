@@ -277,3 +277,6 @@ A11 candidat d86a70c692eb3f89a4d28597c6e96adcc5ee38cd: Back comun taburi secunda
 
 ### A11e — informare la întreruperea scanării, 02.12.2026
 Candidat 16b4dd460bfae240810b3e7b3260f4c69607d138: mesaje RO/EN distincte în InfoCard existent pentru scanare întreruptă/raport temporar indisponibil/eșec. Fără redesign sau modificări la Home/HTML/SVG. CI candidat și retest fizic NE; helper 13/13 JVM.
+
+### Terminologie generală — Verificarea telefonului, 02.12.2026
+Titularul aprobă redenumirea ghidului Telefon second-hand în Verificarea telefonului / Phone check, recomandări raport generalizate, exemple resetare și transfer condiționat. Candidat 9921d104a72ac97423470b0bb7116b57f49d544b. Fără schimbări de geometrie, culori, pictograme, Home, HTML/SVG sau funcționalitate. 57/50/15, CI în desfășurare și fizic NE. Denumirile istorice din documente sunt păstrate ca evidență, noua terminologie le înlocuiește în aplicație.
