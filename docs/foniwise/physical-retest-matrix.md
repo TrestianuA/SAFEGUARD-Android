@@ -358,3 +358,6 @@ A06 analiză preliminară, implementare neîncepută; A05 CI neconfirmat. Perioa
 
 ### Standard permanent — confidențialitatea Inspectorului notificărilor (A06), 02.12.2026
 Regula 100 evenimente/24h și ștergere la revocare detectată aprobată explicit. A06a–f rămân NE, inclusiv limita exactă a ferestrei, purjarea persistentă, deconectare temporară vs revocare, reacordarea accesului, informare RO/EN și ștergerea manuală. Implementare amânată până la CI A05 confirmat.
+
+### A06 — implementare și validare parțială, 02.12.2026
+A05h: PASS pentru compilare și unit tests, workflow 46925247471/job 143618029451; audit manifest/semnătură separat al candidatului și A05a–g fizic NE. A06a: codec JVM 6/6 PASS (blob verificat), persistență și integrare NE. A06b–f NE. Candidat A06 a716c5f9fab6dd8123d9af0731f1f3b9cf80aeb5, Gradle CI neconfirmat. Retest explicit: revocare și reacordare fără detectare intermediară, deconectare temporară, acces necunoscut, snapshot la refresh, expirare 24h inclusiv limită și scriere asincronă. Fără declarare test fizic.
