@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -90,7 +92,7 @@ internal fun mediaObservation(en: Boolean, observation: Int) = when (observation
 @Composable
 private fun MediaObservation(en: Boolean, observation: Int, positive: String, negative: String, onChange: (Int) -> Unit) {
     listOf(positive, negative, m(en, "Nu sunt sigur", "Not sure")).forEachIndexed { index, label ->
-        OutlinedButton(onClick = { onChange(index) }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { onChange(index) }, modifier = Modifier.fillMaxWidth().semantics { selected = observation == index }) {
             Text((if (observation == index) "✓ " else "") + label)
         }
     }
