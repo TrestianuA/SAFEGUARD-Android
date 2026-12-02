@@ -213,12 +213,18 @@ private fun SafeguardScreen(
     androidx.activity.compose.BackHandler(enabled = selectedTab == 1 && libraryCategory >= 0) {
         if (libraryTopic >= 0) libraryTopic = -1 else libraryCategory = -1
     }
-    var showHelp by remember { mutableStateOf(false) }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
     var showCacheGuide by rememberSaveable { mutableStateOf(false) }
-    var showPermissionsGuide by remember { mutableStateOf(false) }
-    var showFraudGuide by remember { mutableStateOf(false) }
-    var showSecuritySteps by remember { mutableStateOf(false) }
-    var showDeveloperGuide by remember { mutableStateOf(false) }
+    var showPermissionsGuide by rememberSaveable { mutableStateOf(false) }
+    var showFraudGuide by rememberSaveable { mutableStateOf(false) }
+    var showSecuritySteps by rememberSaveable { mutableStateOf(false) }
+    var showDeveloperGuide by rememberSaveable { mutableStateOf(false) }
+    var showRamInfo by rememberSaveable { mutableStateOf(false) }
+    var showUpdateInfo by rememberSaveable { mutableStateOf(false) }
+    var showBatteryGuide by rememberSaveable { mutableStateOf(false) }
+    var guideRamSnapshot by remember { mutableStateOf<ActivityManager.MemoryInfo?>(null) }
+    val guideOpen = showHelp || showCacheGuide || showPermissionsGuide || showFraudGuide ||
+        showSecuritySteps || showDeveloperGuide || showRamInfo || showUpdateInfo || showBatteryGuide
     val languagePreferences = remember(context) {
         context.applicationContext.getSharedPreferences("foniwise_language", Context.MODE_PRIVATE)
     }
@@ -260,6 +266,7 @@ private fun SafeguardScreen(
         }
     }
 
+    if (!guideOpen) {
         Scaffold(
             containerColor = Color.White,
             bottomBar = {
@@ -425,7 +432,13 @@ private fun SafeguardScreen(
                 }
                 if (selectedTab == 6) {
                     Text(if (helpEnglish) "Android readings are informational, not a diagnosis." else "Valorile raportate de Android sunt orientative, nu un diagnostic.", color = navy)
-                    DeviceHealthCards(context, helpEnglish, onLanguageChange = { chooseLanguage(it) }, onCacheGuide = { showCacheGuide = true })
+                    DeviceHealthCards(
+                        context, helpEnglish,
+                        onCacheGuide = { showCacheGuide = true },
+                        onUpdateInfo = { showUpdateInfo = true },
+                        onRamInfo = { snapshot -> guideRamSnapshot = snapshot; showRamInfo = true },
+                        onBatteryGuide = { showBatteryGuide = true }
+                    )
                 }
                 if (selectedTab == 3) {
                 Card(
@@ -542,15 +555,14 @@ private fun SafeguardScreen(
             }
         }
 
-    if (showDeveloperGuide) {
-        DeveloperOptionsGuideDialog(
+    } else if (showDeveloperGuide) {
+        DeveloperOptionsGuidePage(
             english = helpEnglish,
             onDismiss = { showDeveloperGuide = false },
             onSettings = { launchSettings(context, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
         )
-    }
-    if (showSecuritySteps) {
-        SecurityStepsDialog(
+    } else if (showSecuritySteps) {
+        SecurityStepsPage(
             english = helpEnglish,
             onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showSecuritySteps = false },
@@ -564,10 +576,8 @@ private fun SafeguardScreen(
                 launchSettings(context, Intent(action))
             }
         )
-    }
-
-    if (showFraudGuide) {
-        SafeguardInfoDialog(
+    } else if (showFraudGuide) {
+        SafeguardInfoPage(
             titleRo = "Ghid antifraudă și antiphishing",
             titleEn = "Fraud and phishing safety guide",
             summaryRo = "Escrocii pot imita bănci, curieri, instituții sau persoane cunoscute prin SMS, e-mail, mesaje și apeluri. Un mesaj urgent, o amenințare sau o ofertă prea bună pot fi semne de alarmă.",
@@ -583,10 +593,8 @@ private fun SafeguardScreen(
             onDismiss = { showFraudGuide = false },
             onSettings = null
         )
-    }
-
-    if (showPermissionsGuide) {
-        SafeguardInfoDialog(
+    } else if (showPermissionsGuide) {
+        SafeguardInfoPage(
             titleRo = "Ghid pentru permisiunile aplicațiilor",
             titleEn = "App permissions guide",
             summaryRo = "O permisiune permite unei aplicații să folosească anumite funcții sau date. Camera face fotografii, microfonul înregistrează sunete, locația indică poziția, contactele oferă acces la agenda ta, iar notificările permit afișarea de alerte. Accesul la citirea notificărilor este separat de permisiunea de a le afișa.",
@@ -601,14 +609,11 @@ private fun SafeguardScreen(
             onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showPermissionsGuide = false },
             onSettings = {
-                showPermissionsGuide = false
                 launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS))
             }
         )
-    }
-
-    if (showCacheGuide) {
-        SafeguardInfoDialog(
+    } else if (showCacheGuide) {
+        SafeguardInfoPage(
             titleRo = "Cache Advisor",
             titleEn = "Cache Advisor",
             summaryRo = "Cache-ul conține imagini și alte fișiere temporare care ajută aplicațiile să se deschidă mai repede. Dacă ocupă mult spațiu, îl poți goli manual pentru o aplicație, atunci când Android permite.",
@@ -625,10 +630,8 @@ private fun SafeguardScreen(
             onSettings = { launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS)) },
             cacheGuide = true
         )
-    }
-
-    if (showHelp) {
-        SafeguardInfoDialog(
+    } else if (showHelp) {
+        SafeguardInfoPage(
             titleRo = "Despre FoniWise",
             titleEn = "About FoniWise",
             summaryRo = "FoniWise te ajută să înțelegi anumite setări și riscuri ale telefonului. Verificările se fac pe dispozitiv, fără să fie nevoie de un cont.",
@@ -642,6 +645,65 @@ private fun SafeguardScreen(
             english = helpEnglish,
             onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showHelp = false }
+        )
+    } else if (showUpdateInfo) {
+        SafeguardInfoPage(
+            titleRo = "ⓘ Android și securitate",
+            titleEn = "ⓘ Android and security",
+            summaryRo = "Versiunea Android identifică sistemul instalat. Data patch-ului indică nivelul actualizărilor de securitate raportat de dispozitiv.",
+            summaryEn = "The Android version identifies the installed system. The security patch date is the security update level reported by the device.",
+            doesRo = "FoniWise afișează aceste valori oferite de Android și deschide Setările Android, unde poți căuta opțiunea de actualizare.",
+            doesEn = "FoniWise displays the values provided by Android and opens Android Settings, where you can look for the software update option.",
+            limitsRo = "O dată mai veche nu înseamnă automat că telefonul este nesigur. FoniWise nu poate garanta securitatea dispozitivului și nu instalează actualizări.",
+            limitsEn = "An older date does not automatically mean the phone is unsafe. FoniWise cannot guarantee device security and does not install updates.",
+            adviceRo = "Verifică periodic actualizările oferite de producător. Dacă nu se deschide pagina dedicată, caută «Actualizare software» în Setările Android.",
+            adviceEn = "Check periodically for updates from your manufacturer. If the dedicated page does not open, look for Software update in Android Settings.",
+            english = helpEnglish,
+            onLanguageChange = { chooseLanguage(it) },
+            onDismiss = { showUpdateInfo = false },
+            onSettings = {
+                launchSettings(context, Intent(Settings.ACTION_SETTINGS))
+            }
+        )
+    } else if (showRamInfo) {
+        val memorySnapshot = guideRamSnapshot
+        SafeguardInfoPage(
+            titleRo = "ⓘ Memorie RAM",
+            titleEn = "ⓘ RAM Monitor",
+            summaryRo = "RAM este memoria de lucru temporară a telefonului. Android o folosește pentru aplicațiile deschise și pentru a le porni mai repede. Nu este același lucru cu spațiul pentru poze și fișiere. Valorile sunt afișate în GiB (1 GiB = 1.024 MiB).",
+            summaryEn = "RAM is your phone's temporary working memory. Android uses it for open apps and to launch them faster. It is different from the storage used for photos and files. Values are shown in GiB (1 GiB = 1,024 MiB).",
+            doesRo = "FoniWise citește de la Android câtă memorie RAM există, câtă este disponibilă și dacă sistemul semnalează lipsă de memorie. Poți apăsa «Actualizează RAM» pentru o nouă citire.",
+            doesEn = "FoniWise reads Android's total and available RAM and whether the system reports low memory. Tap Refresh RAM to take another reading.",
+            limitsRo = "Memoria ocupată nu înseamnă automat o problemă: Android o gestionează singur. FoniWise nu închide aplicații în locul tău și nu poate elibera forțat RAM.",
+            limitsEn = "Used memory does not automatically mean a problem: Android manages RAM itself. FoniWise does not close apps for you or forcibly free RAM.",
+            adviceRo = if (memorySnapshot != null && hasValidRamReading(memorySnapshot) && memorySnapshot.lowMemory)
+                "Android raportează presiune asupra memoriei. Dacă telefonul este lent, închide doar aplicațiile pe care nu le mai folosești și verifică dacă problema persistă. Poți reporni telefonul dacă încetinirea continuă."
+                else if (!hasValidRamReading(memorySnapshot)) "Măsurarea RAM nu este disponibilă acum. Apasă «Actualizează RAM» pentru a încerca din nou. FoniWise nu poate aprecia presiunea asupra memoriei fără o citire validă." else "Android nu raportează acum lipsă critică de memorie. Dacă telefonul funcționează bine, nu trebuie să închizi aplicații doar pentru a vedea mai mult RAM liber. Dacă apar încetiniri, actualizează măsurătoarea.",
+            adviceEn = if (memorySnapshot != null && hasValidRamReading(memorySnapshot) && memorySnapshot.lowMemory)
+                "Android reports memory pressure. If your phone is slow, close only apps you no longer need and see whether the problem continues. Restarting the phone may help if it remains slow."
+                else if (!hasValidRamReading(memorySnapshot)) "RAM readings are unavailable right now. Tap Refresh RAM to try again. FoniWise cannot assess memory pressure without a valid reading." else "Android is not currently reporting critically low memory. If your phone works well, there is no need to close apps just to show more free RAM. Refresh the reading if you notice slowdowns.",
+            english = helpEnglish,
+            onLanguageChange = { chooseLanguage(it) },
+            onDismiss = { showRamInfo = false }
+        )
+    } else if (showBatteryGuide) {
+        SafeguardInfoPage(
+            titleRo = "Consilier pentru baterie",
+            titleEn = "Battery advisor",
+            summaryRo = "Bateria alimentează telefonul. Procentul afișat de Android arată încărcarea curentă, nu gradul exact de uzură.",
+            summaryEn = "The battery powers your phone. Android's percentage shows the current charge, not precise battery wear.",
+            doesRo = "Pentru a găsi aplicațiile cu consum ridicat, deschide Setări → Baterie → Utilizarea bateriei și verifică aplicațiile din listă. Denumirile diferă între telefoane.",
+            doesEn = "To find apps using more power, open Settings → Battery → Battery usage and review the listed apps. Menu names vary between phones.",
+            limitsRo = "FoniWise nu măsoară precis uzura bateriei pe orice telefon, nu poate identifica singur aplicațiile care consumă cel mai mult și nu promite creșteri miraculoase ale autonomiei.",
+            limitsEn = "FoniWise cannot precisely measure battery wear on every phone, cannot independently identify the highest-drain apps and does not promise dramatic battery-life gains.",
+            adviceRo = "Dacă ai nevoie de autonomie suplimentară, caută în Setări → Baterie opțiunea Economisire energie. Poate reduce activitatea în fundal și unele funcții. Activeaz-o când ai baterie puțină sau nu poți încărca telefonul; dezactiveaz-o dacă limitează funcții de care ai nevoie. Nu restricționa aplicații importante fără să înțelegi efectele.",
+            adviceEn = "If you need longer battery life, look for Power saving in Settings → Battery. It may limit background activity and some features. Enable it when charge is low or charging is unavailable; turn it off if it limits features you need. Do not restrict important apps without understanding the effects.",
+            english = helpEnglish,
+            onLanguageChange = { chooseLanguage(it) },
+            onDismiss = { showBatteryGuide = false },
+            onSettings = {
+                launchSettings(context, Intent("android.intent.action.POWER_USAGE_SUMMARY"))
+            }
         )
     }
 
@@ -891,7 +953,53 @@ private fun normalizeGuideSearch(value: String): String =
         .replace("ț", "t").replace("ţ", "t")
 
 @Composable
-private fun DeveloperOptionsGuideDialog(
+private fun FoniWiseGuidePage(
+    pageTitle: String,
+    english: Boolean,
+    onBack: () -> Unit,
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    header: @Composable () -> Unit = {},
+    text: @Composable () -> Unit,
+    actions: @Composable () -> Unit
+) {
+    androidx.activity.compose.BackHandler(onBack = onBack)
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+        // Keep actions reachable in landscape and at larger system font sizes.
+        val compact = maxHeight < 460.dp || LocalConfiguration.current.fontScale > 1.3f
+        Column(Modifier.fillMaxSize()) {
+            Surface(color = navy, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Filled.ArrowBack,
+                            contentDescription = if (english) "Back" else "Înapoi",
+                            tint = Color.White)
+                    }
+                    Text(pageTitle, modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        color = Color.White, style = MaterialTheme.typography.titleLarge)
+                }
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                header()
+                text()
+                if (compact) {
+                    HorizontalDivider()
+                    actions()
+                }
+            }
+            if (!compact) {
+                HorizontalDivider()
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    actions()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeveloperOptionsGuidePage(
     english: Boolean,
     onDismiss: () -> Unit,
     onSettings: () -> Unit
@@ -978,14 +1086,23 @@ private fun DeveloperOptionsGuideDialog(
         normalizeGuideSearch(topics[index].first).contains(normalizedQuery) ||
             normalizeGuideSearch(topics[index].second).contains(normalizedQuery)
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
-        containerColor = Color.White,
-        title = { Text(if (english) "Developer options explained" else "Opțiuni pentru dezvoltatori, explicate", color = navy) },
+    val scroll = rememberScrollState()
+    LaunchedEffect(selectedGroup, selectedTopic) { scroll.scrollTo(0) }
+    FoniWiseGuidePage(
+        pageTitle = if (english) "Developer options explained" else "Opțiuni pentru dezvoltatori, explicate",
+        english = english,
+        onBack = {
+            when {
+                selectedTopic >= 0 -> { selectedTopic = -1; showSettingsInstructions = false }
+                searchQuery.isNotBlank() -> { searchQuery = ""; selectedGroup = -1 }
+                selectedGroup >= 0 -> selectedGroup = -1
+                else -> onDismiss()
+            }
+        },
+        scroll = scroll,
         text = {
             key(selectedGroup, selectedTopic) {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (selectedTopic >= 0) {
                         OutlinedButton(onClick = { selectedTopic = -1 }) {
                             Text(if (english) "Back to topics" else "Înapoi la subiecte")
@@ -1093,8 +1210,17 @@ private fun DeveloperOptionsGuideDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(if (english) "Close" else "Închide") } },
-        dismissButton = { TextButton(onClick = onSettings) { Text(if (english) "Open Android settings" else "Deschide setările Android") } }
+        actions = {
+            Column(Modifier.fillMaxWidth()) {
+                Button(onClick = onSettings, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = green)) {
+                    Text(if (english) "Open Android settings" else "Deschide setările Android")
+                }
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (english) "Close" else "Închide")
+                }
+            }
+        }
     )
 }
 
@@ -1195,7 +1321,7 @@ private fun CacheGuideSteps(english: Boolean) {
 }
 
 @Composable
-private fun SecurityStepsDialog(
+private fun SecurityStepsPage(
     english: Boolean,
     onLanguageChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -1238,14 +1364,15 @@ private fun SecurityStepsDialog(
             "Review installation from unknown sources" to "Find Install unknown apps and check which apps have this access. Do not change permissions if you are unsure of the effect."
         )
     )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
-        containerColor = Color.White,
-        title = {
+    val scroll = rememberScrollState()
+    LaunchedEffect(step) { scroll.scrollTo(0) }
+    FoniWiseGuidePage(
+        pageTitle = if (english) "Security assistant" else "Asistent de securitate",
+        english = english,
+        onBack = onDismiss,
+        scroll = scroll,
+        header = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(if (english) "Security assistant" else "Asistent de securitate",
-                    color = navy, style = MaterialTheme.typography.titleLarge)
                 Text(if (english) "Step ${step + 1} of 3" else "Pasul ${step + 1} din 3",
                     color = green, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
@@ -1266,10 +1393,7 @@ private fun SecurityStepsDialog(
             }
         },
         text = {
-            val scroll = rememberScrollState()
-            LaunchedEffect(step) { scroll.scrollTo(0) }
-            Column(modifier = Modifier.verticalScroll(scroll),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (english) headingsEn[step] else headingsRo[step],
                     color = navy, fontWeight = FontWeight.Bold)
                 GuideNumberedSteps(if (english) stepsEn[step] else stepsRo[step])
@@ -1305,7 +1429,7 @@ private fun SecurityStepsDialog(
                 )
             }
         },
-        confirmButton = {
+        actions = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = { onSettings(step) }, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = green)) {
@@ -1326,7 +1450,7 @@ private fun SecurityStepsDialog(
 }
 
 @Composable
-private fun SafeguardInfoDialog(
+private fun SafeguardInfoPage(
     titleRo: String,
     titleEn: String,
     summaryRo: String,
@@ -1343,20 +1467,12 @@ private fun SafeguardInfoDialog(
     onSettings: (() -> Unit)? = null,
     cacheGuide: Boolean = false
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
-        containerColor = Color.White,
-        title = {
+    FoniWiseGuidePage(
+        pageTitle = if (english) titleEn else titleRo,
+        english = english,
+        onBack = onDismiss,
+        header = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Security, contentDescription = null, tint = green)
-                    Spacer(Modifier.width(10.dp))
-                    Text(if (english) titleEn else titleRo, color = navy, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    IconButton(onClick = onDismiss) {
-                        Text("×", color = navy, style = MaterialTheme.typography.headlineMedium)
-                    }
-                }
                 Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                     listOf(false to "RO", true to "EN").forEach { (isEnglish, label) ->
                         val selected = english == isEnglish
@@ -1375,10 +1491,7 @@ private fun SafeguardInfoDialog(
             }
         },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(color = paleGreen, shape = RoundedCornerShape(16.dp)) {
                     Text(if (english) summaryEn else summaryRo, modifier = Modifier.padding(14.dp), color = navy)
                 }
@@ -1393,7 +1506,7 @@ private fun SafeguardInfoDialog(
                 Text(if (english) adviceEn else adviceRo)
             }
         },
-        confirmButton = {
+        actions = {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (cacheGuide) {
                     Text(
@@ -1487,12 +1600,13 @@ internal fun batteryPercentage(level: Int, scale: Int): Int? =
 private fun DeviceHealthCards(
     context: Context,
     helpEnglish: Boolean,
-    onLanguageChange: (Boolean) -> Unit,
-    onCacheGuide: () -> Unit
+    onCacheGuide: () -> Unit,
+    onUpdateInfo: () -> Unit,
+    onRamInfo: (ActivityManager.MemoryInfo?) -> Unit,
+    onBatteryGuide: () -> Unit
 ) {
     var memory by remember { mutableStateOf(readDeviceMemory(context)) }
     val memorySnapshot = memory
-    var showRamInfo by remember { mutableStateOf(false) }
     fun readBatteryLevel(): Int? = runCatching {
         val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
@@ -1506,14 +1620,12 @@ private fun DeviceHealthCards(
     }.getOrNull()
     var storage by remember { mutableStateOf(readInternalStorage()) }
     val storageSnapshot = storage
-    var showUpdateInfo by remember { mutableStateOf(false) }
-    var showBatteryGuide by remember { mutableStateOf(false) }
     Card {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (helpEnglish) "Android and security updates" else "Android și actualizări de securitate",
                     fontWeight = FontWeight.Bold, color = green, modifier = Modifier.weight(1f))
-                IconButton(onClick = { showUpdateInfo = true },
+                IconButton(onClick = onUpdateInfo,
                     modifier = Modifier.semantics {
                         contentDescription = if (helpEnglish) "Information about Android updates" else "Informații despre actualizările Android"
                     }) {
@@ -1530,32 +1642,12 @@ private fun DeviceHealthCards(
             }
         }
     }
-    if (showUpdateInfo) {
-        SafeguardInfoDialog(
-            titleRo = "ⓘ Android și securitate",
-            titleEn = "ⓘ Android and security",
-            summaryRo = "Versiunea Android identifică sistemul instalat. Data patch-ului indică nivelul actualizărilor de securitate raportat de dispozitiv.",
-            summaryEn = "The Android version identifies the installed system. The security patch date is the security update level reported by the device.",
-            doesRo = "FoniWise afișează aceste valori oferite de Android și deschide Setările Android, unde poți căuta opțiunea de actualizare.",
-            doesEn = "FoniWise displays the values provided by Android and opens Android Settings, where you can look for the software update option.",
-            limitsRo = "O dată mai veche nu înseamnă automat că telefonul este nesigur. FoniWise nu poate garanta securitatea dispozitivului și nu instalează actualizări.",
-            limitsEn = "An older date does not automatically mean the phone is unsafe. FoniWise cannot guarantee device security and does not install updates.",
-            adviceRo = "Verifică periodic actualizările oferite de producător. Dacă nu se deschide pagina dedicată, caută «Actualizare software» în Setările Android.",
-            adviceEn = "Check periodically for updates from your manufacturer. If the dedicated page does not open, look for Software update in Android Settings.",
-            english = helpEnglish,
-            onLanguageChange = onLanguageChange,
-            onDismiss = { showUpdateInfo = false },
-            onSettings = {
-                showUpdateInfo = false
-                launchSettings(context, Intent(Settings.ACTION_SETTINGS))
-            }
-        )
-    }
+
     Card {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (helpEnglish) "RAM Monitor" else "Memorie RAM", fontWeight = FontWeight.Bold, color = green, modifier = Modifier.weight(1f))
-                IconButton(onClick = { showRamInfo = true }, modifier = Modifier.semantics { contentDescription = if (helpEnglish) "RAM Monitor information" else "Informații despre memoria RAM" }) {
+                IconButton(onClick = { onRamInfo(memorySnapshot) }, modifier = Modifier.semantics { contentDescription = if (helpEnglish) "RAM Monitor information" else "Informații despre memoria RAM" }) {
                     Text("ⓘ", color = navy, style = MaterialTheme.typography.titleLarge)
                 }
             }
@@ -1576,60 +1668,20 @@ private fun DeviceHealthCards(
             OutlinedButton(onClick = { launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS)) }) { Text(if (helpEnglish) "Review apps" else "Verifică aplicațiile") }
         }
     }
-    if (showRamInfo) {
-        SafeguardInfoDialog(
-            titleRo = "ⓘ Memorie RAM",
-            titleEn = "ⓘ RAM Monitor",
-            summaryRo = "RAM este memoria de lucru temporară a telefonului. Android o folosește pentru aplicațiile deschise și pentru a le porni mai repede. Nu este același lucru cu spațiul pentru poze și fișiere. Valorile sunt afișate în GiB (1 GiB = 1.024 MiB).",
-            summaryEn = "RAM is your phone's temporary working memory. Android uses it for open apps and to launch them faster. It is different from the storage used for photos and files. Values are shown in GiB (1 GiB = 1,024 MiB).",
-            doesRo = "FoniWise citește de la Android câtă memorie RAM există, câtă este disponibilă și dacă sistemul semnalează lipsă de memorie. Poți apăsa «Actualizează RAM» pentru o nouă citire.",
-            doesEn = "FoniWise reads Android's total and available RAM and whether the system reports low memory. Tap Refresh RAM to take another reading.",
-            limitsRo = "Memoria ocupată nu înseamnă automat o problemă: Android o gestionează singur. FoniWise nu închide aplicații în locul tău și nu poate elibera forțat RAM.",
-            limitsEn = "Used memory does not automatically mean a problem: Android manages RAM itself. FoniWise does not close apps for you or forcibly free RAM.",
-            adviceRo = if (memorySnapshot != null && hasValidRamReading(memorySnapshot) && memorySnapshot.lowMemory)
-                "Android raportează presiune asupra memoriei. Dacă telefonul este lent, închide doar aplicațiile pe care nu le mai folosești și verifică dacă problema persistă. Poți reporni telefonul dacă încetinirea continuă."
-                else if (!hasValidRamReading(memorySnapshot)) "Măsurarea RAM nu este disponibilă acum. Apasă «Actualizează RAM» pentru a încerca din nou. FoniWise nu poate aprecia presiunea asupra memoriei fără o citire validă." else "Android nu raportează acum lipsă critică de memorie. Dacă telefonul funcționează bine, nu trebuie să închizi aplicații doar pentru a vedea mai mult RAM liber. Dacă apar încetiniri, actualizează măsurătoarea.",
-            adviceEn = if (memorySnapshot != null && hasValidRamReading(memorySnapshot) && memorySnapshot.lowMemory)
-                "Android reports memory pressure. If your phone is slow, close only apps you no longer need and see whether the problem continues. Restarting the phone may help if it remains slow."
-                else if (!hasValidRamReading(memorySnapshot)) "RAM readings are unavailable right now. Tap Refresh RAM to try again. FoniWise cannot assess memory pressure without a valid reading." else "Android is not currently reporting critically low memory. If your phone works well, there is no need to close apps just to show more free RAM. Refresh the reading if you notice slowdowns.",
-            english = helpEnglish,
-            onLanguageChange = onLanguageChange,
-            onDismiss = { showRamInfo = false }
-        )
-    }
+
     Card {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (helpEnglish) "Battery" else "Baterie", fontWeight = FontWeight.Bold, color = green)
             Text(if (battery == null) (if (helpEnglish) "Data unavailable" else "Date indisponibile") else (if (helpEnglish) "Battery level: $battery%" else "Nivel baterie: $battery%"))
             Text(if (helpEnglish) "The percentage shows current charge, not battery health or which app uses the most power." else "Procentul arată încărcarea curentă, nu sănătatea bateriei sau ce aplicație consumă cel mai mult.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = { showBatteryGuide = true }) {
+            OutlinedButton(onClick = onBatteryGuide) {
                 Text(if (helpEnglish) "Understand battery usage and power saving" else "Înțelege consumul și economisirea bateriei")
             }
             OutlinedButton(onClick = { battery = readBatteryLevel() }) { Text(if (helpEnglish) "Refresh battery" else "Actualizează bateria") }
             OutlinedButton(onClick = { launchSettings(context, Intent("android.intent.action.POWER_USAGE_SUMMARY")) }) { Text(if (helpEnglish) "Battery settings" else "Setările bateriei") }
         }
     }
-    if (showBatteryGuide) {
-        SafeguardInfoDialog(
-            titleRo = "Consilier pentru baterie",
-            titleEn = "Battery advisor",
-            summaryRo = "Bateria alimentează telefonul. Procentul afișat de Android arată încărcarea curentă, nu gradul exact de uzură.",
-            summaryEn = "The battery powers your phone. Android's percentage shows the current charge, not precise battery wear.",
-            doesRo = "Pentru a găsi aplicațiile cu consum ridicat, deschide Setări → Baterie → Utilizarea bateriei și verifică aplicațiile din listă. Denumirile diferă între telefoane.",
-            doesEn = "To find apps using more power, open Settings → Battery → Battery usage and review the listed apps. Menu names vary between phones.",
-            limitsRo = "FoniWise nu măsoară precis uzura bateriei pe orice telefon, nu poate identifica singur aplicațiile care consumă cel mai mult și nu promite creșteri miraculoase ale autonomiei.",
-            limitsEn = "FoniWise cannot precisely measure battery wear on every phone, cannot independently identify the highest-drain apps and does not promise dramatic battery-life gains.",
-            adviceRo = "Dacă ai nevoie de autonomie suplimentară, caută în Setări → Baterie opțiunea Economisire energie. Poate reduce activitatea în fundal și unele funcții. Activeaz-o când ai baterie puțină sau nu poți încărca telefonul; dezactiveaz-o dacă limitează funcții de care ai nevoie. Nu restricționa aplicații importante fără să înțelegi efectele.",
-            adviceEn = "If you need longer battery life, look for Power saving in Settings → Battery. It may limit background activity and some features. Enable it when charge is low or charging is unavailable; turn it off if it limits features you need. Do not restrict important apps without understanding the effects.",
-            english = helpEnglish,
-            onLanguageChange = onLanguageChange,
-            onDismiss = { showBatteryGuide = false },
-            onSettings = {
-                showBatteryGuide = false
-                launchSettings(context, Intent("android.intent.action.POWER_USAGE_SUMMARY"))
-            }
-        )
-    }
+
     Card {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (helpEnglish) "Storage" else "Stocare", fontWeight = FontWeight.Bold, color = green)
