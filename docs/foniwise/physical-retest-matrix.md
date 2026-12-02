@@ -316,3 +316,6 @@ Candidat `9650288ad6872a45e8e812ebe84290b7efdaea2f`. CI anterior A07/A08 4691316
 | A09c | V50: opt stări, recuperare permisă doar cu copie disponibilă, reset și fără acces la fișiere reale | NE |
 | A09d | Lățimi 320/360/412 px, font mărit, contrast, TalkBack, stări și reset; fidelitate față de arhive | NE |
 Browser-audit extins pentru V49/V50 HTML și V06/V49/V50 SVG, execuție Chromium neconfirmată, capturi neinspectate. Fără validare fizică nouă.
+
+### Confirmare web A09 — 02.12.2026
+CI 46915357551/job 143581724362 confirmat success, 682/682 (300 HTML și 382 SVG). Artefact 15625665154: 2030 PNG, report.json failures=[], CRC și SHA-256 confirmate; 200 capturi V06/V49/V50 inspectate în planșe, 12/12 reseturi V49/V50 identice pixel cu pixel. Rezultatele A09a–A09d rămân NE pentru testele fizice; auditul web nu le înlocuiește. Urmează A04; fără modificări grafice sau Android.
