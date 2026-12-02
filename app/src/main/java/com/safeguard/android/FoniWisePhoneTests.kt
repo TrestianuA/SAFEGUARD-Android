@@ -60,7 +60,7 @@ private val testNavy = Color(0xFF064D2B)
 private val testPale = Color(0xFFE7F8DB)
 private const val TEST_COLUMNS = 6
 private const val TEST_ROWS = 8
-internal const val PHONE_CHECK_COUNT = 14
+internal const val PHONE_CHECK_COUNT = 15
 
 internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int? {
     if (!x.isFinite() || !y.isFinite() || !width.isFinite() || !height.isFinite() ||
@@ -130,7 +130,14 @@ internal data class PhoneCheckEvidence(
     val permissionDenied: Boolean = false,
     val mediaError: Boolean = false,
     val audioSamples: Int = 0,
-    val audioPeak: Int = 0
+    val audioPeak: Int = 0,
+    val gpsState: PhoneGpsState? = null,
+    val gpsAccuracy: Float? = null,
+    val gpsSatellites: Int? = null,
+    val gpsUsed: Int? = null,
+    val gpsFirstFixMs: Long? = null,
+    val gpsMockSeen: Boolean = false,
+    val gpsStatusUnavailable: Boolean = false
 )
 internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, REVIEW, UNAVAILABLE }
 
@@ -197,6 +204,7 @@ internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStat
         10 -> bluetoothCheckStatus(e)
         11 -> microphoneCheckStatus(e)
         12, 13 -> cameraCheckStatus(e)
+        14 -> gpsCheckStatus(e)
         else -> PhoneCheckStatus.NOT_DONE
     }
 }
@@ -289,6 +297,7 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
                 tr(en, " Nu este o măsurătoare a nivelului sonor în cameră.", " Not a room sound-level measurement.")
         }
         12, 13 -> cameraEvidenceLabel(en, e)
+        14 -> gpsEvidenceLabel(en, e)
         else -> ""
     }
 }
@@ -319,6 +328,8 @@ private fun recheckAdvice(en: Boolean, test: Int) = when (test) {
         "Check Android microphone permission and privacy toggle, disconnect audio accessories and retry in a quiet place. Also check media volume.")
     12, 13 -> tr(en, "Verifică permisiunea camerei, lumina și curățenia lentilei. Închide alte aplicații care folosesc camera și repetă. O cameră cu focalizare fixă poate avea limite la distanță mică.",
         "Check camera permission, lighting and lens cleanliness. Close other apps using the camera and retry. Fixed-focus cameras may have limits at short distances.")
+    14 -> tr(en, "Verifică localizarea și permisiunea precisă. Repetă testul în aer liber, într-un loc sigur, cu vedere deschisă spre cer. Lipsa unei poziții în 60 de secunde nu dovedește o defecțiune.",
+        "Check location settings and precise permission. Retry outdoors in a safe place with an open view of the sky. No fix within 60 seconds does not prove a fault.")
     else -> ""
 }
 @Composable
@@ -394,8 +405,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
             report = true; test = -1; guided = false; retesting = false
         } else openTest(test + 1)
     }
-    val titles = if (english) listOf("Touchscreen", "Display", "Speaker", "Vibration", "Sensors", "Multitouch", "Charging", "Volume buttons", "Flashlight", "Wi-Fi analyzer", "Bluetooth", "Microphone", "Rear camera", "Front camera")
-        else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch", "Încărcare", "Butoane de volum", "Lanternă", "Analizor Wi-Fi", "Bluetooth", "Microfon", "Camera din spate", "Camera frontală")
+    val titles = if (english) listOf("Touchscreen", "Display", "Speaker", "Vibration", "Sensors", "Multitouch", "Charging", "Volume buttons", "Flashlight", "Wi-Fi analyzer", "Bluetooth", "Microphone", "Rear camera", "Front camera", "GPS")
+        else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch", "Încărcare", "Butoane de volum", "Lanternă", "Analizor Wi-Fi", "Bluetooth", "Microfon", "Camera din spate", "Camera frontală", "GPS")
     val descriptions = if (english) listOf(
         "Check which areas receive touch input.", "Look for unusual spots or pixels using solid colors.",
         "Listen to a short test tone.", "Check whether you feel a short haptic pulse.",
@@ -403,7 +414,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
         "Check whether Android detects power and reports charging.", "Check whether Android delivers volume key events.",
         "Check the flashlight using Android Quick Settings.", "Understand signal strength, link speed and coverage.",
         "Review Bluetooth state and a connected audio accessory.", "Record and play a short local audio sample.",
-        "Inspect a live image from the default rear camera.", "Inspect a live image from the front camera."
+        "Inspect a live image from the default rear camera.", "Inspect a live image from the front camera.",
+        "Check satellite reception and estimated positioning accuracy."
     ) else listOf(
         "Verifică zonele în care sunt detectate atingerile.", "Caută vizual pete sau pixeli neobișnuiți folosind culori uniforme.",
         "Ascultă un sunet scurt de test.", "Verifică dacă simți un impuls haptic scurt.",
@@ -411,7 +423,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
         "Verifică dacă Android detectează alimentarea și raportează încărcarea.", "Verifică dacă Android transmite evenimentele butoanelor de volum.",
         "Verifică lanterna folosind Setările rapide Android.", "Înțelege puterea semnalului, viteza legăturii și acoperirea.",
         "Verifică starea Bluetooth și un accesoriu audio conectat.", "Înregistrează și redă local un sunet scurt.",
-        "Verifică imaginea în direct a camerei implicite din spate.", "Verifică imaginea în direct a camerei frontale."
+        "Verifică imaginea în direct a camerei implicite din spate.", "Verifică imaginea în direct a camerei frontale.",
+        "Verifică recepția sateliților și precizia estimată a localizării."
     )
     val back: () -> Unit = {
         when {
@@ -470,6 +483,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                         10 -> BluetoothPhoneCheck(english, evidence) { evidence = it }
                         11 -> MicrophonePhoneCheck(english, evidence) { evidence = it }
                         12, 13 -> CameraPhoneCheck(english, front = test == 13, evidence = evidence) { evidence = it }
+                        14 -> GpsPhoneCheck(english, evidence) { evidence = it }
                         else -> Unit
                     }
                 }
@@ -500,7 +514,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                     colors = CardDefaults.cardColors(containerColor = testPale)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(tr(english, "Verificare completă a telefonului", "Complete phone check"), fontWeight = FontWeight.Bold, color = testNavy)
-                        Text(tr(english, "Parcurge cele 14 teste, pas cu pas, apoi consultă raportul.", "Go through all 14 checks step by step, then review the report."), color = testNavy)
+                        Text(tr(english, "Parcurge cele 15 teste, pas cu pas, apoi consultă raportul.", "Go through all 15 checks step by step, then review the report."), color = testNavy)
                     }
                 }
                 if (started) OutlinedButton(onClick = { report = true }, modifier = Modifier.fillMaxWidth()) {
