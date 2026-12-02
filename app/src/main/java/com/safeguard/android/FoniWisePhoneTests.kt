@@ -443,7 +443,7 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
                         color = if (status == PhoneCheckStatus.OBSERVED) testGreen else if (status == PhoneCheckStatus.REVIEW) Color(0xFF795000) else testNavy)
                     Text(tr(en, "Ce s-a observat", "What was observed"), fontWeight = FontWeight.SemiBold, color = testNavy)
                     Text(evidenceText(en, index, results.getOrNull(index)), color = testNavy)
-                    Text(tr(en, "Sursa verificării: ", "Check source: ") + reportEvidenceSource(en, index), style = MaterialTheme.typography.bodySmall, color = testNavy)
+                    Text(tr(en, "Metoda de verificare: ", "Check method: ") + reportEvidenceSource(en, index), style = MaterialTheme.typography.bodySmall, color = testNavy)
                     Text(tr(en, "Limita verificării: ", "Check limitation: ") + reportCheckLimit(en, index), style = MaterialTheme.typography.bodySmall, color = testNavy)
                     if (status != PhoneCheckStatus.OBSERVED) {
                         Text(tr(en, "Ce poți verifica în continuare", "What to check next"), fontWeight = FontWeight.SemiBold, color = testNavy)
@@ -527,7 +527,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
     )
     val back: () -> Unit = {
         when {
-            reviewingDisplay -> { reviewingDisplay = false }
+            reviewingDisplay -> openTest(1)
             test >= 0 && guided -> { test = -1; guided = false; retesting = false; report = true }
             test >= 0 -> test = -1
             report -> report = false
@@ -551,7 +551,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                 onRetest = { index -> guided = true; retesting = true; openTest(index) },
                 onRestart = { startGuided() }, onClose = { report = false })
         } else if (test >= 0) {
-            if (guided) Text(tr(english, "Verificare ghidată — testul ", "Guided check — test ") + (test + 1) + "/" + PHONE_CHECK_COUNT,
+            if (guided) Text((if (retesting) tr(english, "Reverificare — testul ", "Recheck — check ")
+                else tr(english, "Verificare ghidată — testul ", "Guided check — check ")) + (test + 1) + "/" + PHONE_CHECK_COUNT,
                 Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontWeight = FontWeight.Bold, color = testGreen)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 key(test, attempt, reviewingDisplay) {
@@ -590,6 +591,9 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
             if (test >= 0) {
                 HorizontalDivider()
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    if (results.getOrNull(test) != null && (test != 1 || reviewingDisplay)) Text(
+                        tr(english, "Înregistrarea înlocuiește rezultatul anterior.", "Recording replaces the previous result."),
+                        style = MaterialTheme.typography.bodySmall, color = testNavy)
                     Button(onClick = {
                         if (test == 1 && !reviewingDisplay) reviewingDisplay = true
                         else finish(evidence)
