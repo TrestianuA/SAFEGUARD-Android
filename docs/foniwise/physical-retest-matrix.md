@@ -188,3 +188,14 @@ Candidat nativ `21c1fe7e75370b9c87fa88d46e0486d5a861181a`. Aprobare explicită d
 | C02 | Deschidere Setări/Detalii aplicație, navigare și revenire, Google Play Protect/conturi/VPN manual, fără revocări automate sau solicitări de permisiuni | NE |
 | C03 | Telefon second-hand: acces la testele hardware și confidențialitate, Înapoi la ghid, pregătirea resetării, copii/FRP/dovezi, fără lansare ori executare resetare | NE |
 | C04 | Ecrane mici, font mare, landscape, TalkBack, RO/EN; regresie Home, scanare cu acord și raport hardware | NE |
+
+## 13. Asistent copii de siguranță, lecția 57 și V50 — 02.12.2026
+Candidat nativ `6399b2ebbdbfd31ef6668a6a0a36a68830639016`. Aprobare de extindere la 57 lecții și 50 concepte; 228 variante textuale (57×2 limbi×2 niveluri). Toate verificările fizice precedente rămân NE.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| B01 | Acces din Recomandări și acțiuni, ghid second-hand și pregătirea resetării; revenire și destinații independente | NE |
+| B02 | Șase metode: Google, calculator USB, memorie externă, producător, selectiv, restaurare; pași, limite, deschidere Setări | NE |
+| B03 | Nouă categorii, confirmare manuală, nu se aplică, neconfirmat, exclusivitate, reset, fără garanție automată; TalkBack și font mare | NE |
+| B04 | Lecția 57 în Memorie și stocare, căutare, dicționar, două niveluri, RO/EN; V50 opt stări, pierdere virtuală, recuperare condiționată, reset | NE |
+| B05 | Verificare pe dispozitiv cu date de test neimportante: copii reale prin instrumentele oficiale, integritate, restaurare fără resetarea telefonului personal; fără permisiuni noi, acces la fișiere sau transmisie FoniWise | NE |
