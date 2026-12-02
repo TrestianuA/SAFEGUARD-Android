@@ -133,3 +133,17 @@ Candidat `21c5ec3fe1ead9bf60da6e1baf57e43680661cb2`; testele fizice sunt NE pân
 | T07 | Multitouch: 1/2/3 sau mai multe degete, ridicare, maxim observat, reset, gesturi sistem | NE |
 | T08 | Navigare Înapoi din fiecare test și meniu, RO/EN, ecran mic, landscape, font mărit, TalkBack; suprafață test accesibilă | NE |
 | T09 | Fără permisiuni noi, transmisie sau persistență rezultate, fără modificare a setărilor Android; regresie bibliotecă și ghiduri | NE |
+
+## 8. Verificare ghidată și raport — 02.12.2026
+Candidat `c957c4631a3bc99b650a1ee53b31dabdf78aceaf`. Testele fizice T01–T09 rămân NE; acestea sunt completări, nu înlocuiesc retestarea individuală.
+
+| ID | Verificare în RO/EN | Rezultat |
+|---|---|---|
+| R01 | Pornire verificare completă, ordine șase teste, numerotare, întoarcere la meniu și raport parțial | NE |
+| R02 | Grilă 0/47/48 zone și reset; raport bazat pe atingeri efective | NE |
+| R03 | Afișaj 1/5 și 5/5 culori, observații pozitive/negative/incerte; fără confirmare automată | NE |
+| R04 | Sunet și vibrații: fără pornire, comandă acceptată/neconfirmată, observație, repetare și reset observație | NE |
+| R05 | Senzori: fără pornire, absență, valori parțiale/toate cele disponibile; fără afirmație de calibrare sau defect | NE |
+| R06 | Multitouch 0/1/2+ atingeri, maxim și reset; reflectare în raport | NE |
+| R07 | Sărire, raport parțial, repetare a unui test, reluare completă, rezultate neefectuate fără statut favorabil | NE |
+| R08 | Font mare, landscape, TalkBack, navigare, lipsa persistenței/transmisiei; regresie teste individuale | NE |
