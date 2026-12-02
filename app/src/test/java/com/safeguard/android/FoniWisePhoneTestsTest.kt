@@ -1,5 +1,6 @@
 package com.safeguard.android
 
+import android.bluetooth.BluetoothAdapter
 import android.os.BatteryManager
 import android.view.KeyEvent
 import org.junit.Assert.assertEquals
@@ -161,5 +162,43 @@ class FoniWisePhoneTestsTest {
         }
         assertEquals(433, wifiLinkOrNull(433))
         assertEquals(5180, wifiFrequencyOrNull(5180))
+    }
+
+    @Test fun bluetoothStateAndManualConfirmationStayDistinct() {
+        assertEquals(PhoneBluetoothState.NO_FEATURE, classifyPhoneBluetooth(false, false, null, null))
+        assertEquals(PhoneBluetoothState.PERMISSION_DENIED, classifyPhoneBluetooth(true, false, null, null))
+        assertEquals(PhoneBluetoothState.OFF, classifyPhoneBluetooth(true, true, BluetoothAdapter.STATE_OFF, null))
+        assertEquals(PhoneBluetoothState.TRANSITION, classifyPhoneBluetooth(true, true, BluetoothAdapter.STATE_TURNING_ON, null))
+        assertEquals(PhoneBluetoothState.UNKNOWN, classifyPhoneBluetooth(true, true, BluetoothAdapter.STATE_ON, null))
+        assertEquals(PhoneBluetoothState.ON_NO_AUDIO_PROFILE, classifyPhoneBluetooth(true, true, BluetoothAdapter.STATE_ON, false))
+        assertEquals(PhoneBluetoothState.AUDIO_PROFILE_CONNECTED, classifyPhoneBluetooth(true, true, BluetoothAdapter.STATE_ON, true))
+        val connected = PhoneCheckEvidence(attempted = true, bluetoothState = PhoneBluetoothState.AUDIO_PROFILE_CONNECTED)
+        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(10, connected))
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(10, connected.copy(observation = 1)))
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(10, connected.copy(observation = 0)))
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(10, connected.copy(bluetoothState = PhoneBluetoothState.PERMISSION_DENIED)))
+        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(10, connected.copy(bluetoothState = PhoneBluetoothState.OFF, observation = 0)))
+    }
+
+    @Test fun microphoneRequiresCapturePlaybackAndManualConfirmation() {
+        val captured = PhoneCheckEvidence(attempted = true, available = 1, audioSamples = 80000, audioPeak = 3000)
+        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(11, captured))
+        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(11, captured.copy(accepted = true)))
+        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(11, captured.copy(accepted = true, audioPeak = 0, observation = 0)))
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(11, captured.copy(accepted = true, observation = 0)))
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(11, captured.copy(mediaError = true)))
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(11, captured.copy(observation = 1)))
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(11, captured.copy(permissionDenied = true)))
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(11, captured.copy(available = 0)))
+    }
+
+    @Test fun pcmPeakIncludesNegativeFullScaleAndOnlyValidSamples() {
+        val samples = shortArrayOf(0, -1234, 100, Short.MIN_VALUE)
+        assertEquals(0, pcmPeak(samples, 0))
+        assertEquals(1234, pcmPeak(samples, 3))
+        assertEquals(32768, pcmPeak(samples, 4))
+        assertEquals(100, peakPercent(32768))
+        assertEquals(50, peakPercent(16384))
+        assertEquals(0, peakPercent(0))
     }
 }
