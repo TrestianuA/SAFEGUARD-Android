@@ -202,6 +202,7 @@ internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStat
         9 -> when {
             !e.attempted -> PhoneCheckStatus.NOT_DONE
             e.wifiState == null -> PhoneCheckStatus.UNAVAILABLE
+            e.wifiState == PhoneWifiState.WIFI_VALIDATED && wifiStabilityNeedsReview(e.wifiStability) -> PhoneCheckStatus.REVIEW
             e.wifiState == PhoneWifiState.WIFI_VALIDATED -> PhoneCheckStatus.OBSERVED
             e.wifiState == PhoneWifiState.WIFI_UNVALIDATED || e.wifiState == PhoneWifiState.WIFI_CAPTIVE_PORTAL -> PhoneCheckStatus.REVIEW
             else -> PhoneCheckStatus.INCOMPLETE
@@ -1094,7 +1095,10 @@ private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (Ph
                                         fontWeight = FontWeight.Bold, color = testNavy, style = MaterialTheme.typography.bodySmall)
                                     Text(point?.let { "${it.rssi} dBm" } ?: tr(en, "Nemăsurat", "Unmeasured"),
                                         color = signalColor(q), style = MaterialTheme.typography.bodySmall)
-                                    if (point != null) Text(signalQualityLabel(en, q), color = signalColor(q), style = MaterialTheme.typography.bodySmall)
+                                    if (point != null) {
+                                        Text(point.label, color = testNavy, style = MaterialTheme.typography.bodySmall)
+                                        Text(signalQualityLabel(en, q), color = signalColor(q), style = MaterialTheme.typography.bodySmall)
+                                    }
                                 }
                             }
                         }
@@ -1104,7 +1108,7 @@ private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (Ph
         }
         Text(tr(en, "Punct selectat: ", "Selected point: ") + (selectedSlot + 1), color = testNavy, fontWeight = FontWeight.Bold)
         OutlinedTextField(value = pointName, onValueChange = { pointName = it.take(40) }, singleLine = true,
-            label = { Text(tr(en, "Numele locului (opțional)", "Location label (optional)")) }, modifier = Modifier.fillMaxWidth())
+            label = { Text(tr(en, "Numele locului (ex. dormitor)", "Location label (e.g. bedroom)")) }, modifier = Modifier.fillMaxWidth())
         OutlinedButton(onClick = {
             val fresh = readWifiEvidence(context)
             val rssi = fresh.wifiRssi
