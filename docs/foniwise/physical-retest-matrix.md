@@ -147,3 +147,13 @@ Candidat `c957c4631a3bc99b650a1ee53b31dabdf78aceaf`. Testele fizice T01–T09 r�
 | R06 | Multitouch 0/1/2+ atingeri, maxim și reset; reflectare în raport | NE |
 | R07 | Sărire, raport parțial, repetare a unui test, reluare completă, rezultate neefectuate fără statut favorabil | NE |
 | R08 | Font mare, landscape, TalkBack, navigare, lipsa persistenței/transmisiei; regresie teste individuale | NE |
+
+## 9. Extindere la opt verificări — 02.12.2026
+Candidat `29e9d03e4eee099b8249c3b6311b802520e3f053`. Utilizatorul nu are acces la calculator și aprobă continuarea dezvoltării cu validarea fizică amânată. T01–T09, R01–R08 și P01–P05 rămân NE; traseul ghidat și raportul au acum opt etape.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| E01 | Încărcare: citire la cerere, deconectat/conectat USB sau AC, încărcare, complet, conectat fără încărcare, necunoscut/indisponibil dacă posibil; fără forțare conector | NE |
+| E02 | Butoane volum: pornire, +/− separat, apăsări repetate, oprire, reset prin test nou; comportament normal al volumului | NE |
+| E03 | Evenimente volum în afara testului, la pierderea focusului/ieșire, TalkBack și interceptare de sistem; fără rezultate fabricate | NE |
+| E04 | Verificare ghidată 8/8, sărire/repetare, raport parțial/final, cele șase verificări anterioare; ecran mic, font mare, landscape | NE |
