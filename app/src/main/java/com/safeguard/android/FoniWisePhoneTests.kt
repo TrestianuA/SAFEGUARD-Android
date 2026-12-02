@@ -143,7 +143,8 @@ internal data class PhoneCheckEvidence(
     val gpsUsed: Int? = null,
     val gpsFirstFixMs: Long? = null,
     val gpsMockSeen: Boolean = false,
-    val gpsStatusUnavailable: Boolean = false
+    val gpsStatusUnavailable: Boolean = false,
+    val speakerGeneratorUnavailable: Boolean = false
 )
 internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, REVIEW, UNAVAILABLE }
 
@@ -164,6 +165,7 @@ internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStat
         }
         2, 3 -> when {
             !e.attempted -> PhoneCheckStatus.NOT_DONE
+            test == 2 && e.speakerGeneratorUnavailable -> PhoneCheckStatus.UNAVAILABLE
             !e.accepted || e.observation == 1 -> PhoneCheckStatus.REVIEW
             e.observation == 0 -> PhoneCheckStatus.OBSERVED
             else -> PhoneCheckStatus.INCOMPLETE
@@ -272,7 +274,8 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
         1 -> tr(en, "Culori afișate: ", "Colors displayed: ") + e.count + "/5. " +
             observation(tr(en, "Nu ai observat probleme vizuale.", "You observed no visual issues."),
                 tr(en, "Ai observat o posibilă problemă.", "You observed a possible issue."))
-        2, 3 -> if (!e.attempted) tr(en, "Nu ai pornit testul.", "You did not start the check.") else
+        2, 3 -> if (!e.attempted) tr(en, "Nu ai pornit testul.", "You did not start the check.") else if (test == 2 && e.speakerGeneratorUnavailable)
+            tr(en, "Generatorul audio nu a putut fi inițializat. Difuzorul nu a fost verificat.", "The audio generator could not be initialized. The speaker was not checked.") else
             (if (e.accepted) tr(en, "Comanda acceptată. ", "Command accepted. ")
                 else tr(en, "Comanda neconfirmată. ", "Command not confirmed. ")) +
             (if (test == 2) observation(tr(en, "Ai auzit sunetul.", "You heard the tone."),
@@ -728,12 +731,19 @@ private fun ManualResult(en: Boolean, positiveRo: String, positiveEn: String, ne
 @Composable
 private fun SpeakerCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
     val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
-    val generator = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 35) }.getOrNull() }
+    val generator = remember { arrayOfNulls<ToneGenerator>(1) }
     var message by remember { mutableStateOf("") }
-    DisposableEffect(generator, lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) runCatching { generator?.stopTone() } }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) runCatching { generator[0]?.stopTone() }
+        }
         lifecycle?.addObserver(observer)
-        onDispose { lifecycle?.removeObserver(observer); runCatching { generator?.stopTone(); generator?.release() } }
+        onDispose {
+            lifecycle?.removeObserver(observer)
+            runCatching { generator[0]?.stopTone() }
+            runCatching { generator[0]?.release() }
+            generator[0] = null
+        }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr(en, "Redă un sunet de aproximativ o secundă. Ține telefonul la o distanță confortabilă; reglează volumul media dacă este necesar.",
@@ -741,14 +751,23 @@ private fun SpeakerCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: 
         Text(tr(en, "Pentru difuzorul telefonului, deconectează căștile sau dispozitivele audio Bluetooth. Sunetul urmează ieșirea audio Android.",
             "For the phone speaker, disconnect headphones or Bluetooth audio devices. Audio follows Android's current output."))
         Button(onClick = {
-            val started = runCatching { generator?.startTone(ToneGenerator.TONE_PROP_BEEP, 1000) == true }.getOrDefault(false)
-            onEvidence(PhoneCheckEvidence(attempted = true, accepted = started))
-            message = if (started) tr(en, "Comanda de redare a pornit. Confirmă dacă ai auzit sunetul.", "Playback command started. Confirm whether you heard the tone.")
-                else tr(en, "Redarea nu a putut porni.", "Playback could not start.")
-        }, modifier = Modifier.fillMaxWidth(), enabled = generator != null) { Text(tr(en, "Redă sunetul", "Play tone")) }
-        if (generator == null) Text(tr(en, "Generator audio indisponibil.", "Audio generator unavailable."))
+            if (generator[0] == null) generator[0] = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 35) }.getOrNull()
+            val device = generator[0]
+            val started = runCatching { device?.startTone(ToneGenerator.TONE_PROP_BEEP, 1000) == true }.getOrDefault(false)
+            onEvidence(PhoneCheckEvidence(attempted = true, accepted = started, speakerGeneratorUnavailable = device == null))
+            message = when {
+                device == null -> tr(en, "Generator audio indisponibil. Poți încerca din nou; aceasta nu dovedește o defecțiune a difuzorului.", "Audio generator unavailable. You can try again; this does not prove a speaker fault.")
+                started -> tr(en, "Comanda de redare a pornit. Confirmă dacă ai auzit sunetul.", "Playback command started. Confirm whether you heard the tone.")
+                else -> tr(en, "Redarea nu a putut porni. Poți încerca din nou.", "Playback could not start. You can try again.")
+            }
+            if (device != null && !started) {
+                runCatching { device.release() }
+                generator[0] = null
+            }
+        }, modifier = Modifier.fillMaxWidth(), enabled = lifecycle != null) { Text(tr(en, "Redă sunetul", "Play tone")) }
+        if (lifecycle == null) Text(tr(en, "Testul nu poate porni în această pagină.", "The check cannot start on this page."))
         if (message.isNotBlank()) Text(message)
-        if (evidence.attempted) ManualResult(en, "Am auzit sunetul", "I heard the tone", "Nu am auzit sunetul", "I did not hear the tone",
+        if (evidence.attempted && evidence.accepted && !evidence.speakerGeneratorUnavailable) ManualResult(en, "Am auzit sunetul", "I heard the tone", "Nu am auzit sunetul", "I did not hear the tone",
             evidence.observation) { onEvidence(evidence.copy(observation = it)) }
         Text(tr(en, "Volumul, rutarea audio și setările sistemului pot influența testul. FoniWise nu măsoară calitatea difuzorului.",
             "Volume, audio routing and system settings may affect the check. FoniWise does not measure speaker quality."), style = MaterialTheme.typography.bodySmall)
@@ -776,6 +795,17 @@ private fun VibrationCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence
     }
 }
 
+internal fun sensorReadingText(en: Boolean, value: List<Float>, axes: Boolean): String {
+    val locale = if (en) Locale.ENGLISH else Locale.forLanguageTag("ro-RO")
+    return value.joinToString(" · ") { number ->
+        if (number.isFinite()) String.format(locale, "%.2f", number) else tr(en, "indisponibil", "unavailable")
+    }.let { formatted ->
+        if (axes && value.size == 3) listOf("X", "Y", "Z").zip(value).joinToString(" · ") { (axis, number) ->
+            axis + ": " + if (number.isFinite()) String.format(locale, "%.2f", number) else tr(en, "indisponibil", "unavailable")
+        } else formatted
+    }
+}
+
 @Composable
 private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
     val context = LocalContext.current
@@ -784,6 +814,17 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
     val types = listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_LIGHT, Sensor.TYPE_PROXIMITY)
     val names = if (en) listOf("Accelerometer (m/s²)", "Gyroscope (rad/s)", "Light (lx)", "Proximity (cm)")
         else listOf("Accelerometru (m/s²)", "Giroscop (rad/s)", "Lumină (lx)", "Proximitate (cm)")
+    val explanations = if (en) listOf(
+        "m/s² means metres per second squared: acceleration along three device axes (X, Y, Z). Gravity contributes even when the phone is still.",
+        "rad/s means radians per second: how fast the phone rotates around each device axis. One full turn is about 6.28 radians.",
+        "lx means lux: illuminance at the sensor. A higher reading generally means more light reaches it.",
+        "cm means centimetres: proximity reported by Android. Some sensors report only near/far values, not an exact distance."
+    ) else listOf(
+        "m/s² înseamnă metri pe secundă la pătrat: accelerația pe cele trei axe ale telefonului (X, Y, Z). Gravitația contribuie chiar dacă telefonul stă pe loc.",
+        "rad/s înseamnă radiani pe secundă: cât de repede se rotește telefonul în jurul fiecărei axe. O rotație completă are aproximativ 6,28 radiani.",
+        "lx înseamnă lux: iluminarea la senzor. O valoare mai mare înseamnă, în general, că mai multă lumină ajunge la senzor.",
+        "cm înseamnă centimetri: proximitatea raportată de Android. Unii senzori indică doar aproape/departe, nu o distanță exactă."
+    )
     val sensors = remember(manager) { types.map { manager?.getDefaultSensor(it) } }
     var active by remember { mutableStateOf(false) }
     var attempted by remember { mutableStateOf(false) }
@@ -795,7 +836,11 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 if (accepting && active && event.sensor.type in registered) {
-                    readings = readings + (event.sensor.type to event.values.toList())
+                    val expected = if (event.sensor.type == Sensor.TYPE_ACCELEROMETER || event.sensor.type == Sensor.TYPE_GYROSCOPE) 3 else 1
+                    val values = event.values.take(expected)
+                    if (values.size == expected && values.all { it.isFinite() }) {
+                        readings = readings + (event.sensor.type to values)
+                    }
                 }
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -837,12 +882,13 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
                     val value = readings[type]
                     Text(when {
                         sensors[i] == null -> tr(en, "Neraportat de Android", "Not reported by Android")
-                        !active && value != null -> tr(en, "Ultima citire: ", "Last reading: ") + value.joinToString(" · ") { String.format(Locale.ROOT, "%.2f", it) }
+                        !active && value != null -> tr(en, "Ultima citire: ", "Last reading: ") + sensorReadingText(en, value, i < 2)
                         !active -> tr(en, "Citire oprită", "Reading stopped")
                         type !in registered -> tr(en, "Citire indisponibilă", "Reading unavailable")
                         value == null -> tr(en, "Se așteaptă valori", "Waiting for readings")
-                        else -> value.joinToString(" · ") { String.format(Locale.ROOT, "%.2f", it) }
+                        else -> sensorReadingText(en, value, i < 2)
                     }, color = testNavy)
+                    Text(explanations[i], color = testNavy, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
