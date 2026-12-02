@@ -221,3 +221,14 @@ Candidat nativ `048f751830679a2d62d18bf29f0437ffefdfeac6`. Ghidul hardware cupri
 | K03 | Previzualizare întreruptă, cameră ocupată, comutator confidențialitate, lipsa fluxului după 10 secunde, reluare; rotație, ecrane mici și font mare | NE |
 | K04 | Oprire explicită, Înapoi/sărire/înregistrare rezultat, ON_PAUSE și revenire fără repornire automată; callback întârziat nu redeschide camera; fără fotografii, video, fișiere sau transmisie | NE |
 | K05 | Ghid/raport 14/14, stări distincte, repetare, RO/EN, TalkBack; regresie confidențialitate, microfon și celelalte teste | NE |
+
+## 16. Test GPS — 02.12.2026
+Candidat nativ `ab80b8f58e70c125db10b197346cb2fbda4560c4`. Ghidul hardware cuprinde 15 verificări; toate verificările fizice precedente rămân NE.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| GPS01 | Lipsă receptor, localizare dezactivată, acord precis/aproximativ/refuz, pornire distinctă după acord, acces la Setări | NE |
+| GPS02 | În aer liber: poziție nouă GPS_PROVIDER, număr sateliți GNSS raportați și folosiți, precizie orizontală estimată, timp de la pornirea testului; fără coordonate afișate | NE |
+| GPS03 | Poziție veche/futură/simulată ignorată, lipsă semnal 60 secunde, citire sateliți indisponibilă, eroare sau dezactivare localizare; nicio concluzie automată de defect | NE |
+| GPS04 | Oprire explicită, ON_PAUSE, ieșire/raport/sărire, callback întârziat ignorat, removeUpdates și unregisterGnssStatusCallback; fără reluare automată, stocare, transmitere sau acces în fundal | NE |
+| GPS05 | Ghid/raport 15 etape, repetare, RO/EN, accesibilitate, font mare, ecrane mici și regresie verificări anterioare | NE |
