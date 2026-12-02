@@ -3,6 +3,10 @@ package com.safeguard.android
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.provider.Settings
 import android.os.BatteryManager
 import android.view.KeyEvent
 import android.hardware.Sensor
@@ -52,7 +56,7 @@ private val testNavy = Color(0xFF064D2B)
 private val testPale = Color(0xFFE7F8DB)
 private const val TEST_COLUMNS = 6
 private const val TEST_ROWS = 8
-internal const val PHONE_CHECK_COUNT = 8
+internal const val PHONE_CHECK_COUNT = 10
 
 internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int? {
     if (!x.isFinite() || !y.isFinite() || !width.isFinite() || !height.isFinite() ||
@@ -64,6 +68,15 @@ internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int
 
 private fun tr(en: Boolean, ro: String, english: String) = if (en) english else ro
 
+internal enum class PhoneWifiState { NO_ACTIVE_NETWORK, OTHER_TRANSPORT, WIFI_VALIDATED, WIFI_UNVALIDATED, WIFI_CAPTIVE_PORTAL, UNKNOWN }
+internal fun classifyPhoneWifi(active: Boolean, capabilitiesKnown: Boolean, wifi: Boolean, validated: Boolean, captivePortal: Boolean): PhoneWifiState = when {
+    !active -> PhoneWifiState.NO_ACTIVE_NETWORK
+    !capabilitiesKnown -> PhoneWifiState.UNKNOWN
+    !wifi -> PhoneWifiState.OTHER_TRANSPORT
+    captivePortal -> PhoneWifiState.WIFI_CAPTIVE_PORTAL
+    validated -> PhoneWifiState.WIFI_VALIDATED
+    else -> PhoneWifiState.WIFI_UNVALIDATED
+}
 internal enum class PhoneChargeState { DISCONNECTED, CHARGING, FULL, NOT_CHARGING, UNKNOWN }
 internal fun classifyPhoneCharge(plugged: Int, status: Int): PhoneChargeState? = when {
     plugged < 0 -> null
@@ -89,7 +102,8 @@ internal data class PhoneCheckEvidence(
     val skipped: Boolean = false,
     val chargeState: PhoneChargeState? = null,
     val powerSource: Int = -1,
-    val volumeMask: Int = 0
+    val volumeMask: Int = 0,
+    val wifiState: PhoneWifiState? = null
 )
 internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, REVIEW, UNAVAILABLE }
 
@@ -139,6 +153,20 @@ internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStat
             e.volumeMask and 3 == 3 -> PhoneCheckStatus.OBSERVED
             else -> PhoneCheckStatus.INCOMPLETE
         }
+        8 -> when {
+            !e.attempted -> PhoneCheckStatus.NOT_DONE
+            e.available == 0 -> PhoneCheckStatus.UNAVAILABLE
+            e.observation == 1 -> PhoneCheckStatus.REVIEW
+            e.count == 2 && e.observation == 0 -> PhoneCheckStatus.OBSERVED
+            else -> PhoneCheckStatus.INCOMPLETE
+        }
+        9 -> when {
+            !e.attempted -> PhoneCheckStatus.NOT_DONE
+            e.wifiState == null -> PhoneCheckStatus.UNAVAILABLE
+            e.wifiState == PhoneWifiState.WIFI_VALIDATED -> PhoneCheckStatus.OBSERVED
+            e.wifiState == PhoneWifiState.WIFI_UNVALIDATED || e.wifiState == PhoneWifiState.WIFI_CAPTIVE_PORTAL -> PhoneCheckStatus.REVIEW
+            else -> PhoneCheckStatus.INCOMPLETE
+        }
         else -> PhoneCheckStatus.NOT_DONE
     }
 }
@@ -165,6 +193,15 @@ private fun powerLabel(en: Boolean, source: Int): String = when (source) {
     BatteryManager.BATTERY_PLUGGED_WIRELESS -> tr(en, "Alimentare wireless", "Wireless power")
     else -> if (source > 0) tr(en, "Alt tip de alimentare raportat", "Other reported power source")
         else tr(en, "Sursă necunoscută", "Unknown source")
+}
+private fun wifiLabel(en: Boolean, state: PhoneWifiState?) = when (state) {
+    PhoneWifiState.NO_ACTIVE_NETWORK -> tr(en, "Nicio rețea activă raportată", "No active network reported")
+    PhoneWifiState.OTHER_TRANSPORT -> tr(en, "Rețeaua activă nu este raportată ca Wi-Fi", "Active network is not reported as Wi-Fi")
+    PhoneWifiState.WIFI_VALIDATED -> tr(en, "Wi-Fi activ, internet validat de Android", "Wi-Fi active, internet validated by Android")
+    PhoneWifiState.WIFI_UNVALIDATED -> tr(en, "Wi-Fi activ, internet nevalidat de Android", "Wi-Fi active, internet not validated by Android")
+    PhoneWifiState.WIFI_CAPTIVE_PORTAL -> tr(en, "Wi-Fi activ, poate necesita autentificare", "Wi-Fi active, sign-in may be required")
+    PhoneWifiState.UNKNOWN -> tr(en, "Capabilitățile rețelei nu sunt disponibile", "Network capabilities unavailable")
+    null -> tr(en, "Citire indisponibilă", "Reading unavailable")
 }
 private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String {
     if (e == null) return tr(en, "Nu există rezultat în această sesiune.", "No result in this session.")
@@ -196,6 +233,12 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
         7 -> if (!e.attempted) tr(en, "Testul nu a fost pornit.", "The check was not started.") else
             tr(en, "Volum +: ", "Volume up: ") + (if (e.volumeMask and 1 != 0) tr(en, "detectat", "detected") else tr(en, "nedetectat", "not detected")) +
                 " · " + tr(en, "Volum −: ", "Volume down: ") + (if (e.volumeMask and 2 != 0) tr(en, "detectat", "detected") else tr(en, "nedetectat", "not detected"))
+        8 -> if (!e.attempted) tr(en, "Testul nu a fost pornit.", "The check was not started.") else if (e.available == 0)
+            tr(en, "Android nu raportează bliț disponibil.", "Android does not report a flash.")
+            else tr(en, "Etape confirmate de utilizator: ", "Steps confirmed by user: ") + e.count + "/2. " +
+                observation(tr(en, "Ai confirmat aprinderea și stingerea.", "You confirmed switching on and off."),
+                    tr(en, "Ai semnalat o posibilă problemă.", "You reported a possible issue."))
+        9 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else wifiLabel(en, e.wifiState)
         else -> ""
     }
 }
@@ -216,6 +259,10 @@ private fun recheckAdvice(en: Boolean, test: Int) = when (test) {
         "Try a compatible charger and cable in good condition. Battery protections may pause charging; do not force the connector.")
     7 -> tr(en, "Apasă pe rând butoanele fizice + și −. Unele dispozitive sau servicii de accesibilitate pot intercepta evenimentele.",
         "Press the physical + and − buttons one at a time. Some devices or accessibility services may intercept events.")
+    8 -> tr(en, "Închide camera și verifică nivelul bateriei și temperatura. Încearcă lanterna din Setări rapide; dacă problema persistă, solicită service.",
+        "Close the camera and check battery level and temperature. Try the flashlight in Quick Settings; seek service if the issue persists.")
+    9 -> tr(en, "Conectează-te manual la o rețea Wi-Fi cunoscută. Verifică dacă necesită autentificare și dacă alte dispozitive funcționează pe aceeași rețea. Un VPN poate influența citirea.",
+        "Manually connect to a trusted Wi-Fi network. Check whether sign-in is required and whether other devices work on the same network. A VPN may affect the reading.")
     else -> ""
 }
 @Composable
@@ -291,18 +338,20 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
             report = true; test = -1; guided = false; retesting = false
         } else openTest(test + 1)
     }
-    val titles = if (english) listOf("Touchscreen", "Display", "Speaker", "Vibration", "Sensors", "Multitouch", "Charging", "Volume buttons")
-        else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch", "Încărcare", "Butoane de volum")
+    val titles = if (english) listOf("Touchscreen", "Display", "Speaker", "Vibration", "Sensors", "Multitouch", "Charging", "Volume buttons", "Flashlight", "Wi-Fi")
+        else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch", "Încărcare", "Butoane de volum", "Lanternă", "Wi-Fi")
     val descriptions = if (english) listOf(
         "Check which areas receive touch input.", "Look for unusual spots or pixels using solid colors.",
         "Listen to a short test tone.", "Check whether you feel a short haptic pulse.",
         "Observe readings reported by available sensors.", "Check how many simultaneous touches Android reports.",
-        "Check whether Android detects power and reports charging.", "Check whether Android delivers volume key events."
+        "Check whether Android detects power and reports charging.", "Check whether Android delivers volume key events.",
+        "Check the flashlight using Android Quick Settings.", "Read the current network's Wi-Fi and validation status."
     ) else listOf(
         "Verifică zonele în care sunt detectate atingerile.", "Caută vizual pete sau pixeli neobișnuiți folosind culori uniforme.",
         "Ascultă un sunet scurt de test.", "Verifică dacă simți un impuls haptic scurt.",
         "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android.",
-        "Verifică dacă Android detectează alimentarea și raportează încărcarea.", "Verifică dacă Android transmite evenimentele butoanelor de volum."
+        "Verifică dacă Android detectează alimentarea și raportează încărcarea.", "Verifică dacă Android transmite evenimentele butoanelor de volum.",
+        "Verifică lanterna folosind Setările rapide Android.", "Citește starea Wi-Fi și validarea rețelei active."
     )
     val back: () -> Unit = {
         when {
@@ -356,6 +405,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                         5 -> MultiTouchCheck(english) { evidence = evidence.copy(count = it) }
                         6 -> ChargingCheck(english, evidence) { evidence = it }
                         7 -> VolumeButtonsCheck(english, evidence) { evidence = it }
+                        8 -> FlashlightCheck(english, evidence) { evidence = it }
+                        9 -> WifiCheck(english, evidence) { evidence = it }
                         else -> Unit
                     }
                 }
@@ -386,7 +437,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                     colors = CardDefaults.cardColors(containerColor = testPale)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(tr(english, "Verificare completă a telefonului", "Complete phone check"), fontWeight = FontWeight.Bold, color = testNavy)
-                        Text(tr(english, "Parcurge cele 8 teste, pas cu pas, apoi consultă raportul.", "Go through all 8 checks step by step, then review the report."), color = testNavy)
+                        Text(tr(english, "Parcurge cele 10 teste, pas cu pas, apoi consultă raportul.", "Go through all 10 checks step by step, then review the report."), color = testNavy)
                     }
                 }
                 if (started) OutlinedButton(onClick = { report = true }, modifier = Modifier.fillMaxWidth()) {
@@ -718,5 +769,83 @@ private fun VolumeButtonsCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvid
         Text(tr(en, "Butoanele pot modifica volumul normal. FoniWise nu blochează evenimentele și nu le înregistrează în afara testului. Un eveniment lipsă poate fi cauzat de sistem, nu neapărat de un defect fizic.",
             "Buttons may change volume normally. FoniWise does not consume events or record them outside the check. Missing events may be caused by the system, not necessarily a physical fault."), style = MaterialTheme.typography.bodySmall)
         Text(recheckAdvice(en, 7), color = testNavy)
+    }
+}
+
+
+@Composable
+private fun FlashlightCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
+    val context = LocalContext.current
+    val hasFlash = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr(en, "Verificare manuală, fără acces la cameră. Nu îndrepta lumina spre ochi și nu lăsa lanterna aprinsă inutil.",
+            "Manual check, without camera access. Do not point the light into eyes or leave the flashlight on unnecessarily."))
+        Button(onClick = { onEvidence(PhoneCheckEvidence(attempted = true, available = if (hasFlash) 1 else 0)) },
+            modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Pornește verificarea", "Start check")) }
+        if (evidence.attempted && evidence.available == 0) Text(tr(en, "Android nu raportează un bliț disponibil. Aceasta nu confirmă o defecțiune.",
+            "Android does not report an available flash. This does not confirm a fault."))
+        if (evidence.attempted && evidence.available > 0) {
+            Text(tr(en, "1. Deschide Setările rapide prin glisare de sus în jos. Caută Lanterna și aprinde-o. Revino aici și confirmă doar dacă ai văzut lumina.",
+                "1. Swipe down to open Quick Settings. Find Flashlight and turn it on. Return here and confirm only if you saw the light."))
+            OutlinedButton(onClick = { onEvidence(evidence.copy(count = 1, observation = -1)) }, enabled = evidence.count == 0,
+                modifier = Modifier.fillMaxWidth()) {
+                Text(if (evidence.count >= 1) tr(en, "✓ Aprindere confirmată", "✓ Switching on confirmed")
+                    else tr(en, "Am văzut lumina", "I saw the light"))
+            }
+            Text(tr(en, "2. Deschide din nou Setările rapide și stinge lanterna. Revino și confirmă dacă lumina s-a stins.",
+                "2. Open Quick Settings again and turn the flashlight off. Return and confirm whether the light went out."))
+            OutlinedButton(onClick = { onEvidence(evidence.copy(count = 2, observation = 0)) }, enabled = evidence.count == 1,
+                modifier = Modifier.fillMaxWidth()) {
+                Text(if (evidence.count == 2) tr(en, "✓ Stingere confirmată", "✓ Switching off confirmed")
+                    else tr(en, "Lumina s-a stins", "The light went out"))
+            }
+            OutlinedButton(onClick = { onEvidence(evidence.copy(observation = 1)) }, modifier = Modifier.fillMaxWidth()) {
+                Text(tr(en, "Am observat o posibilă problemă", "I observed a possible issue"))
+            }
+            Text(phoneStatusLabel(en, phoneCheckStatus(8, evidence)), fontWeight = FontWeight.Bold, color = testNavy)
+            Text(recheckAdvice(en, 8), color = testNavy)
+        }
+        Text(tr(en, "Asigură-te că lanterna este stinsă înainte de a continua. FoniWise nu controlează lanterna și nu măsoară intensitatea luminii.",
+            "Make sure the flashlight is off before continuing. FoniWise does not control the flashlight or measure its brightness."), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr(en, "1. Conectează-te la o rețea Wi-Fi cunoscută din setările Android.\n2. Revino și apasă Citește starea.",
+            "1. Connect to a trusted Wi-Fi network in Android settings.\n2. Return and tap Read status."))
+        OutlinedButton(onClick = {
+            runCatching { context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Deschide setările Wi-Fi", "Open Wi-Fi settings")) }
+        Button(onClick = {
+            val state = runCatching {
+                val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                if (manager == null) null else {
+                    val network = manager.activeNetwork
+                    val caps = network?.let { manager.getNetworkCapabilities(it) }
+                    classifyPhoneWifi(network != null, caps != null,
+                        caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true,
+                        caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
+                        caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) == true)
+                }
+            }.getOrNull()
+            onEvidence(PhoneCheckEvidence(attempted = true, wifiState = state))
+        }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Citește starea", "Read status")) }
+        if (evidence.attempted) {
+            Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(wifiLabel(en, evidence.wifiState), color = testNavy, fontWeight = FontWeight.Bold)
+                    Text(phoneStatusLabel(en, phoneCheckStatus(9, evidence)), color = testNavy)
+                    Text(tr(en, "Ultima citire, nu monitorizare continuă.", "Last reading, not continuous monitoring."), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        Text(recheckAdvice(en, 9), color = testNavy)
+        Text(tr(en, "FoniWise citește doar capabilitățile rețelei active raportate de Android. Nu scanează rețele, nu citește SSID/BSSID, parole sau locație, nu trimite trafic de test și nu măsoară viteza ori raza de acoperire.",
+            "FoniWise only reads Android-reported capabilities of the active network. It does not scan networks, read SSID/BSSID, passwords or location, send test traffic, or measure speed or coverage."), style = MaterialTheme.typography.bodySmall)
     }
 }
