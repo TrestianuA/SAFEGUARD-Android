@@ -19,6 +19,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -225,7 +227,7 @@ internal fun CameraPhoneCheck(en: Boolean, front: Boolean, evidence: PhoneCheckE
                         Text(ct(en, "Privește un obiect cu text sau detalii, la distanță normală, apoi verifică petele persistente, distorsiunile și claritatea. Focalizarea înseamnă ajustarea imaginii pentru a vedea detaliile clar.",
                             "Look at an object with text or detail at a normal distance, then inspect persistent spots, distortion and sharpness. Focus means adjusting the image so details appear sharp."), color = cameraNavy)
                         listOf(ct(en, "Imaginea se vede normal", "Image looks normal"), ct(en, "Am observat o problemă", "I observed a problem"), ct(en, "Nu sunt sigur", "Not sure")).forEachIndexed { index, label ->
-                            OutlinedButton(onClick = { currentEvidence(evidence.copy(observation = index)) }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = { currentEvidence(evidence.copy(observation = index)) }, modifier = Modifier.fillMaxWidth().semantics { selected = evidence.observation == index }) {
                                 Text((if (evidence.observation == index) "✓ " else "") + label)
                             }
                         }
