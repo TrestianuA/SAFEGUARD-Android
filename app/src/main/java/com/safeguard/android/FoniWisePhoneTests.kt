@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -60,9 +59,176 @@ internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int
 
 private fun tr(en: Boolean, ro: String, english: String) = if (en) english else ro
 
+// Session-local evidence; never infer a hardware diagnosis.
+internal data class PhoneCheckEvidence(
+    val count: Int = 0,
+    val available: Int = 0,
+    val attempted: Boolean = false,
+    val accepted: Boolean = false,
+    val observation: Int = -1, // 0 positive, 1 possible issue, 2 unsure, -1 none
+    val skipped: Boolean = false
+)
+internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, REVIEW, UNAVAILABLE }
+
+internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStatus {
+    if (e == null) return PhoneCheckStatus.NOT_DONE
+    if (e.skipped) return PhoneCheckStatus.SKIPPED
+    return when (test) {
+        0 -> when {
+            e.count == 48 -> PhoneCheckStatus.OBSERVED
+            e.count > 0 -> PhoneCheckStatus.INCOMPLETE
+            else -> PhoneCheckStatus.NOT_DONE
+        }
+        1 -> when {
+            e.count == 0 -> PhoneCheckStatus.NOT_DONE
+            e.observation == 1 -> PhoneCheckStatus.REVIEW
+            e.count == 5 && e.observation == 0 -> PhoneCheckStatus.OBSERVED
+            else -> PhoneCheckStatus.INCOMPLETE
+        }
+        2, 3 -> when {
+            !e.attempted -> PhoneCheckStatus.NOT_DONE
+            !e.accepted || e.observation == 1 -> PhoneCheckStatus.REVIEW
+            e.observation == 0 -> PhoneCheckStatus.OBSERVED
+            else -> PhoneCheckStatus.INCOMPLETE
+        }
+        4 -> when {
+            !e.attempted -> PhoneCheckStatus.NOT_DONE
+            e.available == 0 -> PhoneCheckStatus.UNAVAILABLE
+            e.count == e.available -> PhoneCheckStatus.OBSERVED
+            e.count == 0 -> PhoneCheckStatus.REVIEW
+            else -> PhoneCheckStatus.INCOMPLETE
+        }
+        5 -> when {
+            e.count >= 2 -> PhoneCheckStatus.OBSERVED
+            e.count == 1 -> PhoneCheckStatus.INCOMPLETE
+            else -> PhoneCheckStatus.NOT_DONE
+        }
+        else -> PhoneCheckStatus.NOT_DONE
+    }
+}
+private fun phoneStatusLabel(en: Boolean, status: PhoneCheckStatus) = when (status) {
+    PhoneCheckStatus.NOT_DONE -> tr(en, "Neefectuat", "Not performed")
+    PhoneCheckStatus.SKIPPED -> tr(en, "Sărit", "Skipped")
+    PhoneCheckStatus.INCOMPLETE -> tr(en, "Verificare incompletă", "Incomplete check")
+    PhoneCheckStatus.OBSERVED -> tr(en, "Rezultat observat", "Result observed")
+    PhoneCheckStatus.REVIEW -> tr(en, "Necesită reverificare", "Needs rechecking")
+    PhoneCheckStatus.UNAVAILABLE -> tr(en, "Indisponibil", "Unavailable")
+}
+private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String {
+    if (e == null) return tr(en, "Nu există rezultat în această sesiune.", "No result in this session.")
+    if (e.skipped) return tr(en, "Ai ales să sari peste test.", "You chose to skip this check.")
+    fun observation(yes: String, no: String) = when (e.observation) {
+        0 -> yes
+        1 -> no
+        2 -> tr(en, "Nu ești sigur.", "You are not sure.")
+        else -> tr(en, "Fără observație introdusă.", "No observation entered.")
+    }
+    return when (test) {
+        0 -> tr(en, "Zone cu atingeri detectate: ", "Areas with detected touches: ") + e.count + "/48"
+        1 -> tr(en, "Culori afișate: ", "Colors displayed: ") + e.count + "/5. " +
+            observation(tr(en, "Nu ai observat probleme vizuale.", "You observed no visual issues."),
+                tr(en, "Ai observat o posibilă problemă.", "You observed a possible issue."))
+        2, 3 -> if (!e.attempted) tr(en, "Nu ai pornit testul.", "You did not start the check.") else
+            (if (e.accepted) tr(en, "Comanda acceptată. ", "Command accepted. ")
+                else tr(en, "Comanda neconfirmată. ", "Command not confirmed. ")) +
+            (if (test == 2) observation(tr(en, "Ai auzit sunetul.", "You heard the tone."),
+                tr(en, "Nu ai auzit sunetul.", "You did not hear the tone."))
+            else observation(tr(en, "Ai simțit impulsul.", "You felt the pulse."),
+                tr(en, "Nu ai simțit impulsul.", "You did not feel the pulse.")))
+        4 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else
+            tr(en, "Senzori cu valori primite: ", "Sensors with readings received: ") + e.count + "/" + e.available +
+                tr(en, " detectați dintre cei 4 verificați. Nu este test de calibrare.", " detected out of the 4 checked. Not a calibration test.")
+        5 -> tr(en, "Maxim de atingeri simultane observat: ", "Observed maximum simultaneous touches: ") + e.count
+        else -> ""
+    }
+}
+private fun recheckAdvice(en: Boolean, test: Int) = when (test) {
+    0 -> tr(en, "Atinge fiecare zonă separat. Folia, TalkBack și gesturile Android pot influența testul.",
+        "Tap each area separately. A screen protector, TalkBack and Android gestures can affect the check.")
+    1 -> tr(en, "Verifică toate cele cinci culori. Dacă o pată persistă după curățarea delicată a ecranului, solicită service.",
+        "Inspect all five colors. If a spot persists after gently cleaning the screen, seek professional service.")
+    2 -> tr(en, "Verifică volumul media și deconectează căștile ori dispozitivele audio Bluetooth.",
+        "Check media volume and disconnect headphones or Bluetooth audio devices.")
+    3 -> tr(en, "Verifică dacă feedbackul haptic este activ în Android, apoi repetă testul.",
+        "Check whether haptic feedback is enabled in Android, then repeat the check.")
+    4 -> tr(en, "Mișcă ușor telefonul, schimbă lumina sau apropie mâna de senzor. Unele modele nu includ toți senzorii.",
+        "Move the phone gently, change the light or move a hand near the sensor. Some models lack certain sensors.")
+    else -> tr(en, "Încearcă două sau mai multe degete în interiorul zonei de test, fără gesturi de sistem.",
+        "Try two or more fingers inside the test area, avoiding system gestures.")
+}
+@Composable
+private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<PhoneCheckEvidence?>,
+    onRetest: (Int) -> Unit, onRestart: () -> Unit, onClose: () -> Unit) {
+    val statuses = titles.indices.map { phoneCheckStatus(it, results[it]) }
+    val observed = statuses.count { it == PhoneCheckStatus.OBSERVED }
+    val review = statuses.count { it == PhoneCheckStatus.REVIEW }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(tr(en, "Rezultate observate: ", "Results observed: ") + observed + "/6", color = testNavy)
+                Text(tr(en, "De reverificat: ", "Needs rechecking: ") + review, color = testNavy)
+                Text(tr(en, "Alte stări (inclusiv neefectuate): ", "Other states (including not performed): ") + (6 - observed - review), color = testNavy)
+            }
+        }
+        titles.forEachIndexed { index, title ->
+            val status = statuses[index]
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFF3FBF2))) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(title, fontWeight = FontWeight.Bold, color = testNavy)
+                    Text(phoneStatusLabel(en, status), fontWeight = FontWeight.SemiBold,
+                        color = if (status == PhoneCheckStatus.OBSERVED) testGreen else if (status == PhoneCheckStatus.REVIEW) Color(0xFF795000) else testNavy)
+                    Text(evidenceText(en, index, results[index]), color = testNavy)
+                    if (status != PhoneCheckStatus.OBSERVED) Text(recheckAdvice(en, index),
+                        style = MaterialTheme.typography.bodySmall, color = testNavy)
+                    OutlinedButton(onClick = { onRetest(index) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(tr(en, "Repetă testul", "Repeat check"))
+                    }
+                }
+            }
+        }
+        Text(tr(en, "Raport orientativ al sesiunii curente. Un rezultat observat nu certifică absența defectelor ascunse. Pentru probleme persistente, solicită o verificare de service.",
+            "Informational report for this session. An observed result does not certify the absence of hidden faults. For persistent issues, seek a professional check."), color = testNavy)
+        Text(tr(en, "Raportul rămâne doar în memoria sesiunii și se pierde la ieșirea din secțiune sau la recrearea activității.",
+            "The report stays only in session memory and is lost when leaving this section or recreating the activity."), style = MaterialTheme.typography.bodySmall)
+        Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Începe o verificare nouă", "Start a new check")) }
+        TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Înapoi la teste", "Back to checks")) }
+    }
+}
+
 @Composable
 internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
-    var test by rememberSaveable { mutableIntStateOf(-1) }
+    var test by remember { mutableIntStateOf(-1) }
+    var guided by remember { mutableStateOf(false) }
+    var report by remember { mutableStateOf(false) }
+    var started by remember { mutableStateOf(false) }
+    var retesting by remember { mutableStateOf(false) }
+    var reviewingDisplay by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+    var results by remember { mutableStateOf(List<PhoneCheckEvidence?>(6) { null }) }
+    var evidence by remember { mutableStateOf(PhoneCheckEvidence()) }
+    fun openTest(index: Int) {
+        evidence = PhoneCheckEvidence()
+        reviewingDisplay = false
+        attempt++
+        test = index
+        report = false
+    }
+    fun startGuided() {
+        results = List(6) { null }
+        started = true
+        guided = true
+        retesting = false
+        openTest(0)
+    }
+    fun finish(e: PhoneCheckEvidence) {
+        if (test !in results.indices) return
+        results = results.toMutableList().also { it[test] = e }
+        reviewingDisplay = false
+        if (retesting || test == results.lastIndex) {
+            report = true; test = -1; guided = false; retesting = false
+        } else openTest(test + 1)
+    }
     val titles = if (english) listOf("Touchscreen", "Display", "Speaker", "Vibration", "Sensors", "Multitouch")
         else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch")
     val descriptions = if (english) listOf(
@@ -74,7 +240,15 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
         "Ascultă un sunet scurt de test.", "Verifică dacă simți un impuls haptic scurt.",
         "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android."
     )
-    val back: () -> Unit = { if (test >= 0) test = -1 else onBack() }
+    val back: () -> Unit = {
+        when {
+            reviewingDisplay -> openTest(1)
+            test >= 0 && guided -> { test = -1; guided = false; retesting = false; report = true }
+            test >= 0 -> test = -1
+            report -> report = false
+            else -> onBack()
+        }
+    }
     BackHandler(onBack = back)
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Surface(color = testNavy, modifier = Modifier.fillMaxWidth()) {
@@ -82,23 +256,78 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                 IconButton(onClick = back) {
                     Icon(Icons.Filled.ArrowBack, contentDescription = tr(english, "Înapoi", "Back"), tint = Color.White)
                 }
-                Text(titles.getOrNull(test) ?: tr(english, "Testează telefonul", "Test your phone"),
+                Text(if (report) tr(english, "Raportul verificării", "Check report") else
+                    titles.getOrNull(test) ?: tr(english, "Testează telefonul", "Test your phone"),
                     Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
             }
         }
-        when (test) {
-            0 -> TouchCheck(english)
-            1 -> DisplayCheck(english)
-            2 -> SpeakerCheck(english)
-            3 -> VibrationCheck(english)
-            4 -> SensorCheck(english)
-            5 -> MultiTouchCheck(english)
-            else -> Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+        if (report) {
+            PhoneCheckReport(english, titles, results,
+                onRetest = { index -> guided = true; retesting = true; openTest(index) },
+                onRestart = { startGuided() }, onClose = { report = false })
+        } else if (test >= 0) {
+            if (guided) Text(tr(english, "Verificare ghidată — testul ", "Guided check — test ") + (test + 1) + "/6",
+                Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontWeight = FontWeight.Bold, color = testGreen)
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                key(test, attempt, reviewingDisplay) {
+                    if (reviewingDisplay) {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(tr(english, "Culori afișate: ", "Colors displayed: ") + evidence.count + "/5",
+                                color = testNavy, fontWeight = FontWeight.Bold)
+                            ManualResult(english, "Nu am observat probleme", "I observed no issues",
+                                "Am observat o posibilă problemă", "I observed a possible issue",
+                                evidence.observation) { evidence = evidence.copy(observation = it) }
+                            Text(tr(english, "Afișarea culorilor nu certifică verificarea fiecărui pixel.",
+                                "Displaying the colors does not certify inspection of every pixel."), color = testNavy)
+                        }
+                    } else when (test) {
+                        0 -> TouchCheck(english) { evidence = evidence.copy(count = it) }
+                        1 -> DisplayCheck(english) { evidence = evidence.copy(count = it) }
+                        2 -> SpeakerCheck(english, evidence) { evidence = it }
+                        3 -> VibrationCheck(english, evidence) { evidence = it }
+                        4 -> SensorCheck(english) { count, available, attempted ->
+                            evidence = evidence.copy(count = count, available = available, attempted = attempted)
+                        }
+                        5 -> MultiTouchCheck(english) { evidence = evidence.copy(count = it) }
+                    }
+                }
+            }
+            if (guided || test == 1) {
+                HorizontalDivider()
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    Button(onClick = {
+                        if (test == 1 && !reviewingDisplay) reviewingDisplay = true
+                        else if (guided) finish(evidence)
+                        else { test = -1; reviewingDisplay = false }
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (test == 1 && !reviewingDisplay) tr(english, "Notează observația", "Record observation")
+                            else if (!guided) tr(english, "Înapoi la teste", "Back to checks")
+                            else if (retesting || test == 5) tr(english, "Înregistrează și vezi raportul", "Record and view report")
+                            else tr(english, "Înregistrează și continuă", "Record and continue"))
+                    }
+                    if (guided) TextButton(onClick = { finish(PhoneCheckEvidence(skipped = true)) },
+                        modifier = Modifier.fillMaxWidth()) { Text(tr(english, "Sari peste test", "Skip check")) }
+                }
+            }
+        } else {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tr(english, "Alege o componentă și urmează instrucțiunile. Testele sunt orientative, nu un diagnostic de service.",
                     "Choose a component and follow the instructions. These checks are informational, not a professional diagnosis."), color = testNavy)
+                Card(onClick = { startGuided() }, modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = testPale)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(tr(english, "Verificare completă a telefonului", "Complete phone check"), fontWeight = FontWeight.Bold, color = testNavy)
+                        Text(tr(english, "Parcurge cele 6 teste, pas cu pas, apoi consultă raportul.", "Go through all 6 checks step by step, then review the report."), color = testNavy)
+                    }
+                }
+                if (started) OutlinedButton(onClick = { report = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(tr(english, "Vezi raportul sesiunii", "View session report"))
+                }
+                Text(tr(english, "Teste individuale", "Individual checks"), fontWeight = FontWeight.Bold, color = testNavy)
                 titles.forEachIndexed { index, title ->
-                    Card(onClick = { test = index }, modifier = Modifier.fillMaxWidth(),
+                    Card(onClick = { guided = false; openTest(index) }, modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = testPale)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -122,8 +351,9 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
 }
 
 @Composable
-private fun TouchCheck(en: Boolean) {
+private fun TouchCheck(en: Boolean, onCount: (Int) -> Unit) {
     var touched by remember { mutableStateOf(emptySet<Int>()) }
+    SideEffect { onCount(touched.size) }
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(tr(en, "Atinge sau glisează peste fiecare pătrat.", "Tap or drag across each square."), color = testNavy)
         Text(tr(en, "Zone detectate: ", "Areas detected: ") + touched.size + " / 48",
@@ -159,10 +389,12 @@ private fun TouchCheck(en: Boolean) {
 }
 
 @Composable
-private fun DisplayCheck(en: Boolean) {
+private fun DisplayCheck(en: Boolean, onCount: (Int) -> Unit) {
     val colors = listOf(Color.White, Color.Black, Color.Red, Color.Green, Color.Blue)
     val names = if (en) listOf("White", "Black", "Red", "Green", "Blue") else listOf("Alb", "Negru", "Roșu", "Verde", "Albastru")
     var index by remember { mutableIntStateOf(0) }
+    var visited by remember { mutableStateOf(setOf(0)) }
+    SideEffect { onCount(visited.size) }
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(tr(en, "Privește suprafața colorată. Caută puncte, pete sau zone neuniforme. Schimbă culoarea manual.",
             "Look at the colored area for dots, spots or uneven patches. Change color manually."), color = testNavy)
@@ -170,8 +402,8 @@ private fun DisplayCheck(en: Boolean) {
             .semantics { contentDescription = names[index] })
         Text(names[index] + " · " + (index + 1) + "/5", fontWeight = FontWeight.Bold, color = testNavy)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { index = (index + 4) % 5 }, modifier = Modifier.weight(1f)) { Text(tr(en, "Anterior", "Previous")) }
-            Button(onClick = { index = (index + 1) % 5 }, modifier = Modifier.weight(1f)) { Text(tr(en, "Următor", "Next")) }
+            OutlinedButton(onClick = { index = (index + 4) % 5; visited = visited + index }, modifier = Modifier.weight(1f)) { Text(tr(en, "Anterior", "Previous")) }
+            Button(onClick = { index = (index + 1) % 5; visited = visited + index }, modifier = Modifier.weight(1f)) { Text(tr(en, "Următor", "Next")) }
         }
         Text(tr(en, "Verificare vizuală manuală; aplicația nu detectează automat pixelii defecți. Barele sistemului și comenzile nu fac parte din test.",
             "Manual visual check; the app does not automatically detect faulty pixels. System bars and controls are outside the test area."),
@@ -180,11 +412,11 @@ private fun DisplayCheck(en: Boolean) {
 }
 
 @Composable
-private fun ManualResult(en: Boolean, positiveRo: String, positiveEn: String, negativeRo: String, negativeEn: String) {
-    var result by remember { mutableIntStateOf(-1) }
+private fun ManualResult(en: Boolean, positiveRo: String, positiveEn: String, negativeRo: String, negativeEn: String,
+    result: Int, onResult: (Int) -> Unit) {
     Text(tr(en, "Ce ai observat?", "What did you observe?"), fontWeight = FontWeight.Bold, color = testNavy)
     listOf(tr(en, positiveRo, positiveEn), tr(en, negativeRo, negativeEn), tr(en, "Nu sunt sigur", "Not sure")).forEachIndexed { i, label ->
-        OutlinedButton(onClick = { result = i }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { onResult(i) }, modifier = Modifier.fillMaxWidth()) {
             Text((if (result == i) "✓ " else "") + label)
         }
     }
@@ -192,7 +424,7 @@ private fun ManualResult(en: Boolean, positiveRo: String, positiveEn: String, ne
 }
 
 @Composable
-private fun SpeakerCheck(en: Boolean) {
+private fun SpeakerCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
     val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
     val generator = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 35) }.getOrNull() }
     var message by remember { mutableStateOf("") }
@@ -208,19 +440,21 @@ private fun SpeakerCheck(en: Boolean) {
             "For the phone speaker, disconnect headphones or Bluetooth audio devices. Audio follows Android's current output."))
         Button(onClick = {
             val started = runCatching { generator?.startTone(ToneGenerator.TONE_PROP_BEEP, 1000) == true }.getOrDefault(false)
+            onEvidence(PhoneCheckEvidence(attempted = true, accepted = started))
             message = if (started) tr(en, "Comanda de redare a pornit. Confirmă dacă ai auzit sunetul.", "Playback command started. Confirm whether you heard the tone.")
                 else tr(en, "Redarea nu a putut porni.", "Playback could not start.")
         }, modifier = Modifier.fillMaxWidth(), enabled = generator != null) { Text(tr(en, "Redă sunetul", "Play tone")) }
         if (generator == null) Text(tr(en, "Generator audio indisponibil.", "Audio generator unavailable."))
         if (message.isNotBlank()) Text(message)
-        ManualResult(en, "Am auzit sunetul", "I heard the tone", "Nu am auzit sunetul", "I did not hear the tone")
+        if (evidence.attempted) ManualResult(en, "Am auzit sunetul", "I heard the tone", "Nu am auzit sunetul", "I did not hear the tone",
+            evidence.observation) { onEvidence(evidence.copy(observation = it)) }
         Text(tr(en, "Volumul, rutarea audio și setările sistemului pot influența testul. FoniWise nu măsoară calitatea difuzorului.",
             "Volume, audio routing and system settings may affect the check. FoniWise does not measure speaker quality."), style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
-private fun VibrationCheck(en: Boolean) {
+private fun VibrationCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
     val view = LocalView.current
     var message by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -228,18 +462,20 @@ private fun VibrationCheck(en: Boolean) {
             "Tap the button for a short haptic pulse if your phone and Android settings allow it."))
         Button(onClick = {
             val requested = view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            onEvidence(PhoneCheckEvidence(attempted = true, accepted = requested))
             message = if (requested) tr(en, "Android a acceptat solicitarea. Confirmă dacă ai simțit vibrația.", "Android accepted the request. Confirm whether you felt the vibration.")
                 else tr(en, "Impulsul nu a fost confirmat de Android. Verifică setările de vibrație.", "Android did not confirm the pulse. Check vibration settings.")
         }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Testează vibrația", "Test vibration")) }
         if (message.isNotBlank()) Text(message)
-        ManualResult(en, "Am simțit vibrația", "I felt the vibration", "Nu am simțit vibrația", "I did not feel the vibration")
+        if (evidence.attempted) ManualResult(en, "Am simțit vibrația", "I felt the vibration", "Nu am simțit vibrația", "I did not feel the vibration",
+            evidence.observation) { onEvidence(evidence.copy(observation = it)) }
         Text(tr(en, "Testul folosește feedbackul haptic al sistemului și respectă preferințele telefonului. Lipsa vibrației nu dovedește o defecțiune.",
             "This uses system haptic feedback and respects device preferences. No vibration does not prove a fault."), style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
-private fun SensorCheck(en: Boolean) {
+private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager }
     val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
@@ -248,8 +484,10 @@ private fun SensorCheck(en: Boolean) {
         else listOf("Accelerometru (m/s²)", "Giroscop (rad/s)", "Lumină (lx)", "Proximitate (cm)")
     val sensors = remember(manager) { types.map { manager?.getDefaultSensor(it) } }
     var active by remember { mutableStateOf(false) }
+    var attempted by remember { mutableStateOf(false) }
     var readings by remember { mutableStateOf<Map<Int, List<Float>>>(emptyMap()) }
     var registered by remember { mutableStateOf(emptySet<Int>()) }
+    SideEffect { onReading(readings.keys.count { it in types }, sensors.count { it != null }, attempted) }
     DisposableEffect(active, manager, lifecycle) {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
@@ -276,7 +514,7 @@ private fun SensorCheck(en: Boolean) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr(en, "Pornește citirea. Mișcă ușor telefonul, schimbă lumina din jur sau apropie mâna de senzor. Observă dacă valorile se modifică.",
             "Start reading. Move the phone gently, change surrounding light or move a hand near the sensor. Observe whether readings change."))
-        Button(onClick = { if (!active) readings = emptyMap(); active = !active }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { if (!active) { readings = emptyMap(); attempted = true }; active = !active }, modifier = Modifier.fillMaxWidth()) {
             Text(if (active) tr(en, "Oprește citirea", "Stop reading") else tr(en, "Pornește citirea", "Start reading"))
         }
         types.forEachIndexed { i, type ->
@@ -301,9 +539,10 @@ private fun SensorCheck(en: Boolean) {
 }
 
 @Composable
-private fun MultiTouchCheck(en: Boolean) {
+private fun MultiTouchCheck(en: Boolean, onCount: (Int) -> Unit) {
     var points by remember { mutableStateOf(emptyList<Offset>()) }
     var maximum by remember { mutableIntStateOf(0) }
+    SideEffect { onCount(maximum) }
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(tr(en, "Atinge suprafața cu mai multe degete simultan.", "Touch the area with several fingers at once."))
         Text(tr(en, "Acum: ", "Now: ") + points.size + "  ·  " + tr(en, "Maxim observat: ", "Observed maximum: ") + maximum,
