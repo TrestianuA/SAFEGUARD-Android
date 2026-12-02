@@ -363,6 +363,67 @@ const path = require('node:path');
  console.log('PASS',lang,width,'legacy-v'+id);
  }catch(e){failures.push([lang,width,'legacy-v'+id,e.stack||e.message]);}
  }
+
+ // V49: all operations and every category, including cloud copies outside the phones.
+ try {
+ const section=page.locator('#v49-reset'), modes=section.locator('[data-mode]'), items=section.locator('[data-item]'), detail=section.locator('#v49-details'), reset=section.locator('#v49-reset-button');
+ const capture=async state=>{assert.equal(await section.evaluate(s=>s.scrollWidth>s.clientWidth+1||s.getBoundingClientRect().right>innerWidth+1),false,'V49 section overflow');assert.ok(await section.locator('button').evaluateAll(xs=>xs.every(x=>x.getBoundingClientRect().height>=44&&x.scrollWidth<=x.clientWidth+1)),'V49 controls');await section.screenshot({path:'browser-results/'+lang+'-'+width+'-V49-'+state+'.png'});};
+ const check=async mode=>{
+ assert.equal(await modes.count(),3);assert.equal(await items.count(),12);
+ assert.deepEqual(await modes.evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-pressed'))),[0,1,2].map(i=>String(i===mode)));
+ assert.deepEqual(await items.evaluateAll(xs=>xs.filter(x=>x.dataset.after==='false').map(x=>x.dataset.erased)),Array(6).fill('false'));
+ const erased=[[],[4],[1,2,3,4]][mode];
+ assert.deepEqual(await items.evaluateAll(xs=>xs.filter(x=>x.dataset.after==='true'&&x.dataset.erased==='true').map(x=>Number(x.dataset.item))),erased);
+ assert.equal(await section.locator('.v49-phone [data-item="5"]').count(),0);
+ assert.equal(await section.locator('.v49-cloud[data-item="5"]').count(),2);
+ assert.equal(await section.locator('[data-item][aria-pressed=true]').count(),0);
+ assert.equal(await detail.textContent(),'');
+ };
+ await reset.click();await check(0);
+ assert.equal(await detail.getAttribute('aria-live'),'polite');
+ await capture('initial');
+ for(let mode=0;mode<3;mode++){
+ await modes.nth(mode).press('Enter');await check(mode);await capture('mode-'+mode);
+ const seen=new Set();
+ for(let i=0;i<6;i++){
+ const before=section.locator('[data-item="'+i+'"][data-after="false"]'),after=section.locator('[data-item="'+i+'"][data-after="true"]');
+ await before.press('Enter');
+ assert.equal(await section.locator('[data-item][aria-pressed=true]').count(),2);
+ assert.equal(await before.getAttribute('aria-pressed'),'true');assert.equal(await after.getAttribute('aria-pressed'),'true');
+ const value=await detail.textContent();assert.ok(value.trim());assert.ok(!seen.has(value));seen.add(value);
+ await after.click();assert.equal(await detail.textContent(),value);
+ if(mode===2)await capture('category-'+i);
+ }
+ }
+ await reset.click();await check(0);await capture('reset');
+ console.log('PASS',lang,width,'49');
+ }catch(e){failures.push([lang,width,'49',e.stack||e.message]);}
+
+ // V50: four copy combinations, before and after loss, recovery and reset.
+ try{
+ const section=page.locator('#v50-backup'),btn=id=>section.locator('[data-action="'+id+'"]'),result=section.locator('[data-result]');
+ const capture=async state=>{assert.equal(await section.evaluate(s=>s.scrollWidth>s.clientWidth+1||s.getBoundingClientRect().right>innerWidth+1),false,'V50 section overflow');assert.ok(await section.locator('button').evaluateAll(xs=>xs.every(x=>x.getBoundingClientRect().height>=44&&x.scrollWidth<=x.clientWidth+1)),'V50 controls');await section.screenshot({path:'browser-results/'+lang+'-'+width+'-V50-'+state+'.png'});};
+ const check=async(cloud,external,lost)=>{
+ for(const [part,available] of [['original',!lost],['cloud',cloud],['external',external]])assert.equal(await section.locator('[data-part="'+part+'"]').getAttribute('data-available'),String(available));
+ for(const [action,disabled] of [['cloud',lost||cloud],['external',lost||external],['lose',lost],['recover',!lost||!(cloud||external)],['reset',false]])assert.equal(await btn(action).isDisabled(),disabled);
+ const message=await result.textContent();
+ if(!lost)assert.equal(message,'');
+ else if(cloud||external)assert.match(message,lang==='ro'?/poate fi recuperată/:/can be recovered/);
+ else assert.match(message,lang==='ro'?/nu există nicio copie/:/No recovery copy/);
+ };
+ assert.equal(await result.getAttribute('aria-live'),'polite');
+ for(let mask=0;mask<4;mask++){
+ const cloud=Boolean(mask&1),external=Boolean(mask&2);
+ await btn('reset').click();await check(false,false,false);
+ if(cloud)await btn('cloud').press('Enter');if(external)await btn('external').click();
+ await check(cloud,external,false);await capture('available-'+mask);
+ await btn('lose').click();await check(cloud,external,true);await capture('lost-'+mask);
+ if(cloud||external){await btn('recover').press('Enter');await check(cloud,external,false);await capture('recovered-'+mask);}
+ }
+ await btn('reset').click();await check(false,false,false);await capture('reset');
+ console.log('PASS',lang,width,'50');
+ }catch(e){failures.push([lang,width,'50',e.stack||e.message]);}
+
  if(errors.length)failures.push([lang,width,'pageerror',errors]);
  }catch(e){failures.push([lang,width,e.message]);}finally{await page.close();}
  }
@@ -411,6 +472,84 @@ const path = require('node:path');
  }catch(e){failures.push([lang,'svg',f.id,e.stack||e.message]);}
  }
  }catch(e){failures.push([lang,'svg',e.stack||e.message]);}finally{await page.close();}
+ }
+
+ // Audit the V06 archived panels at their own viewBox size, without reconstructing the art.
+ // V49/V50 are complete archived groups; inspect their original child state groups.
+ for(const lang of ['ro','en']){
+ const page=await browser.newPage({viewport:{width:320,height:800},deviceScaleFactor:1});
+ try{
+ const source=fs.readFileSync('docs/foniwise/visual-schemes'+(lang==='en'?'-en':'')+'.svg','utf8');
+ const data=await page.evaluate(source=>{
+ const doc=new DOMParser().parseFromString(source,'image/svg+xml');
+ if(doc.querySelector('parsererror'))throw Error(doc.querySelector('parsererror').textContent);
+ const serial=x=>new XMLSerializer().serializeToString(x);
+ const pin=[4,6,8].map(n=>{
+ const matches=doc.querySelectorAll('[id="security-v06-'+n+'"]');
+ if(matches.length!==1)throw Error('Missing or duplicate V06 state '+n);
+ const group=matches[0];
+ return {n,heading:group.querySelector('text').textContent,panels:[...group.querySelectorAll('svg')].map(x=>({markup:serial(x),viewBox:x.getAttribute('viewBox')}))};
+ });
+ const groups=['v49-reset','v50-backup'].map(id=>{
+ const matches=doc.querySelectorAll('[id="'+id+'"]');if(matches.length!==1)throw Error('Missing or duplicate '+id);
+ const g=matches[0].cloneNode(true);g.removeAttribute('transform');
+ return {id,height:Number(g.querySelector('rect').getAttribute('height'))+8,markup:serial(g)};
+ });
+ return {pin,groups};
+ },source);
+ const render=async(markup,height)=>{await page.setContent('<!doctype html><meta charset="utf-8"><style>body{margin:0}svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" width="320" height="'+height+'" viewBox="0 0 320 '+height+'" font-family="Nunito Sans,sans-serif" font-size="11" fill="#064D2B">'+markup+'</svg>');return page.locator('body > svg');};
+ const bounds=async frame=>{const outside=await frame.locator('text').evaluateAll(xs=>xs.filter(x=>{const b=x.getBoundingClientRect(),r=x.closest('body > svg').getBoundingClientRect();return b.left<r.left-1||b.right>r.right+1||b.top<r.top-1||b.bottom>r.bottom+1;}).map(x=>x.textContent));assert.deepEqual(outside,[],'SVG text outside frame');};
+ for(const p of data.pin){
+ try{
+ assert.equal(Number(p.heading.split('—')[1].replace(/[^0-9]/g,'')),10**p.n);
+ assert.equal(p.panels.length,2);
+ for(let i=0;i<2;i++){
+ const panel=p.panels[i],height=Number(panel.viewBox.split(/\s+/).pop());
+ assert.ok(height>0);
+ // Use original inner SVG, with its viewport explicitly fixed for this isolated audit.
+ const markup=panel.markup.replace(/<svg\b/,'<svg width="320" height="'+height+'"');
+ const frame=await render(markup,height);
+ await bounds(frame);
+ if(i===1){
+ assert.deepEqual(await frame.locator('[data-pin-bar]').evaluateAll(xs=>xs.map(x=>Number(x.getAttribute('width')))),[72.5,108.75,145]);
+ assert.deepEqual(await frame.locator('[data-pin-bar]').evaluateAll(xs=>xs.filter(x=>x.getAttribute('fill')==='#087C26').map(x=>Number(x.getAttribute('data-pin-bar')))),[p.n]);
+ }
+ await frame.screenshot({path:'browser-results/svg-'+lang+'-V06-'+p.n+'-panel-'+i+'.png'});
+ }
+ console.log('SVG PASS',lang,'V06-'+p.n);
+ }catch(e){failures.push([lang,'svg','V06-'+p.n,e.stack||e.message]);}
+ }
+ for(const g of data.groups){
+ try{
+ const frame=await render(g.markup,g.height);await bounds(frame);
+ const states=frame.locator('g[id="'+g.id+'"] > g');
+ if(g.id==='v49-reset'){
+ assert.equal(await states.count(),3);
+ for(let i=0;i<3;i++){
+ const state=states.nth(i);
+ const colors=await state.locator('g').nth(1).locator('rect[rx="6"]').evaluateAll(xs=>xs.map(x=>x.getAttribute('fill')));
+ const erased=[[],[4],[1,2,3,4]][i];
+ assert.deepEqual(colors,Array.from({length:6},(_,j)=>erased.includes(j)?'#F9E8D0':'#E7F8DB'));
+ assert.equal(await state.locator('text').filter({hasText:lang==='ro'?'Șters / resetat':'Erased / reset'}).count(),erased.length);
+ await state.screenshot({path:'browser-results/svg-'+lang+'-V49-'+i+'.png'});
+ console.log('SVG PASS',lang,'V49-'+i);
+ }
+ }else{
+ assert.equal(await states.count(),8);
+ for(let i=0;i<8;i++){
+ const state=states.nth(i),mask=i%4,lost=i>=4;
+ const available=[!lost,Boolean(mask&1),Boolean(mask&2)];
+ assert.deepEqual(await state.locator('rect').evaluateAll(xs=>xs.map(x=>x.getAttribute('fill'))),available.map(a=>a?'#E7F8DB':'#F3F4F3'));
+ const expected=lost?(mask?(lang==='ro'?'Recuperare posibilă':'Recovery possible'):(lang==='ro'?'Fără copie de recuperare':'No recovery copy')):(lang==='ro'?'Original disponibil':'Original available');
+ assert.equal(await state.locator('text[y="130"]').textContent(),expected);
+ await state.screenshot({path:'browser-results/svg-'+lang+'-V50-'+i+'.png'});
+ console.log('SVG PASS',lang,'V50-'+i);
+ }
+ }
+ await frame.screenshot({path:'browser-results/svg-'+lang+'-'+g.id+'-complete.png'});
+ }catch(e){failures.push([lang,'svg',g.id,e.stack||e.message]);}
+ }
+ }catch(e){failures.push([lang,'svg','V06/V49/V50',e.stack||e.message]);}finally{await page.close();}
  }
  }finally{await browser.close();fs.writeFileSync('browser-results/report.json',JSON.stringify({failures},null,2));}
  if(failures.length){console.error(failures);process.exitCode=1;}
