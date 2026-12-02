@@ -268,3 +268,6 @@ Audit documentar de permisiuni și cerințe Google Play efectuat. Target API35 t
 
 ### A05 — siguranța testelor reale, 02.12.2026
 Audit static și modificări native punctuale Bluetooth, microfon, cameră; GPS analizat, nemodificat. Mesaj nou bilingv după acord Bluetooth, fără redesign; verificări acces și lifecycle consolidate. Candidat 8b731f1a537222942f685f869959e885114a860a, CI neconfirmat și teste fizice NE. 57/50/15, aspectul și arhivele vizuale nemodificate. Detalii în audit și matrice; urmează confirmare CI și A06.
+
+### A06 — informare Inspector notificări, 02.12.2026
+A05 build/unit tests confirmate; A06 implementat cu retenție 100/24h și revocare detectată, texte RO/EN de informare și ștergere, refresh la intrarea în tab Inspector, fără redesign/Home. Codec 6/6 teste Kotlin locale, CI candidat neconfirmat și fizic NE. 57/50/15, arhive HTML/SVG intacte. A10 după confirmarea CI.
