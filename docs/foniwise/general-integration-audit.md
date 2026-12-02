@@ -1,0 +1,32 @@
+# FoniWise — Audit general de integrare
+Data: 02.12.2026
+Ramură exclusivă: `test/foniwise-073-integration`
+Tip: audit static de sursă, documentație și rezultate CI existente; nu validare fizică.
+Bază Android raport: `4c19db1ebc507585dd3a9ecb062f210b0e7a5d28`.
+Corecție: `7292699b3c44449237e3faf33409af8e963d7547`, blob FoniWisePhoneTests.kt `4b79548fb5b08ebcb0e6007632efb0d94fbbca31`, recitire identică.
+
+## Reguli și dovezi
+Standardul permanent actual din development-checkpoint.md păstrează 57 lecții și 50 concepte conform aprobărilor ulterioare; copia proiectului este istorică. Home, Canva, main, textele educative și arhivele vizuale nu au fost modificate. Ultima instalare fizică documentată: 02.12.2026, Galaxy A13, înaintea extinderilor hardware. CI 46905007241/job 143544716347: completed/success, Build debug APK, Run debug unit tests, Audit generated APK signature and permissions, Upload debug APK, verificate direct. Acest rezultat privește candidatul anterior corecției. Interogarea CI pentru noul commit a returnat INVALID_ARGUMENT; nu se declară compilare nouă sau teste trecute.
+
+## Constatări și priorități
+| ID | Prioritate | Constatare și probă | Stare |
+|---|---|---|---|
+| A01 | Ridicată | SensorCheck: onDispose dezînregistra listener fără golirea registered; repornirea putea fi blocată de starea veche. ON_RESUME relansa citirea după pauză. | Corectat în cod, recitit; CI și fizic NE |
+| A02 | Ridicată | SecurityScanner.kt: isOpAllowed prinde excepția și returnează false; activeAdmins la excepție devine emptyList. MainActivity afișează absența acceselor când lista e goală. Nu distinge eșecul verificării de absență. Risc de falsă reasigurare, nu vulnerabilitate demonstrată. | Deschis; model explicit verificat/indisponibil/parțial, teste și RO/EN necesare |
+| A03 | Medie | ManualResult avea numai marcaj textual ✓, fără semantica selected; adăugată pentru afișaj/difuzor/vibrație. Camera și MediaObservation au controale similare, necesită audit semantic separat. | Corecție parțială, TalkBack NE |
+| A04 | Ridicată înainte de distribuție | Manifest QUERY_ALL_PACKAGES pentru inventarul local; necesită justificarea și verificarea condițiilor Google Play dacă se distribuie acolo. APK debug nu este un candidat de distribuție finală. | Deschis; nu se elimină permisiunea fără strategie de inventar |
+| A05 | Medie | Manifest: 9 declarații uses-permission: QUERY_ALL_PACKAGES, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, BLUETOOTH maxSdk30, BLUETOOTH_CONNECT, RECORD_AUDIO, CAMERA, ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION. Fără INTERNET/ACCESS_BACKGROUND_LOCATION/BLUETOOTH_SCAN în manifestul sursă; allowBackup=false, usesCleartextTraffic=false. Hardware opțional. Camera/microfon/GPS au acord și pornire distinctă, oprire/cleanup; Bluetooth cere acord la test. | Audit static favorabil, permisiuni efective și lifecycle fizic NE |
+| A06 | Medie | NotificationInspector.kt: listener activat de utilizator, citește packageName/postTime, exclude propriul pachet, scrie SharedPreferences private, clear() există. Metadatele persistă local; nu se confundă cu raportul hardware temporar. Limita de 100 este declarată în comentariu; codec-ul nu a fost verificat aici. Frecvența notificărilor este orientativă. | Audit static parțial; limită, retenție, revocare, ștergere și accesibilitate NE |
+| A07 | Medie | Raport: 15 stări, șase categorii, înregistrare explicită, anulare reverificare păstrează vechiul rezultat, confirmare resetare sesiune; fără scor global. Date volatile remember. Ieșirea din secțiune/recrearea activității le poate pierde; avertisment există în raport, nu confirmare la orice ieșire. | Audit static, UX/UI NE; evaluare confirmare ieșire fără persistență implicită |
+| A08 | Medie | Touch/display/multitouch folosesc suprafață flexibilă sub antet și footer, fără fallback derulabil în aceste teste. Pe ecrane mici/font mare/landscape poate rămâne suprafață insuficientă. | Risc de layout, nu defect reprodus; test fizic |
+| A09 | Medie | Catalog + HTML RO/EN conțin V01–V50; în SVG ambele limbi există schema PIN cu 100 milioane combinații, dar eticheta V06 nu e explicită. V49/V50 sunt în arhive; browser-audit.cjs nu conține v49/v50. | Reconciliere identificator V06, extensie audit V49/V50, inspecție vizuală și testare |
+| A10 | Medie | Wi-Fi: serie de 15 citiri locale, grilă 12 puncte, serviciu extern lansat numai după acord și Wi-Fi fără VPN în acel moment; rezultatele manuale distincte. Niciun motor nativ de viteză autorizat. | Deschis; nu se introduce INTERNET fără decizie explicită |
+| A11 | Medie | Navigare: destinații independente, prioritate pentru subghidurile second-hand, BackHandler în testele hardware, trei AlertDialog de confirmare în MainActivity. Selectoarele RO/EN din ghidurile vechi schimbă limba globală (decizii istorice). | Audit static, trasee și restaurarea stării NE; nu modificăm designul aprobat |
+| A12 | Medie | SpeakerCheck: când ToneGenerator nu se poate crea, butonul e dezactivat, dar evidence nu este marcată unavailable; raportul poate afișa neefectuat în loc de indisponibil. | Deschis; clasificare dedicată și test de regresie |
+| A13 | Medie | Senzori: unitățile m/s², rad/s, lx, cm sunt afișate, dar nu toate sunt explicate lângă valori; format Locale.ROOT folosit și RO. | Deschis; explicații clare RO/EN și numere localizate, fără schimbări de măsurare |
+
+## Intervenția A01/A03
+În SensorCheck, stop() dezactivează acceptarea callback-urilor, dezînregistrează listenerul și golește registered; apel la onDispose și ON_PAUSE. ON_PAUSE setează active=false; citirea se reia doar prin acțiunea utilizatorului. Guard pe starea RESUMED, listenerul respinge callback-urile tardive; pornirea dezactivată dacă owner/lifecycle indisponibil. Explicație RO/EN. Semantica selected în ManualResult fără schimbarea aspectului. Nu s-au introdus permisiuni, date, lecții sau concepte. Nu există teste UI noi executate; testul unitar al clasificării nu dovedește lifecycle.
+
+## Continuare
+Prioritate A02 (scanare parțială/indisponibilă, fără falsă reasigurare), apoi A12/A13 și A03, A09 (audit V49/V50 și identificatori), A07/A08/A11 și testele fizice. A04 este blocant de distribuție dacă se alege Google Play; A10 rămâne dependent de furnizor. Verificarea fizică a tuturor instrumentelor și raportului rămâne amânată cu acordul utilizatorului, nu eliminată. Nu se declară audit complet de securitate, accesibilitate, performanță sau publicare.
