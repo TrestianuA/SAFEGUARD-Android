@@ -42,6 +42,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
@@ -679,15 +680,55 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
     }
 }
 
+internal fun phoneCompactGraphic(heightDp: Float, fontScale: Float): Boolean =
+    heightDp < 320f || fontScale >= 1.3f
+
+/** Keep scroll gestures outside the touch-measurement surface. */
+@Composable
+private fun GraphicCheckLayout(
+    en: Boolean,
+    before: @Composable ColumnScope.() -> Unit,
+    after: @Composable ColumnScope.() -> Unit,
+    surface: @Composable (Modifier) -> Unit
+) {
+    var showSurface by remember { mutableStateOf(false) }
+    BoxWithConstraints(Modifier.fillMaxSize().padding(12.dp)) {
+        val compact = phoneCompactGraphic(maxHeight.value, LocalConfiguration.current.fontScale)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (compact) {
+                OutlinedButton(onClick = { showSurface = !showSurface }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (showSurface) tr(en, "Instrucțiuni și comenzi", "Instructions and controls")
+                        else tr(en, "Arată suprafața de test", "Show test area"))
+                }
+                if (showSurface) {
+                    surface(Modifier.weight(1f).fillMaxWidth())
+                } else Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(tr(en, "Mod compact: citește instrucțiunile, apoi deschide suprafața de test. Revino aici pentru comenzi. Progresul încercării se păstrează.",
+                        "Compact mode: read the instructions, then open the test area. Return here for controls. Progress in this attempt is retained."),
+                        color = testNavy, style = MaterialTheme.typography.bodySmall)
+                    before()
+                    after()
+                }
+            } else {
+                before()
+                surface(Modifier.weight(1f).fillMaxWidth())
+                after()
+            }
+        }
+    }
+}
+
 @Composable
 private fun TouchCheck(en: Boolean, onCount: (Int) -> Unit) {
     var touched by remember { mutableStateOf(emptySet<Int>()) }
     SideEffect { onCount(touched.size) }
-    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GraphicCheckLayout(en, before = {
         Text(tr(en, "Atinge sau glisează peste fiecare pătrat.", "Tap or drag across each square."), color = testNavy)
         Text(tr(en, "Zone detectate: ", "Areas detected: ") + touched.size + " / 48",
             fontWeight = FontWeight.Bold, color = testGreen)
-        Canvas(Modifier.weight(1f).fillMaxWidth()
+    }, surface = { modifier ->
+        Canvas(modifier
             .semantics { contentDescription = tr(en, "Suprafață test tactil, 48 de zone", "Touch test area, 48 zones") }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -709,12 +750,13 @@ private fun TouchCheck(en: Boolean, onCount: (Int) -> Unit) {
                 drawRect(testNavy, p, Size(w, h), style = Stroke(width = 1.dp.toPx()))
             }
         }
+    }, after = {
         if (touched.size == 48) Text(tr(en, "Toate cele 48 de zone au primit atingeri.", "All 48 areas received touch input."), color = testGreen)
         Text(tr(en, "Zonele neatinse nu înseamnă automat defect. Se verifică numai suprafața de test; TalkBack și gesturile sistemului pot intercepta atingerile.",
             "Untouched areas do not automatically mean a fault. Only the test area is checked; TalkBack and system gestures may intercept touches."),
             style = MaterialTheme.typography.bodySmall, color = testNavy)
         OutlinedButton(onClick = { touched = emptySet() }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
-    }
+    })
 }
 
 @Composable
@@ -722,22 +764,31 @@ private fun DisplayCheck(en: Boolean, onCount: (Int) -> Unit) {
     val colors = listOf(Color.White, Color.Black, Color.Red, Color.Green, Color.Blue)
     val names = if (en) listOf("White", "Black", "Red", "Green", "Blue") else listOf("Alb", "Negru", "Roșu", "Verde", "Albastru")
     var index by remember { mutableIntStateOf(0) }
-    var visited by remember { mutableStateOf(setOf(0)) }
+    var visited by remember { mutableStateOf(emptySet<Int>()) }
     SideEffect { onCount(visited.size) }
-    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GraphicCheckLayout(en, before = {
         Text(tr(en, "Privește suprafața colorată. Caută puncte, pete sau zone neuniforme. Schimbă culoarea manual.",
             "Look at the colored area for dots, spots or uneven patches. Change color manually."), color = testNavy)
-        Box(Modifier.weight(1f).fillMaxWidth().background(colors[index]).border(1.dp, testNavy)
+    }, surface = { modifier ->
+        var measured by remember { mutableStateOf(false) }
+        Box(modifier.background(colors[index]).border(1.dp, testNavy)
+            .onSizeChanged { measured = it.width > 0 && it.height > 0 }
             .semantics { contentDescription = names[index] })
+        SideEffect { if (measured) visited = visited + index }
+    }, after = {
         Text(names[index] + " · " + (index + 1) + "/5", fontWeight = FontWeight.Bold, color = testNavy)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { index = (index + 4) % 5; visited = visited + index }, modifier = Modifier.weight(1f)) { Text(tr(en, "Anterior", "Previous")) }
-            Button(onClick = { index = (index + 1) % 5; visited = visited + index }, modifier = Modifier.weight(1f)) { Text(tr(en, "Următor", "Next")) }
+        if (LocalConfiguration.current.fontScale >= 1.3f || LocalConfiguration.current.screenWidthDp < 360) {
+            OutlinedButton(onClick = { index = (index + 4) % 5 }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Anterior", "Previous")) }
+            Button(onClick = { index = (index + 1) % 5 }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Următor", "Next")) }
+        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { index = (index + 4) % 5 }, modifier = Modifier.weight(1f)) { Text(tr(en, "Anterior", "Previous")) }
+            Button(onClick = { index = (index + 1) % 5 }, modifier = Modifier.weight(1f)) { Text(tr(en, "Următor", "Next")) }
         }
+        Text(tr(en, "Culori afișate: ", "Colors displayed: ") + visited.size + "/5", color = testNavy)
         Text(tr(en, "Verificare vizuală manuală; aplicația nu detectează automat pixelii defecți. Barele sistemului și comenzile nu fac parte din test.",
             "Manual visual check; the app does not automatically detect faulty pixels. System bars and controls are outside the test area."),
             style = MaterialTheme.typography.bodySmall)
-    }
+    })
 }
 
 @Composable
@@ -926,11 +977,13 @@ private fun MultiTouchCheck(en: Boolean, onCount: (Int) -> Unit) {
     var points by remember { mutableStateOf(emptyList<Offset>()) }
     var maximum by remember { mutableIntStateOf(0) }
     SideEffect { onCount(maximum) }
-    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GraphicCheckLayout(en, before = {
         Text(tr(en, "Atinge suprafața cu mai multe degete simultan.", "Touch the area with several fingers at once."))
         Text(tr(en, "Acum: ", "Now: ") + points.size + "  ·  " + tr(en, "Maxim observat: ", "Observed maximum: ") + maximum,
             color = testGreen, fontWeight = FontWeight.Bold)
-        Canvas(Modifier.weight(1f).fillMaxWidth().background(testPale)
+    }, surface = { modifier ->
+        DisposableEffect(Unit) { onDispose { points = emptyList() } }
+        Canvas(modifier.background(testPale)
             .semantics { contentDescription = tr(en, "Suprafață pentru atingeri simultane", "Simultaneous touch test area") }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -949,10 +1002,11 @@ private fun MultiTouchCheck(en: Boolean, onCount: (Int) -> Unit) {
                 drawCircle(testNavy, radius = 22.dp.toPx(), center = point, style = Stroke(2.dp.toPx()))
             }
         }
+    }, after = {
         OutlinedButton(onClick = { maximum = points.size }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
         Text(tr(en, "Maximul observat nu este limita tehnică certificată. Gesturile sistemului și TalkBack pot influența rezultatul.",
             "The observed maximum is not a certified hardware limit. System gestures and TalkBack may affect the result."), style = MaterialTheme.typography.bodySmall)
-    }
+    })
 }
 
 
