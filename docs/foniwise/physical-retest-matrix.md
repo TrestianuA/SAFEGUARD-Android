@@ -272,3 +272,14 @@ Candidat `7292699b3c44449237e3faf33409af8e963d7547`, CI nou neconfirmat.
 | A11a | Trasee Home/second-hand/confidențialitate/backup/teste, Înapoi și restaurarea stării; fără dialoguri informative suprapuse | NE |
 
 Auditul general: `docs/foniwise/general-integration-audit.md`. A02, A12, A13 și alte remedieri deschise necesită teste dedicate după implementare. Nu marca PASS înainte de verificare.
+
+## 20. Audit general — A02, acoperirea scanării de securitate, 02.12.2026
+Candidat `7515b50b6786d17dbb537ec33300b8fec4a84977`, CI neconfirmat.
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| A02a | Scanare normală: opt categorii, stări de acoperire distincte, rezultate pozitive și avertismente corecte; absența unei configurări nu certifică siguranța telefonului | NE |
+| A02b | Citire permisă/refuzată/indisponibilă, AppOps DEFAULT/FOREGROUND/ERRORED, manager absent și listă parțială; simulări controlate/instrumentare de test, fără schimbări periculoase ale telefonului | NE |
+| A02c | Inventar indisponibil, repetare scanare eșuată și reușită: nu se prezintă vechiul rezultat drept actual, fără excepție brută în UI | NE |
+| A02d | Ghid confidențialitate: stări și avertismente concordante cu ultima scanare; permisiuni agregate vs categorii speciale; fără solicitare hardware | NE |
+| A02e | RO/EN, TalkBack, font mare, ecran mic, derulare, acces la Setări și revenire; nicio permisiune nouă | NE |
+6 teste unitare adăugate în SecurityScanCoverageTest.kt, neconfirmate ca executate. Nicio validare fizică nouă.
