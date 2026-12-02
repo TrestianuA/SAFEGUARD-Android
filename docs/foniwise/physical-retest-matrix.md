@@ -389,3 +389,6 @@ A11 analiză statică, remediere neîncepută; A06 CI încă neconfirmat.
 
 ### A11 — aprobare explicită și verificare locală suplimentară A06, 02.12.2026
 A11a–f: criterii aprobate explicit, implementare și testare NE până la CI A06. A06a: verificare suplimentară Kotlin/JVM 7/7 PASS, blob 77651317fcd6954d6e0f88b336cd7043b1db97fd identic; nu Gradle/JUnit Android, persistență/serviciu/UI NE. A06 CI neconfirmat.
+
+### A06 — confirmare CI prin capturi GitHub furnizate de titular, 02.12.2026
+A06: FoniWise Android test APK #598, commit a716c5f, bifă verde în captura titularului, 1m55s; #599–614 succes vizual. CI confirmat la nivel de workflow, detalii job/artefact neaccesibile prin conector. A06a: codec 7/7 local deja consemnat, persistență/serviciu/UI fizic NE; A06b–f fizic NE. A11 aprobat, implementare neîncepută.
