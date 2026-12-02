@@ -67,6 +67,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -216,6 +217,20 @@ internal fun foniWiseNotificationLabel(count: Int, english: Boolean): String =
     if (english) { if (count == 1) "notification" else "notifications" }
     else { if (count == 1) "notificare" else "notificări" }
 
+internal enum class FoniWiseScanPhase { NONE, RUNNING, RESULT, FAILED }
+internal enum class FoniWiseScanNotice { INTERRUPTED, RESULT_LOST, UNAVAILABLE }
+
+/** A restored marker describes availability, never the contents of a security scan. */
+internal fun foniWiseScanNotice(phase: String, scanning: Boolean, hasReport: Boolean): FoniWiseScanNotice? {
+    if (scanning || hasReport) return null
+    return when (phase) {
+        FoniWiseScanPhase.RUNNING.name -> FoniWiseScanNotice.INTERRUPTED
+        FoniWiseScanPhase.RESULT.name -> FoniWiseScanNotice.RESULT_LOST
+        FoniWiseScanPhase.FAILED.name -> FoniWiseScanNotice.UNAVAILABLE
+        else -> null
+    }
+}
+
 @Composable
 private fun SafeguardScreen(
     notificationAccessEnabled: Boolean,
@@ -231,7 +246,8 @@ private fun SafeguardScreen(
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<ScanReport?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    // Save only a non-sensitive phase marker, not the inventory or report.
+    var scanPhase by rememberSaveable { mutableStateOf(FoniWiseScanPhase.NONE.name) }
     val pageStateHolder = rememberSaveableStateHolder()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(selectedTab) {
@@ -292,16 +308,21 @@ private fun SafeguardScreen(
         onBack = ::backFromPage)
 
     fun startScan() {
+        if (scanning) return
         scanning = true
-        error = null
+        scanPhase = FoniWiseScanPhase.RUNNING.name
         report = null
         scope.launch {
             try {
                 report = withContext(Dispatchers.IO) {
                     SecurityScanner(context.applicationContext).scan()
                 }
+                scanPhase = FoniWiseScanPhase.RESULT.name
+            } catch (cancelled: CancellationException) {
+                // Cancellation is not a completed or failed security check.
+                throw cancelled
             } catch (exception: Exception) {
-                error = "scan_failed"
+                scanPhase = FoniWiseScanPhase.FAILED.name
             } finally {
                 scanning = false
             }
@@ -519,7 +540,18 @@ private fun SafeguardScreen(
                 ) {
                     Text(if (scanning) (if (helpEnglish) "Scanning…" else "Se scanează…") else if (report == null) (if (helpEnglish) "Start scan" else "Începe scanarea") else (if (helpEnglish) "Scan again" else "Scanează din nou"))
                 }
-                error?.let { InfoCard(if (helpEnglish) "Scan unavailable. No current result is available. Please try again." else "Scanare indisponibilă. Nu există un rezultat actual. Încearcă din nou.") }
+                when (foniWiseScanNotice(scanPhase, scanning, report != null)) {
+                    FoniWiseScanNotice.INTERRUPTED -> InfoCard(if (helpEnglish)
+                        "The previous scan was interrupted. No current result is available. Start a new scan when ready."
+                        else "Scanarea anterioară a fost întreruptă. Nu există un rezultat actual. Pornește o nouă scanare când dorești.")
+                    FoniWiseScanNotice.RESULT_LOST -> InfoCard(if (helpEnglish)
+                        "The previous report is no longer available. Reports are temporary and are not saved to files. Start a new scan for current results."
+                        else "Raportul anterior nu mai este disponibil. Rapoartele sunt temporare și nu sunt salvate în fișiere. Pornește o nouă scanare pentru rezultate actuale.")
+                    FoniWiseScanNotice.UNAVAILABLE -> InfoCard(if (helpEnglish)
+                        "Scan unavailable. No current result is available. Please try again."
+                        else "Scanare indisponibilă. Nu există un rezultat actual. Încearcă din nou.")
+                    null -> Unit
+                }
                 report?.let { scan ->
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

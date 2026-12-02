@@ -49,4 +49,18 @@ class FoniWisePresentationTest {
         assertNull(foniWiseParentTab(1))
         assertNull(foniWiseParentTab(2))
     }
+    @Test fun scanNoticesDistinguishInterruptedLostAndFailedResults() {
+        assertNull(foniWiseScanNotice("NONE", false, false))
+        assertEquals(FoniWiseScanNotice.INTERRUPTED, foniWiseScanNotice("RUNNING", false, false))
+        assertEquals(FoniWiseScanNotice.RESULT_LOST, foniWiseScanNotice("RESULT", false, false))
+        assertEquals(FoniWiseScanNotice.UNAVAILABLE, foniWiseScanNotice("FAILED", false, false))
+        assertNull(foniWiseScanNotice("unknown", false, false))
+    }
+
+    @Test fun scanNoticeNeverClaimsLossWhileScanOrReportExists() {
+        FoniWiseScanPhase.values().forEach { phase ->
+            assertNull(foniWiseScanNotice(phase.name, true, false))
+            assertNull(foniWiseScanNotice(phase.name, false, true))
+        }
+    }
 }
