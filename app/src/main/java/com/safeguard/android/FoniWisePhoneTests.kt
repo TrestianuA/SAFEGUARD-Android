@@ -1,0 +1,334 @@
+package com.safeguard.android
+
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.view.HapticFeedbackConstants
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import java.util.Locale
+import kotlin.math.floor
+
+private val testGreen = Color(0xFF087C26)
+private val testNavy = Color(0xFF064D2B)
+private val testPale = Color(0xFFE7F8DB)
+private const val TEST_COLUMNS = 6
+private const val TEST_ROWS = 8
+
+internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int? {
+    if (!x.isFinite() || !y.isFinite() || !width.isFinite() || !height.isFinite() ||
+        width <= 0f || height <= 0f || x < 0f || y < 0f || x >= width || y >= height) return null
+    val column = floor(x / width * TEST_COLUMNS).toInt().coerceIn(0, TEST_COLUMNS - 1)
+    val row = floor(y / height * TEST_ROWS).toInt().coerceIn(0, TEST_ROWS - 1)
+    return row * TEST_COLUMNS + column
+}
+
+private fun tr(en: Boolean, ro: String, english: String) = if (en) english else ro
+
+@Composable
+internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
+    var test by rememberSaveable { mutableIntStateOf(-1) }
+    val titles = if (english) listOf("Touchscreen", "Display", "Speaker", "Vibration", "Sensors", "Multitouch")
+        else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch")
+    val descriptions = if (english) listOf(
+        "Check which areas receive touch input.", "Look for unusual spots or pixels using solid colors.",
+        "Listen to a short test tone.", "Check whether you feel a short haptic pulse.",
+        "Observe readings reported by available sensors.", "Check how many simultaneous touches Android reports."
+    ) else listOf(
+        "Verifică zonele în care sunt detectate atingerile.", "Caută vizual pete sau pixeli neobișnuiți folosind culori uniforme.",
+        "Ascultă un sunet scurt de test.", "Verifică dacă simți un impuls haptic scurt.",
+        "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android."
+    )
+    val back: () -> Unit = { if (test >= 0) test = -1 else onBack() }
+    BackHandler(onBack = back)
+    Column(Modifier.fillMaxSize().background(Color.White)) {
+        Surface(color = testNavy, modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = back) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = tr(english, "Înapoi", "Back"), tint = Color.White)
+                }
+                Text(titles.getOrNull(test) ?: tr(english, "Testează telefonul", "Test your phone"),
+                    Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
+            }
+        }
+        when (test) {
+            0 -> TouchCheck(english)
+            1 -> DisplayCheck(english)
+            2 -> SpeakerCheck(english)
+            3 -> VibrationCheck(english)
+            4 -> SensorCheck(english)
+            5 -> MultiTouchCheck(english)
+            else -> Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(tr(english, "Alege o componentă și urmează instrucțiunile. Testele sunt orientative, nu un diagnostic de service.",
+                    "Choose a component and follow the instructions. These checks are informational, not a professional diagnosis."), color = testNavy)
+                titles.forEachIndexed { index, title ->
+                    Card(onClick = { test = index }, modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = testPale)) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.size(44.dp).background(testGreen, CircleShape), contentAlignment = Alignment.Center) {
+                                Icon(if (index == 0 || index == 1 || index == 5) Icons.Filled.Smartphone else Icons.Filled.Checklist,
+                                    contentDescription = null, tint = Color.White)
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(title, fontWeight = FontWeight.Bold, color = testNavy)
+                                Text(descriptions[index], style = MaterialTheme.typography.bodySmall, color = testNavy)
+                            }
+                            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = testNavy)
+                        }
+                    }
+                }
+                Text(tr(english, "Testele pornesc numai la alegerea ta. Rezultatele rămân pe ecran, nu sunt salvate sau trimise.",
+                    "Tests run only when you choose them. Results stay on screen and are not saved or sent."), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TouchCheck(en: Boolean) {
+    var touched by remember { mutableStateOf(emptySet<Int>()) }
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(tr(en, "Atinge sau glisează peste fiecare pătrat.", "Tap or drag across each square."), color = testNavy)
+        Text(tr(en, "Zone detectate: ", "Areas detected: ") + touched.size + " / 48",
+            fontWeight = FontWeight.Bold, color = testGreen)
+        Canvas(Modifier.weight(1f).fillMaxWidth()
+            .semantics { contentDescription = tr(en, "Suprafață test tactil, 48 de zone", "Touch test area, 48 zones") }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val hits = event.changes.filter { it.pressed }.mapNotNull {
+                            phoneTestCell(it.position.x, it.position.y, size.width.toFloat(), size.height.toFloat())
+                        }
+                        if (hits.isNotEmpty()) touched = touched + hits
+                        event.changes.forEach { if (it.pressed) it.consume() }
+                    }
+                }
+            }) {
+            val w = size.width / TEST_COLUMNS
+            val h = size.height / TEST_ROWS
+            for (r in 0 until TEST_ROWS) for (c in 0 until TEST_COLUMNS) {
+                val p = Offset(c * w, r * h)
+                drawRect(if (r * TEST_COLUMNS + c in touched) testGreen else testPale, p, Size(w, h))
+                drawRect(testNavy, p, Size(w, h), style = Stroke(width = 1.dp.toPx()))
+            }
+        }
+        if (touched.size == 48) Text(tr(en, "Toate cele 48 de zone au primit atingeri.", "All 48 areas received touch input."), color = testGreen)
+        Text(tr(en, "Zonele neatinse nu înseamnă automat defect. Se verifică numai suprafața de test; TalkBack și gesturile sistemului pot intercepta atingerile.",
+            "Untouched areas do not automatically mean a fault. Only the test area is checked; TalkBack and system gestures may intercept touches."),
+            style = MaterialTheme.typography.bodySmall, color = testNavy)
+        OutlinedButton(onClick = { touched = emptySet() }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
+    }
+}
+
+@Composable
+private fun DisplayCheck(en: Boolean) {
+    val colors = listOf(Color.White, Color.Black, Color.Red, Color.Green, Color.Blue)
+    val names = if (en) listOf("White", "Black", "Red", "Green", "Blue") else listOf("Alb", "Negru", "Roșu", "Verde", "Albastru")
+    var index by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(tr(en, "Privește suprafața colorată. Caută puncte, pete sau zone neuniforme. Schimbă culoarea manual.",
+            "Look at the colored area for dots, spots or uneven patches. Change color manually."), color = testNavy)
+        Box(Modifier.weight(1f).fillMaxWidth().background(colors[index])
+            .semantics { contentDescription = names[index] })
+        Text(names[index] + " · " + (index + 1) + "/5", fontWeight = FontWeight.Bold, color = testNavy)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { index = (index + 4) % 5 }, modifier = Modifier.weight(1f)) { Text(tr(en, "Anterior", "Previous")) }
+            Button(onClick = { index = (index + 1) % 5 }, modifier = Modifier.weight(1f)) { Text(tr(en, "Următor", "Next")) }
+        }
+        Text(tr(en, "Verificare vizuală manuală; aplicația nu detectează automat pixelii defecți. Barele sistemului și comenzile nu fac parte din test.",
+            "Manual visual check; the app does not automatically detect faulty pixels. System bars and controls are outside the test area."),
+            style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ManualResult(en: Boolean, positiveRo: String, positiveEn: String, negativeRo: String, negativeEn: String) {
+    var result by remember { mutableIntStateOf(-1) }
+    Text(tr(en, "Ce ai observat?", "What did you observe?"), fontWeight = FontWeight.Bold, color = testNavy)
+    listOf(tr(en, positiveRo, positiveEn), tr(en, negativeRo, negativeEn), tr(en, "Nu sunt sigur", "Not sure")).forEachIndexed { i, label ->
+        OutlinedButton(onClick = { result = i }, modifier = Modifier.fillMaxWidth()) {
+            Text((if (result == i) "✓ " else "") + label)
+        }
+    }
+    if (result >= 0) Text(tr(en, "Observația ta, nu un diagnostic automat.", "Your observation, not an automatic diagnosis."), style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun SpeakerCheck(en: Boolean) {
+    val context = LocalContext.current
+    val generator = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 35) }.getOrNull() }
+    var message by remember { mutableStateOf("") }
+    DisposableEffect(generator, context) {
+        val lifecycle = (context as? LifecycleOwner)?.lifecycle
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) runCatching { generator?.stopTone() } }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer); runCatching { generator?.stopTone(); generator?.release() } }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr(en, "Redă un sunet de aproximativ o secundă. Ține telefonul la o distanță confortabilă; reglează volumul media dacă este necesar.",
+            "Play a tone lasting about one second. Hold the phone at a comfortable distance; adjust media volume if needed."))
+        Text(tr(en, "Pentru difuzorul telefonului, deconectează căștile sau dispozitivele audio Bluetooth. Sunetul urmează ieșirea audio Android.",
+            "For the phone speaker, disconnect headphones or Bluetooth audio devices. Audio follows Android's current output."))
+        Button(onClick = {
+            val started = runCatching { generator?.startTone(ToneGenerator.TONE_PROP_BEEP, 1000) == true }.getOrDefault(false)
+            message = if (started) tr(en, "Comanda de redare a pornit. Confirmă dacă ai auzit sunetul.", "Playback command started. Confirm whether you heard the tone.")
+                else tr(en, "Redarea nu a putut porni.", "Playback could not start.")
+        }, modifier = Modifier.fillMaxWidth(), enabled = generator != null) { Text(tr(en, "Redă sunetul", "Play tone")) }
+        if (generator == null) Text(tr(en, "Generator audio indisponibil.", "Audio generator unavailable."))
+        if (message.isNotBlank()) Text(message)
+        ManualResult(en, "Am auzit sunetul", "I heard the tone", "Nu am auzit sunetul", "I did not hear the tone")
+        Text(tr(en, "Volumul, rutarea audio și setările sistemului pot influența testul. FoniWise nu măsoară calitatea difuzorului.",
+            "Volume, audio routing and system settings may affect the check. FoniWise does not measure speaker quality."), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun VibrationCheck(en: Boolean) {
+    val view = LocalView.current
+    var message by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr(en, "Apasă butonul pentru un impuls haptic scurt, dacă telefonul și setările Android îl permit.",
+            "Tap the button for a short haptic pulse if your phone and Android settings allow it."))
+        Button(onClick = {
+            val requested = view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            message = if (requested) tr(en, "Android a acceptat solicitarea. Confirmă dacă ai simțit vibrația.", "Android accepted the request. Confirm whether you felt the vibration.")
+                else tr(en, "Impulsul nu a fost confirmat de Android. Verifică setările de vibrație.", "Android did not confirm the pulse. Check vibration settings.")
+        }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Testează vibrația", "Test vibration")) }
+        if (message.isNotBlank()) Text(message)
+        ManualResult(en, "Am simțit vibrația", "I felt the vibration", "Nu am simțit vibrația", "I did not feel the vibration")
+        Text(tr(en, "Testul folosește feedbackul haptic al sistemului și respectă preferințele telefonului. Lipsa vibrației nu dovedește o defecțiune.",
+            "This uses system haptic feedback and respects device preferences. No vibration does not prove a fault."), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun SensorCheck(en: Boolean) {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager }
+    val types = listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_LIGHT, Sensor.TYPE_PROXIMITY)
+    val names = if (en) listOf("Accelerometer (m/s²)", "Gyroscope (rad/s)", "Light (lx)", "Proximity (cm)")
+        else listOf("Accelerometru (m/s²)", "Giroscop (rad/s)", "Lumină (lx)", "Proximitate (cm)")
+    val sensors = remember(manager) { types.map { manager?.getDefaultSensor(it) } }
+    var active by remember { mutableStateOf(false) }
+    var readings by remember { mutableStateOf<Map<Int, List<Float>>>(emptyMap()) }
+    var registered by remember { mutableStateOf(emptySet<Int>()) }
+    DisposableEffect(active, manager, context) {
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                readings = readings + (event.sensor.type to event.values.toList())
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        val lifecycle = (context as? LifecycleOwner)?.lifecycle
+        fun stop() { manager?.unregisterListener(listener); registered = emptySet() }
+        fun start() {
+            if (active) registered = sensors.filterNotNull().filter {
+                manager?.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI) == true
+            }.map { it.type }.toSet()
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> start()
+                Lifecycle.Event.ON_PAUSE -> stop()
+                else -> Unit
+            }
+        }
+        if (active && (lifecycle == null || lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))) start()
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer); manager?.unregisterListener(listener) }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr(en, "Pornește citirea. Mișcă ușor telefonul, schimbă lumina din jur sau apropie mâna de senzor. Observă dacă valorile se modifică.",
+            "Start reading. Move the phone gently, change surrounding light or move a hand near the sensor. Observe whether readings change."))
+        Button(onClick = { if (!active) readings = emptyMap(); active = !active }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (active) tr(en, "Oprește citirea", "Stop reading") else tr(en, "Pornește citirea", "Start reading"))
+        }
+        types.forEachIndexed { i, type ->
+            Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(names[i], color = testNavy, fontWeight = FontWeight.Bold)
+                    val value = readings[type]
+                    Text(when {
+                        sensors[i] == null -> tr(en, "Neraportat de Android", "Not reported by Android")
+                        !active && value != null -> tr(en, "Ultima citire: ", "Last reading: ") + value.joinToString(" · ") { String.format(Locale.ROOT, "%.2f", it) }
+                        !active -> tr(en, "Citire oprită", "Reading stopped")
+                        type !in registered -> tr(en, "Citire indisponibilă", "Reading unavailable")
+                        value == null -> tr(en, "Se așteaptă valori", "Waiting for readings")
+                        else -> value.joinToString(" · ") { String.format(Locale.ROOT, "%.2f", it) }
+                    }, color = testNavy)
+                }
+            }
+        }
+        Text(tr(en, "Sunt valori raportate de Android, nu o calibrare sau o evaluare a preciziei. Un senzor absent nu reprezintă automat o problemă.",
+            "These are Android-reported readings, not calibration or an accuracy assessment. An absent sensor does not automatically indicate a problem."), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun MultiTouchCheck(en: Boolean) {
+    var points by remember { mutableStateOf(emptyList<Offset>()) }
+    var maximum by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(tr(en, "Atinge suprafața cu mai multe degete simultan.", "Touch the area with several fingers at once."))
+        Text(tr(en, "Acum: ", "Now: ") + points.size + "  ·  " + tr(en, "Maxim observat: ", "Observed maximum: ") + maximum,
+            color = testGreen, fontWeight = FontWeight.Bold)
+        Canvas(Modifier.weight(1f).fillMaxWidth().background(testPale)
+            .semantics { contentDescription = tr(en, "Suprafață pentru atingeri simultane", "Simultaneous touch test area") }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        points = event.changes.filter { it.pressed }.map { it.position }
+                        maximum = maxOf(maximum, points.size)
+                        event.changes.forEach { if (it.pressed) it.consume() }
+                    }
+                }
+            }) {
+            points.forEachIndexed { i, point ->
+                drawCircle(listOf(testGreen, testNavy, Color(0xFFB5F52C), Color(0xFF3569B5))[i % 4],
+                    radius = 22.dp.toPx(), center = point)
+                drawCircle(testNavy, radius = 22.dp.toPx(), center = point, style = Stroke(2.dp.toPx()))
+            }
+        }
+        OutlinedButton(onClick = { maximum = points.size }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
+        Text(tr(en, "Maximul observat nu este limita tehnică certificată. Gesturile sistemului și TalkBack pot influența rezultatul.",
+            "The observed maximum is not a certified hardware limit. System gestures and TalkBack may affect the result."), style = MaterialTheme.typography.bodySmall)
+    }
+}
