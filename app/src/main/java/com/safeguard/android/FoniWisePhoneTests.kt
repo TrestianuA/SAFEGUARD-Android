@@ -290,6 +290,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                             evidence = evidence.copy(count = count, available = available, attempted = attempted)
                         }
                         5 -> MultiTouchCheck(english) { evidence = evidence.copy(count = it) }
+                        else -> Unit
                     }
                 }
             }
