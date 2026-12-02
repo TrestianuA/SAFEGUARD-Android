@@ -297,4 +297,40 @@ class FoniWisePhoneTestsTest {
             wifiExternalSpeed = WifiExternalSpeed(247.6, null, 12.0, null))
         assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(9, e))
     }
+
+    @Test fun reportDistinguishesAllSixStatusesAndPrioritizesReview() {
+        val entries = List<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null }.toMutableList()
+        entries[0] = PhoneCheckEvidence(count = 48)
+        entries[1] = PhoneCheckEvidence(count = 5, observation = 1)
+        entries[2] = PhoneCheckEvidence(skipped = true)
+        entries[3] = PhoneCheckEvidence(attempted = true, accepted = true)
+        entries[4] = PhoneCheckEvidence(attempted = true, available = 0)
+        val statuses = phoneReportStatuses(entries)
+        assertEquals(PHONE_CHECK_COUNT, statuses.size)
+        assertEquals(6, statuses.toSet().size)
+        assertEquals(listOf(1, 3, 5), phoneReportOrder(statuses).take(3))
+        assertEquals(1, phoneReportNext(statuses))
+        assertEquals(0, phoneReportOrder(statuses).last())
+    }
+
+    @Test fun reportHandlesMissingEntriesAndNoPendingCheck() {
+        assertEquals(List(PHONE_CHECK_COUNT) { PhoneCheckStatus.NOT_DONE }, phoneReportStatuses(emptyList()))
+        assertEquals(0, phoneReportNext(phoneReportStatuses(emptyList())))
+        assertNull(phoneReportNext(List(PHONE_CHECK_COUNT) { PhoneCheckStatus.OBSERVED }))
+        assertNull(phoneReportNext(emptyList()))
+    }
+
+    @Test fun recordingIndividualOrRepeatedCheckReplacesOnlySelectedEntry() {
+        val first = recordPhoneCheck(List<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null }, 0, PhoneCheckEvidence(count = 48))
+        val second = recordPhoneCheck(first, 7, PhoneCheckEvidence(attempted = true, available = 1, volumeMask = 3))
+        assertEquals(2, second.count { it != null })
+        assertEquals(first[0], second[0])
+        assertNull(first[7])
+        val repeated = recordPhoneCheck(second, 0, PhoneCheckEvidence(count = 20))
+        assertEquals(48, second[0]?.count)
+        assertEquals(20, repeated[0]?.count)
+        assertEquals(second[7], repeated[7])
+        assertEquals(second, recordPhoneCheck(second, -1, PhoneCheckEvidence()))
+        assertEquals(second, recordPhoneCheck(second, PHONE_CHECK_COUNT, PhoneCheckEvidence()))
+    }
 }
