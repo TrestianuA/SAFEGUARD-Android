@@ -246,3 +246,6 @@ Candidat nativ `7292699b3c44449237e3faf33409af8e963d7547`: remediere lifecycle c
 
 ### Audit general A02 — acoperirea scanării de securitate, 02.12.2026
 Candidat `7515b50b6786d17dbb537ec33300b8fec4a84977`: ecranul practic Scanare securitate afișează acoperirea pe opt categorii, stări verificate/parțiale/indisponibile/neaplicabile și configurări raportate care necesită atenție. Ghidul de confidențialitate preia starea și limitele, RO/EN; nu este concept educativ nou. Păstrate paleta aprobată, paginile independente și biblioteca 57 lecții/50 concepte. HTML/SVG nemodificate. Randare Android, TalkBack, CI și testare fizică neconfirmate.
+
+### Audit A12/A13/A03 — 02.12.2026
+Candidat `8ff6c6903062b203a0957070f0d68c9eee86452c`: test audio diferențiază indisponibilitatea generatorului de eșecul redării; senzorii au explicații de unități RO/EN și axe, formatare zecimală localizată; observațiile media/camere expun selected semantics. Nu sunt concepte educative noi și nu se schimbă geometria aprobată. 57 lecții/50 concepte păstrate, HTML/SVG nemodificate. CI anterior A01/A02 success confirmat; candidat nou CI 46911851376 in_progress. TalkBack și fizic NE.
