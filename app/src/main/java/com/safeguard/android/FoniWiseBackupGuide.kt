@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -181,6 +183,8 @@ internal fun FoniWiseBackupGuide(en: Boolean, onBack: () -> Unit, onSettings: ()
                     Text(b(en, "Pentru datele importante, păstrează două copii separate, de exemplu într-un cont protejat și pe o memorie externă criptată. Criptarea face datele greu de citit fără cheia potrivită. Păstrează cheia de recuperare separat și în siguranță.",
                         "For important data, keep two separate copies, for example in a protected account and on encrypted external storage. Encryption makes data difficult to read without the right key. Keep recovery keys separately and securely."), color = backupNavy)
                 }
+                Text(b(en, "Dacă suspectezi monitorizare abuzivă, folosește un dispozitiv sigur pentru a cere ajutor înainte de a copia date sau a modifica setările. Nu restaura automat aplicații necunoscute.",
+                    "If you suspect abusive monitoring, use a safe device to seek help before copying data or changing settings. Do not automatically restore unfamiliar apps."), style = MaterialTheme.typography.bodySmall, color = backupNavy)
                 Text(b(en, "FoniWise oferă instrucțiuni, nu creează sau verifică automat copiile și nu citește datele tale personale. Confirmările sunt manuale și temporare. Nu efectua o resetare dacă datele importante nu sunt salvate și verificate.",
                     "FoniWise provides guidance; it does not automatically create or verify backups or read your personal data. Confirmations are manual and temporary. Do not reset if important data has not been backed up and checked."), style = MaterialTheme.typography.bodySmall, color = backupNavy)
             }
@@ -213,11 +217,13 @@ private fun BackupChecklist(en: Boolean, checks: Int, onChecks: (Int) -> Unit) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(label, fontWeight = FontWeight.SemiBold, color = backupNavy)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = state == 1, onCheckedChange = { onChecks(setBackupCheckState(checks, index, if (it) 1 else 0)) })
+                    Checkbox(checked = state == 1, onCheckedChange = { onChecks(setBackupCheckState(checks, index, if (it) 1 else 0)) },
+                        modifier = Modifier.semantics { contentDescription = label + ": " + b(en, "Am verificat", "I checked") })
                     Text(b(en, "Am verificat", "I checked"), Modifier.weight(1f), color = backupNavy)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = state == 2, onCheckedChange = { onChecks(setBackupCheckState(checks, index, if (it) 2 else 0)) })
+                    Checkbox(checked = state == 2, onCheckedChange = { onChecks(setBackupCheckState(checks, index, if (it) 2 else 0)) },
+                        modifier = Modifier.semantics { contentDescription = label + ": " + b(en, "Nu se aplică", "Not applicable") })
                     Text(b(en, "Nu se aplică", "Not applicable"), Modifier.weight(1f), color = backupNavy)
                 }
             }
