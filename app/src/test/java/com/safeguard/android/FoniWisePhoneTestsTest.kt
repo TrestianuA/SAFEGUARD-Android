@@ -201,4 +201,22 @@ class FoniWisePhoneTestsTest {
         assertEquals(50, peakPercent(16384))
         assertEquals(0, peakPercent(0))
     }
+
+    @Test fun cameraChecksRequirePreviewAndVisualConfirmation() {
+        for (index in 12..13) {
+            val attempt = PhoneCheckEvidence(attempted = true, available = 1)
+            assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(index, null))
+            assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(index, PhoneCheckEvidence()))
+            assertEquals(PhoneCheckStatus.SKIPPED, phoneCheckStatus(index, attempt.copy(skipped = true)))
+            assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(index, attempt.copy(available = 0)))
+            assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(index, attempt.copy(permissionDenied = true)))
+            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(index, attempt))
+            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(index, attempt.copy(observation = 0)))
+            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(index, attempt.copy(accepted = true)))
+            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(index, attempt.copy(accepted = true, observation = 2)))
+            assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(index, attempt.copy(accepted = true, observation = 0)))
+            assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(index, attempt.copy(accepted = true, observation = 1)))
+            assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(index, attempt.copy(accepted = true, observation = 0, mediaError = true)))
+        }
+    }
 }
