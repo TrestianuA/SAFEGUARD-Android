@@ -117,7 +117,8 @@ internal fun GpsPhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence
             var closed = false
             val listener = object : LocationListener {
                 override fun onLocationChanged(location: Location) {
-                    if (closed || !precise() || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) return
+                    if (closed || !active || !precise() || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true ||
+                        SystemClock.elapsedRealtimeNanos() - startNanos >= GPS_LIMIT_MS * 1_000_000L) return
                     val now = SystemClock.elapsedRealtimeNanos()
                     if (location.provider != LocationManager.GPS_PROVIDER || !gpsFreshSample(startNanos, location.elapsedRealtimeNanos, now)) return
                     val mock = if (Build.VERSION.SDK_INT >= 31) location.isMock else location.isFromMockProvider
@@ -133,7 +134,7 @@ internal fun GpsPhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence
                 }
                 override fun onProviderEnabled(provider: String) {}
                 override fun onProviderDisabled(provider: String) {
-                    if (!closed && provider == LocationManager.GPS_PROVIDER) {
+                    if (!closed && active && provider == LocationManager.GPS_PROVIDER) {
                         publish(snapshot.copy(gpsState = PhoneGpsState.DISABLED))
                         active = false
                     }
@@ -142,7 +143,8 @@ internal fun GpsPhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence
             }
             val gnss = object : GnssStatus.Callback() {
                 override fun onSatelliteStatusChanged(status: GnssStatus) {
-                    if (closed || !precise() || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) return
+                    if (closed || !active || !precise() || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true ||
+                        SystemClock.elapsedRealtimeNanos() - startNanos >= GPS_LIMIT_MS * 1_000_000L) return
                     val total = status.satelliteCount
                     val used = (0 until total).count { status.usedInFix(it) }
                     publish(snapshot.copy(gpsSatellites = total, gpsUsed = used))
