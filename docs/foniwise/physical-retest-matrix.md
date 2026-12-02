@@ -386,3 +386,6 @@ Strategie aprobată: A10a–f condiționale pentru motorul nativ, amânate dacă
 | A11e | Process death, revenire, fără rezultate inventate sau persistență de date sensibile; scanare întreruptă, consimțământ, limbă | NE |
 | A11f | TalkBack, semantică selectată, font mare, landscape/split-screen, gesturi, scroll și accesibilitate RO/EN | NE |
 A11 analiză statică, remediere neîncepută; A06 CI încă neconfirmat.
+
+### A11 — aprobare explicită și verificare locală suplimentară A06, 02.12.2026
+A11a–f: criterii aprobate explicit, implementare și testare NE până la CI A06. A06a: verificare suplimentară Kotlin/JVM 7/7 PASS, blob 77651317fcd6954d6e0f88b336cd7043b1db97fd identic; nu Gradle/JUnit Android, persistență/serviciu/UI NE. A06 CI neconfirmat.
