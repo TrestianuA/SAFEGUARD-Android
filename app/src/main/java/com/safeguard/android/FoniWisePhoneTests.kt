@@ -39,7 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.compose.foundation.border
 import java.util.Locale
 import kotlin.math.floor
 
@@ -165,7 +166,7 @@ private fun DisplayCheck(en: Boolean) {
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(tr(en, "Privește suprafața colorată. Caută puncte, pete sau zone neuniforme. Schimbă culoarea manual.",
             "Look at the colored area for dots, spots or uneven patches. Change color manually."), color = testNavy)
-        Box(Modifier.weight(1f).fillMaxWidth().background(colors[index])
+        Box(Modifier.weight(1f).fillMaxWidth().background(colors[index]).border(1.dp, testNavy)
             .semantics { contentDescription = names[index] })
         Text(names[index] + " · " + (index + 1) + "/5", fontWeight = FontWeight.Bold, color = testNavy)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,11 +193,10 @@ private fun ManualResult(en: Boolean, positiveRo: String, positiveEn: String, ne
 
 @Composable
 private fun SpeakerCheck(en: Boolean) {
-    val context = LocalContext.current
+    val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
     val generator = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 35) }.getOrNull() }
     var message by remember { mutableStateOf("") }
-    DisposableEffect(generator, context) {
-        val lifecycle = (context as? LifecycleOwner)?.lifecycle
+    DisposableEffect(generator, lifecycle) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) runCatching { generator?.stopTone() } }
         lifecycle?.addObserver(observer)
         onDispose { lifecycle?.removeObserver(observer); runCatching { generator?.stopTone(); generator?.release() } }
@@ -242,6 +242,7 @@ private fun VibrationCheck(en: Boolean) {
 private fun SensorCheck(en: Boolean) {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager }
+    val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
     val types = listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_LIGHT, Sensor.TYPE_PROXIMITY)
     val names = if (en) listOf("Accelerometer (m/s²)", "Gyroscope (rad/s)", "Light (lx)", "Proximity (cm)")
         else listOf("Accelerometru (m/s²)", "Giroscop (rad/s)", "Lumină (lx)", "Proximitate (cm)")
@@ -249,18 +250,17 @@ private fun SensorCheck(en: Boolean) {
     var active by remember { mutableStateOf(false) }
     var readings by remember { mutableStateOf<Map<Int, List<Float>>>(emptyMap()) }
     var registered by remember { mutableStateOf(emptySet<Int>()) }
-    DisposableEffect(active, manager, context) {
+    DisposableEffect(active, manager, lifecycle) {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 readings = readings + (event.sensor.type to event.values.toList())
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        val lifecycle = (context as? LifecycleOwner)?.lifecycle
         fun stop() { manager?.unregisterListener(listener); registered = emptySet() }
         fun start() {
-            if (active) registered = sensors.filterNotNull().filter {
-                manager?.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI) == true
+            if (active && registered.isEmpty()) registered = sensors.filterNotNull().filter {
+                runCatching { manager?.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI) == true }.getOrDefault(false)
             }.map { it.type }.toSet()
         }
         val observer = LifecycleEventObserver { _, event ->
@@ -270,8 +270,7 @@ private fun SensorCheck(en: Boolean) {
                 else -> Unit
             }
         }
-        if (active && (lifecycle == null || lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))) start()
-        lifecycle?.addObserver(observer)
+        if (lifecycle != null) lifecycle.addObserver(observer) else start()
         onDispose { lifecycle?.removeObserver(observer); manager?.unregisterListener(listener) }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -315,7 +314,8 @@ private fun MultiTouchCheck(en: Boolean) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
-                        points = event.changes.filter { it.pressed }.map { it.position }
+                        points = event.changes.filter { it.pressed && it.position.x >= 0f && it.position.y >= 0f &&
+                            it.position.x < size.width && it.position.y < size.height }.map { it.position }
                         maximum = maxOf(maximum, points.size)
                         event.changes.forEach { if (it.pressed) it.consume() }
                     }
