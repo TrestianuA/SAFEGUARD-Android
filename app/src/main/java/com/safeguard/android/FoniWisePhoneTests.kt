@@ -214,6 +214,16 @@ internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStat
         else -> PhoneCheckStatus.NOT_DONE
     }
 }
+internal val phoneReportPriority = listOf(PhoneCheckStatus.REVIEW, PhoneCheckStatus.INCOMPLETE,
+    PhoneCheckStatus.NOT_DONE, PhoneCheckStatus.SKIPPED, PhoneCheckStatus.UNAVAILABLE, PhoneCheckStatus.OBSERVED)
+internal fun phoneReportStatuses(results: List<PhoneCheckEvidence?>): List<PhoneCheckStatus> =
+    (0 until PHONE_CHECK_COUNT).map { phoneCheckStatus(it, results.getOrNull(it)) }
+internal fun phoneReportOrder(statuses: List<PhoneCheckStatus>): List<Int> =
+    statuses.indices.sortedWith(compareBy<Int> { phoneReportPriority.indexOf(statuses[it]) }.thenBy { it })
+internal fun phoneReportNext(statuses: List<PhoneCheckStatus>): Int? =
+    phoneReportOrder(statuses).firstOrNull { statuses[it] != PhoneCheckStatus.OBSERVED }
+internal fun recordPhoneCheck(results: List<PhoneCheckEvidence?>, index: Int, evidence: PhoneCheckEvidence): List<PhoneCheckEvidence?> =
+    if (index !in results.indices) results else results.toMutableList().also { it[index] = evidence }
 private fun phoneStatusLabel(en: Boolean, status: PhoneCheckStatus) = when (status) {
     PhoneCheckStatus.NOT_DONE -> tr(en, "Neefectuat", "Not performed")
     PhoneCheckStatus.SKIPPED -> tr(en, "Sărit", "Skipped")
@@ -340,42 +350,122 @@ private fun recheckAdvice(en: Boolean, test: Int) = when (test) {
         "Check location settings and precise permission. Retry outdoors in a safe place with an open view of the sky. No fix within 60 seconds does not prove a fault.")
     else -> ""
 }
+private fun reportStatusMeaning(en: Boolean, status: PhoneCheckStatus) = when (status) {
+    PhoneCheckStatus.OBSERVED -> tr(en, "Criteriul limitat al testului a fost observat, nu o certificare a componentei.", "The limited check criterion was observed, not a component certification.")
+    PhoneCheckStatus.REVIEW -> tr(en, "O citire, o comandă sau o observație necesită verificări suplimentare.", "A reading, command or observation needs further checking.")
+    PhoneCheckStatus.INCOMPLETE -> tr(en, "Nu sunt suficiente informații pentru criteriul testului.", "There is not enough evidence for the check criterion.")
+    PhoneCheckStatus.NOT_DONE -> tr(en, "Nu există o verificare efectuată și înregistrată.", "No performed check has been recorded.")
+    PhoneCheckStatus.SKIPPED -> tr(en, "Ai ales să sari peste această verificare.", "You chose to skip this check.")
+    PhoneCheckStatus.UNAVAILABLE -> tr(en, "Accesul, caracteristica sau citirea nu este disponibilă; nu înseamnă automat defect.", "Access, the feature or a reading is unavailable; this does not automatically mean a fault.")
+}
+private fun reportEvidenceSource(en: Boolean, index: Int) = when (index) {
+    0, 5 -> tr(en, "Evenimente de atingere raportate de Android.", "Touch events reported by Android.")
+    1 -> tr(en, "Culori afișate și observația ta vizuală.", "Displayed colors and your visual observation.")
+    2, 3 -> tr(en, "Comandă Android și confirmarea ta.", "Android command and your confirmation.")
+    4 -> tr(en, "Valori primite de la senzorii disponibili.", "Readings from available sensors.")
+    6 -> tr(en, "Starea alimentării și încărcării raportată de Android.", "Power and charging state reported by Android.")
+    7 -> tr(en, "Evenimente de taste primite de aplicație.", "Key events received by the app.")
+    8 -> tr(en, "Caracteristică raportată de Android și confirmarea ta manuală.", "Android-reported feature and your manual confirmation.")
+    9 -> tr(en, "Citiri Android; valorile testului de viteză extern sunt introduse manual, dacă există.", "Android readings; external speed test values are entered manually, if present.")
+    10 -> tr(en, "Starea adaptorului și profilurilor audio, plus confirmarea ta.", "Adapter and audio profile state, plus your confirmation.")
+    11 -> tr(en, "Eșantioane audio locale, starea redării și observația ta.", "Local audio samples, playback state and your observation.")
+    12, 13 -> tr(en, "Flux de previzualizare și observația ta vizuală.", "Preview stream and your visual observation.")
+    14 -> tr(en, "Poziție nouă și valori estimate raportate de Android, fără coordonate în raport.", "New fix and estimated values reported by Android, without coordinates in the report.")
+    else -> ""
+}
+private fun reportCheckLimit(en: Boolean, index: Int) = when (index) {
+    0 -> tr(en, "Nu verifică fiecare punct fizic sau sensibilitatea ecranului.", "Does not check every physical point or screen sensitivity.")
+    1 -> tr(en, "Nu verifică automat fiecare pixel, luminozitatea sau fidelitatea culorilor.", "Does not automatically check every pixel, brightness or color accuracy.")
+    2 -> tr(en, "Nu măsoară calitatea audio, distorsiunile sau fiecare difuzor.", "Does not measure audio quality, distortion or every speaker.")
+    3 -> tr(en, "Nu măsoară forța vibrației; setările Android pot influența răspunsul.", "Does not measure vibration strength; Android settings can affect the response.")
+    4 -> tr(en, "Citirile nu confirmă calibrarea sau răspunsul corect al fiecărui senzor.", "Readings do not confirm calibration or correct response of each sensor.")
+    5 -> tr(en, "Numărul observat nu certifică limita maximă a ecranului.", "The observed count does not certify the screen's maximum limit.")
+    6 -> tr(en, "Nu măsoară puterea încărcării, sănătatea bateriei sau starea conectorului.", "Does not measure charging power, battery health or connector condition.")
+    7 -> tr(en, "Evenimentele nu certifică originea fizică sau uzura butoanelor.", "Events do not certify physical origin or button wear.")
+    8 -> tr(en, "Nu măsoară intensitatea luminii și nu detectează automat aprinderea.", "Does not measure light intensity or automatically detect switching on.")
+    9 -> tr(en, "Nu măsoară nativ viteza internetului, pierderea pachetelor sau raza exactă în metri; citirile pot rata întreruperile.", "Does not natively measure internet speed, packet loss or exact range in meters; readings may miss interruptions.")
+    10 -> tr(en, "Nu verifică toate profilurile, accesoriile, raza sau calitatea audio Bluetooth.", "Does not check every profile, accessory, range or Bluetooth audio quality.")
+    11 -> tr(en, "Nu verifică separat toate microfoanele sau sensibilitatea calibrată.", "Does not check every microphone individually or calibrated sensitivity.")
+    12, 13 -> tr(en, "Nu certifică focalizarea, rezoluția, stabilizarea sau toate lentilele.", "Does not certify focus, resolution, stabilization or all lenses.")
+    14 -> tr(en, "Precizia este o estimare Android, nu eroarea reală măsurată; nu certifică navigația.", "Accuracy is an Android estimate, not measured actual error; it does not certify navigation.")
+    else -> ""
+}
+
 @Composable
 private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<PhoneCheckEvidence?>,
     onRetest: (Int) -> Unit, onRestart: () -> Unit, onClose: () -> Unit) {
-    val statuses = titles.indices.map { phoneCheckStatus(it, results[it]) }
-    val observed = statuses.count { it == PhoneCheckStatus.OBSERVED }
-    val review = statuses.count { it == PhoneCheckStatus.REVIEW }
+    val statuses = phoneReportStatuses(results)
+    val next = phoneReportNext(statuses)
+    var confirmRestart by remember { mutableStateOf(false) }
+    var selectedFilter by remember { mutableStateOf<PhoneCheckStatus?>(null) }
+    val order = phoneReportOrder(statuses).filter { selectedFilter == null || statuses[it] == selectedFilter }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr(en, "Rezumatul sesiunii", "Session summary"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = testNavy)
+        Text(tr(en, "Raport orientativ, nu certificat de funcționare. Cele 15 verificări nu acoperă toate componentele sau defectele ascunse.",
+            "Informational report, not a certificate of operation. The 15 checks do not cover every component or hidden fault."), color = testNavy)
         Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(tr(en, "Rezultate observate: ", "Results observed: ") + observed + "/" + titles.size, color = testNavy)
-                Text(tr(en, "De reverificat: ", "Needs rechecking: ") + review, color = testNavy)
-                Text(tr(en, "Alte stări (inclusiv neefectuate): ", "Other states (including not performed): ") + (titles.size - observed - review), color = testNavy)
+                Text(tr(en, "Intrări înregistrate: ", "Recorded entries: ") + results.count { it != null } + "/" + PHONE_CHECK_COUNT,
+                    fontWeight = FontWeight.Bold, color = testNavy)
+                Text(tr(en, "Alege o stare pentru a vedea numai verificările respective.", "Select a status to see only those checks."), color = testNavy)
+                FilterChip(selected = selectedFilter == null, onClick = { selectedFilter = null },
+                    label = { Text(tr(en, "Toate verificările", "All checks") + " · " + PHONE_CHECK_COUNT) }, modifier = Modifier.fillMaxWidth())
+                phoneReportPriority.forEach { status ->
+                    val count = statuses.count { it == status }
+                    FilterChip(selected = selectedFilter == status, onClick = { selectedFilter = if (selectedFilter == status) null else status },
+                        label = { Text(phoneStatusLabel(en, status) + " · " + count) }, modifier = Modifier.fillMaxWidth(),
+                        colors = FilterChipDefaults.filterChipColors(containerColor = Color.White, labelColor = testNavy,
+                            selectedContainerColor = testGreen, selectedLabelColor = Color.White))
+                    Text(reportStatusMeaning(en, status), style = MaterialTheme.typography.bodySmall, color = testNavy)
+                }
             }
         }
-        titles.forEachIndexed { index, title ->
+        if (next != null) {
+            Text(tr(en, "Următoarea verificare sugerată: ", "Suggested next check: ") + titles[next], fontWeight = FontWeight.Bold, color = testNavy)
+            Button(onClick = { onRetest(next) }, modifier = Modifier.fillMaxWidth()) {
+                Text(tr(en, "Deschide verificarea sugerată", "Open suggested check"))
+            }
+            Text(tr(en, "Începem cu rezultatele care necesită reverificare. Poți alege orice test sau refuza accesul solicitat.",
+                "We prioritize results needing rechecking. You can choose any check or decline requested access."), style = MaterialTheme.typography.bodySmall, color = testNavy)
+        } else {
+            Text(tr(en, "Toate criteriile limitate ale verificărilor au rezultate observate. Aceasta nu exclude probleme ascunse.",
+                "All limited check criteria have observed results. This does not rule out hidden faults."), fontWeight = FontWeight.Bold, color = testNavy)
+        }
+        Text(tr(en, "Rezultate pe componente", "Results by component"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = testNavy)
+        if (order.isEmpty()) Text(tr(en, "Nu există verificări în starea selectată.", "No checks in the selected status."), color = testNavy)
+        order.forEach { index ->
             val status = statuses[index]
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFF3FBF2))) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(title, fontWeight = FontWeight.Bold, color = testNavy)
+                    Text(titles[index], fontWeight = FontWeight.Bold, color = testNavy)
                     Text(phoneStatusLabel(en, status), fontWeight = FontWeight.SemiBold,
                         color = if (status == PhoneCheckStatus.OBSERVED) testGreen else if (status == PhoneCheckStatus.REVIEW) Color(0xFF795000) else testNavy)
-                    Text(evidenceText(en, index, results[index]), color = testNavy)
-                    if (status != PhoneCheckStatus.OBSERVED) Text(recheckAdvice(en, index),
-                        style = MaterialTheme.typography.bodySmall, color = testNavy)
+                    Text(tr(en, "Ce s-a observat", "What was observed"), fontWeight = FontWeight.SemiBold, color = testNavy)
+                    Text(evidenceText(en, index, results.getOrNull(index)), color = testNavy)
+                    Text(tr(en, "Sursa verificării: ", "Check source: ") + reportEvidenceSource(en, index), style = MaterialTheme.typography.bodySmall, color = testNavy)
+                    Text(tr(en, "Limita verificării: ", "Check limitation: ") + reportCheckLimit(en, index), style = MaterialTheme.typography.bodySmall, color = testNavy)
+                    if (status != PhoneCheckStatus.OBSERVED) {
+                        Text(tr(en, "Ce poți verifica în continuare", "What to check next"), fontWeight = FontWeight.SemiBold, color = testNavy)
+                        Text(recheckAdvice(en, index), color = testNavy)
+                    }
                     OutlinedButton(onClick = { onRetest(index) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(tr(en, "Repetă testul", "Repeat check"))
+                        Text(if (status == PhoneCheckStatus.NOT_DONE || status == PhoneCheckStatus.SKIPPED)
+                            tr(en, "Efectuează verificarea", "Perform check") else tr(en, "Repetă verificarea", "Repeat check"))
                     }
                 }
             }
         }
-        Text(tr(en, "Raport orientativ al sesiunii curente. Un rezultat observat nu certifică absența defectelor ascunse. Pentru probleme persistente, solicită o verificare de service.",
-            "Informational report for this session. An observed result does not certify the absence of hidden faults. For persistent issues, seek a professional check."), color = testNavy)
-        Text(tr(en, "Raportul rămâne doar în memoria sesiunii și se pierde la ieșirea din secțiune sau la recrearea activității.",
-            "The report stays only in session memory and is lost when leaving this section or recreating the activity."), style = MaterialTheme.typography.bodySmall)
-        Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Începe o verificare nouă", "Start a new check")) }
+        Text(tr(en, "Dacă verifici un telefon second-hand", "If checking a second-hand phone"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = testNavy)
+        Text(tr(en, "Repetă observațiile neclare în condiții potrivite și discută problemele persistente cu un service. Separat, consultă Verificarea confidențialității și ghidul Telefon second-hand din Scanare securitate. Raportul hardware nu verifică proprietatea, conturile fostului proprietar, urmărirea, istoricul reparațiilor sau sănătatea bateriei.",
+            "Repeat unclear observations under suitable conditions and discuss persistent issues with a repair professional. Separately, review Privacy review and the Second-hand phone guide in Security scan. The hardware report does not verify ownership, previous owner accounts, monitoring, repair history or battery health."), color = testNavy)
+        Text(tr(en, "Raportul rămâne doar în memoria sesiunii și se pierde la ieșirea din secțiune sau la recrearea activității. Nu este salvat, exportat sau transmis de FoniWise. Testul extern din browser are propriile reguli.",
+            "The report stays only in session memory and is lost when leaving this section or recreating the activity. FoniWise does not save, export or transmit it. The external browser test has its own rules."), style = MaterialTheme.typography.bodySmall, color = testNavy)
+        if (confirmRestart) {
+            Text(tr(en, "O verificare nouă va șterge toate rezultatele sesiunii curente. Dorești să continui?", "A new check will clear all current session results. Do you want to continue?"), color = testNavy, fontWeight = FontWeight.Bold)
+            Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Șterge rezultatele și începe", "Clear results and start")) }
+            OutlinedButton(onClick = { confirmRestart = false }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Păstrează raportul", "Keep report")) }
+        } else Button(onClick = { confirmRestart = true }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Începe o verificare nouă", "Start a new check")) }
         TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Înapoi la teste", "Back to checks")) }
     }
 }
@@ -407,9 +497,10 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
     }
     fun finish(e: PhoneCheckEvidence) {
         if (test !in results.indices) return
-        results = results.toMutableList().also { it[test] = e }
+        results = recordPhoneCheck(results, test, e)
+        started = true
         reviewingDisplay = false
-        if (retesting || test == results.lastIndex) {
+        if (!guided || retesting || test == results.lastIndex) {
             report = true; test = -1; guided = false; retesting = false
         } else openTest(test + 1)
     }
@@ -436,7 +527,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
     )
     val back: () -> Unit = {
         when {
-            reviewingDisplay -> openTest(1)
+            reviewingDisplay -> { reviewingDisplay = false }
             test >= 0 && guided -> { test = -1; guided = false; retesting = false; report = true }
             test >= 0 -> test = -1
             report -> report = false
@@ -496,20 +587,22 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                     }
                 }
             }
-            if (guided || test == 1) {
+            if (test >= 0) {
                 HorizontalDivider()
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Button(onClick = {
                         if (test == 1 && !reviewingDisplay) reviewingDisplay = true
-                        else if (guided) finish(evidence)
-                        else { test = -1; reviewingDisplay = false }
+                        else finish(evidence)
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (test == 1 && !reviewingDisplay) tr(english, "Notează observația", "Record observation")
-                            else if (!guided) tr(english, "Înapoi la teste", "Back to checks")
+                            else if (!guided) tr(english, "Înregistrează în raport", "Record in report")
                             else if (retesting || test == results.lastIndex) tr(english, "Înregistrează și vezi raportul", "Record and view report")
                             else tr(english, "Înregistrează și continuă", "Record and continue"))
                     }
-                    if (guided) TextButton(onClick = { finish(PhoneCheckEvidence(skipped = true)) },
+                    if (guided && retesting) TextButton(onClick = {
+                        test = -1; guided = false; retesting = false; reviewingDisplay = false; report = true
+                    }, modifier = Modifier.fillMaxWidth()) { Text(tr(english, "Renunță la această încercare", "Cancel this attempt")) }
+                    else if (guided) TextButton(onClick = { finish(PhoneCheckEvidence(skipped = true)) },
                         modifier = Modifier.fillMaxWidth()) { Text(tr(english, "Sari peste test", "Skip check")) }
                 }
             }
@@ -518,19 +611,20 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tr(english, "Alege o componentă și urmează instrucțiunile. Testele sunt orientative, nu un diagnostic de service.",
                     "Choose a component and follow the instructions. These checks are informational, not a professional diagnosis."), color = testNavy)
-                Card(onClick = { startGuided() }, modifier = Modifier.fillMaxWidth(),
+                Card(onClick = { if (started) report = true else startGuided() }, modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = testPale)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(tr(english, "Verificare completă a telefonului", "Complete phone check"), fontWeight = FontWeight.Bold, color = testNavy)
-                        Text(tr(english, "Parcurge cele 15 teste, pas cu pas, apoi consultă raportul.", "Go through all 15 checks step by step, then review the report."), color = testNavy)
+                        Text(if (started) tr(english, "Continuă verificarea telefonului", "Continue phone check")
+                            else tr(english, "Verificare completă a telefonului", "Complete phone check"), fontWeight = FontWeight.Bold, color = testNavy)
+                        Text(if (started) tr(english, "Deschide raportul și alege verificarea următoare. Rezultatele curente sunt păstrate.", "Open the report and choose the next check. Current results are retained.")
+                            else tr(english, "Parcurge cele 15 teste, pas cu pas, apoi consultă raportul.", "Go through all 15 checks step by step, then review the report."), color = testNavy)
                     }
                 }
-                if (started) OutlinedButton(onClick = { report = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr(english, "Vezi raportul sesiunii", "View session report"))
-                }
-                Text(tr(english, "Teste individuale", "Individual checks"), fontWeight = FontWeight.Bold, color = testNavy)
+                 Text(tr(english, "Teste individuale", "Individual checks"), fontWeight = FontWeight.Bold, color = testNavy)
+                Text(tr(english, "Poți înregistra rezultatul unui test individual în raport. O nouă înregistrare înlocuiește rezultatul anterior al aceleiași componente.",
+                    "You can record an individual check in the report. A new entry replaces the earlier result for the same component."), color = testNavy, style = MaterialTheme.typography.bodySmall)
                 titles.forEachIndexed { index, title ->
-                    Card(onClick = { guided = false; openTest(index) }, modifier = Modifier.fillMaxWidth(),
+                    Card(onClick = { guided = false; retesting = false; openTest(index) }, modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = testPale)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
