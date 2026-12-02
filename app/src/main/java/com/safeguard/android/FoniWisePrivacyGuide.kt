@@ -151,7 +151,7 @@ internal fun FoniWisePrivacyGuide(en: Boolean, scan: ScanReport?, onBack: () -> 
 }
 
 @Composable
-internal fun FoniWiseSecondHandGuide(en: Boolean, onBack: () -> Unit, onHardware: () -> Unit, onPrivacy: () -> Unit) {
+internal fun FoniWiseSecondHandGuide(en: Boolean, onBack: () -> Unit, onHardware: () -> Unit, onPrivacy: () -> Unit, onBackup: () -> Unit) {
     var preparingReset by rememberSaveable { mutableStateOf(false) }
     val back: () -> Unit = { if (preparingReset) preparingReset = false else onBack() }
     key(preparingReset) {
@@ -165,6 +165,8 @@ internal fun FoniWiseSecondHandGuide(en: Boolean, onBack: () -> Unit, onHardware
                     p(en, "Permisiuni, conturi, administratori, partajare.", "Permissions, accounts, administrators, sharing."), onPrivacy)
                 PrivacyTile(p(en, "3. Pregătește resetarea în siguranță", "3. Prepare for a safe reset"),
                     p(en, "Copii de siguranță, transfer autorizat și FRP.", "Backups, authorized transfer and FRP.")) { preparingReset = true }
+                PrivacyTile(p(en, "Asistent pentru copii de siguranță", "Backup assistant"),
+                    p(en, "Alege o metodă și verifică datele salvate înainte de resetare.", "Choose a method and review saved data before resetting."), onBackup)
                 Text(p(en, "4. După transfer: configurează propriul cont, instalează actualizările disponibile, verifică Play Protect și activează autentificarea în doi pași. Nu restaura automat aplicații necunoscute.",
                     "4. After transfer: set up your own account, install available updates, review Play Protect and enable two-step verification. Do not automatically restore unfamiliar apps."), color = privacyNavy)
             } else {
@@ -189,6 +191,9 @@ internal fun FoniWiseSecondHandGuide(en: Boolean, onBack: () -> Unit, onHardware
                     Surface(color = privacyPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                         Text("${index + 1}. $step", Modifier.padding(12.dp), color = privacyNavy)
                     }
+                }
+                OutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) {
+                    Text(p(en, "Deschide asistentul pentru copii de siguranță", "Open backup assistant"))
                 }
                 Text(p(en, "Pentru explicații și simulare: Învață despre telefon > Sistem și actualizări > Revenirea la setările din fabrică.",
                     "For explanations and simulation: Learn about your phone > System and updates > Factory reset."), color = privacyNavy)
