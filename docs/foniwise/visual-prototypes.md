@@ -265,3 +265,6 @@ A09 închis la nivelul auditului web/archivare extinsă planificat, nu validare 
 
 ### A04 — audit de distribuție, 02.12.2026
 Audit documentar de permisiuni și cerințe Google Play efectuat. Target API35 trebuie migrat la API36 înainte de publicarea mobilă, QUERY_ALL_PACKAGES necesită eligibilitate/declarație sau variantă cu vizibilitate limitată, Data safety/politică și release rămân deschise. Fără modificări la aspect, HTML/SVG, interactivitate, cod nativ, Home, Canva, main; 57 lecții/50 concepte/15 verificări. Detalii în general-integration-audit.md; A05 urmează.
+
+### A05 — siguranța testelor reale, 02.12.2026
+Audit static și modificări native punctuale Bluetooth, microfon, cameră; GPS analizat, nemodificat. Mesaj nou bilingv după acord Bluetooth, fără redesign; verificări acces și lifecycle consolidate. Candidat 8b731f1a537222942f685f869959e885114a860a, CI neconfirmat și teste fizice NE. 57/50/15, aspectul și arhivele vizuale nemodificate. Detalii în audit și matrice; urmează confirmare CI și A06.
