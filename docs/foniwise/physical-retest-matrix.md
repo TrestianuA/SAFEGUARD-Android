@@ -372,3 +372,6 @@ A05h: PASS pentru compilare și unit tests, workflow 46925247471/job 14361802945
 | A10e | Debite/latență/jitter reale definite, rezultate native vs manuale, fără diagnostic sau scor fals | NE |
 | A10f | Teste fizice, trafic și persistență, RO/EN, accesibilitate, Data safety și politica înainte de release | NE |
 A10 analiză documentară fără implementare. A06 CI încă neconfirmat. Funcția locală și browserul existent rămân neschimbate.
+
+### Decizie permanentă A10 — test de viteză fără costuri, 02.12.2026
+Strategie aprobată: A10a–f condiționale pentru motorul nativ, amânate dacă nu există soluție autorizată, sustenabilă și fără costuri. Nu blochează FoniWise 1.0 cu analizorul local + test browser existent; nu sunt declarate PASS. Testarea fizică a variantei existente rămâne NE și obligatorie. Nu se adaugă INTERNET, nu se contractează servicii sau costuri. A06 CI încă neconfirmat.
