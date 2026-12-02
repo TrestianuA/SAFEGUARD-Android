@@ -232,3 +232,16 @@ Candidat nativ `ab80b8f58e70c125db10b197346cb2fbda4560c4`. Ghidul hardware cupri
 | GPS03 | Poziție veche/futură/simulată ignorată, lipsă semnal 60 secunde, citire sateliți indisponibilă, eroare sau dezactivare localizare; nicio concluzie automată de defect | NE |
 | GPS04 | Oprire explicită, ON_PAUSE, ieșire/raport/sărire, callback întârziat ignorat, removeUpdates și unregisterGnssStatusCallback; fără reluare automată, stocare, transmitere sau acces în fundal | NE |
 | GPS05 | Ghid/raport 15 etape, repetare, RO/EN, accesibilitate, font mare, ecrane mici și regresie verificări anterioare | NE |
+
+## 17. Analizor Wi-Fi — stabilitate locală, acoperire și test extern, 02.12.2026
+Candidat nativ `4360ebf1b95d7d413648e8b2d8edeed4587f9770`. Toate verificările fizice precedente rămân NE.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| W05 | 15 citiri la aproximativ 2 s: aceeași rețea activă Android, validare internet, RSSI valid/min/max, lipsă semnal, schimbare conexiune, VPN, oprire, ON_PAUSE și revenire fără repornire | NE |
+| W06 | Grilă 12 puncte: selectare, denumire, citire reală, înlocuire, ștergere individuală/toate, culori și text, punct nemăsurat, font mare/listă, fără coordonate sau interpolare | NE |
+| W07 | Test extern: informare IP și trafic, acord explicit, Wi-Fi activ fără VPN la deschidere, browser indisponibil, revenire, fără INTERNET în manifest; verificare manuală a rețelei folosite în browser | NE |
+| W08 | Introducere manuală download/upload/latency/jitter, virgulă/punct, câmp gol/invalid, ștergere, raport distinct nevalidat, fără concluzie de defect din rezultate externe | NE |
+| W09 | Raport sesiune: rezumat stabilitate complet/parțial, min/max acoperire, recheck când citirile arată schimbare sau pierdere validare; 15 teste, RO/EN, accesibilitate și regresie | NE |
+
+Motorul nativ autorizat de măsurare a vitezei rămâne neimplementat; browserul este o soluție intermediară. Nu declara testul Wi-Fi complet validat.
