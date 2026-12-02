@@ -249,3 +249,6 @@ Candidat `7515b50b6786d17dbb537ec33300b8fec4a84977`: ecranul practic Scanare sec
 
 ### Audit A12/A13/A03 — 02.12.2026
 Candidat `8ff6c6903062b203a0957070f0d68c9eee86452c`: test audio diferențiază indisponibilitatea generatorului de eșecul redării; senzorii au explicații de unități RO/EN și axe, formatare zecimală localizată; observațiile media/camere expun selected semantics. Nu sunt concepte educative noi și nu se schimbă geometria aprobată. 57 lecții/50 concepte păstrate, HTML/SVG nemodificate. CI anterior A01/A02 success confirmat; candidat nou CI 46911851376 in_progress. TalkBack și fizic NE.
+
+### Audit A07/A08 — 02.12.2026
+Candidat `a8997121d30dd030ead8348ece06c2efa8d8bac0`: dialog bilingv de confirmare a pierderii raportului la ieșirea din secțiune dacă există intrări, fără persistență; mod compact pentru cele trei teste grafice cu suprafață și instrucțiuni/comenzi separate; footer limitat și derulabil în condiții compacte. Geometria grilei tactil 6×8, paleta, culorile display și măsurarea multitouch păstrate. Display numără numai suprafața de culoare compusă cu dimensiune pozitivă, nu selectarea ascunsă. Nu sunt concepte educative noi, 57 lecții/50 concepte păstrate, HTML/SVG nemodificate. CI anterior 46911851376 success; CI nou [{"id":46913161270,"status":"in_progress","conclusion":null}]. Randare fizică/TalkBack NE.
