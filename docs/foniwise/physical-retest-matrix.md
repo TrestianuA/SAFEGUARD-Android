@@ -118,3 +118,18 @@ Candidat de cod `de7e5c94323647abcd4c686a799fd925282a2552`. Testele suplimentare
 | P03 | Înapoi din antet și Android, revenire din Setări la ghid/etapă, păstrare poziție listă și limbă | NE |
 | P04 | Ecran mic, landscape, font mărit, TalkBack; butoane accesibile, fără decupaj | NE |
 | P05 | Confirmările explicite scanare, acces notificări, ștergere istoric rămân distincte; anularea nu declanșează acțiuni | NE |
+
+## 7. Testează telefonul — verificări native (02.12.2026)
+Candidat `21c5ec3fe1ead9bf60da6e1baf57e43680661cb2`; testele fizice sunt NE până la executarea pe dispozitiv. Separăm datele raportate de Android de observațiile utilizatorului. Nicio măsurătoare educativă simulată nu este tratată ca rezultat fizic.
+
+| ID | Verificare RO/EN | Rezultat |
+|---|---|---|
+| T01 | Home: 4 carduri, „Testează telefonul” în loc de „Aplicații”; setările aplicațiilor rămân accesibile din Recomandări și acțiuni | NE |
+| T02 | Ecran tactil: atingere și glisare, toate cele 48 zone, reset, margini și revenire | NE |
+| T03 | Afișaj: alb, negru, roșu, verde, albastru; comutare manuală, fără flash automat; verificare vizuală a suprafeței utile | NE |
+| T04 | Difuzor: ton scurt, volum media și ieșire audio, oprire la ieșire, rezultat declarat de utilizator | NE |
+| T05 | Vibrații: feedback haptic cu setări activate/dezactivate, observație manuală, fără interpretare automată a defectelor | NE |
+| T06 | Senzori: prezență/absență, valori live accelerometru/giroscop/lumină/proximitate, pornire/oprire, fundal și revenire | NE |
+| T07 | Multitouch: 1/2/3 sau mai multe degete, ridicare, maxim observat, reset, gesturi sistem | NE |
+| T08 | Navigare Înapoi din fiecare test și meniu, RO/EN, ecran mic, landscape, font mărit, TalkBack; suprafață test accesibilă | NE |
+| T09 | Fără permisiuni noi, transmisie sau persistență rezultate, fără modificare a setărilor Android; regresie bibliotecă și ghiduri | NE |
