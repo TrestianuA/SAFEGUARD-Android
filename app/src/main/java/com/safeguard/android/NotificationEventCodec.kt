@@ -8,40 +8,41 @@ data class NotificationEvent(
     val postedAtMillis: Long
 )
 
-/** Pure local format so the retention and parsing rules can be unit-tested without Android APIs. */
+/** Pure retention and parsing rules; time is explicit for deterministic tests. */
 internal object NotificationEventCodec {
     private const val MAX_EVENTS = 100
+    const val RETENTION_MILLIS = 24L * 60L * 60L * 1000L
+    private val order = compareBy<NotificationEvent> { it.postedAtMillis }.thenBy { it.packageName }
 
-    fun encode(events: Iterable<NotificationEvent>): String = events
-        .filter { it.packageName.isNotBlank() }
-        .sortedBy { it.postedAtMillis }
+    private fun isRetained(event: NotificationEvent, nowMillis: Long): Boolean =
+        event.packageName.isNotBlank() &&
+            event.packageName.none { it == '|' || it == '\n' || it == '\r' } &&
+            event.postedAtMillis > 0L && event.postedAtMillis <= nowMillis &&
+            nowMillis - event.postedAtMillis <= RETENTION_MILLIS
+
+    fun encode(events: Iterable<NotificationEvent>, nowMillis: Long): String = events
+        .filter { isRetained(it, nowMillis) }
+        .sortedWith(order)
         .takeLast(MAX_EVENTS)
         .joinToString("\n") { "${it.postedAtMillis}|${it.packageName}" }
 
-    /**
-     * Keeps only the newest 100 parsed rows while iterating. This also bounds the number of
-     * NotificationEvent objects retained if local preferences are unexpectedly oversized.
-     */
-    fun decode(encoded: String?): List<NotificationEvent> {
-        val newest = PriorityQueue<NotificationEvent>(compareBy { it.postedAtMillis })
+    /** Discard invalid/expired rows before applying the bounded newest-first selection. */
+    fun decode(encoded: String?, nowMillis: Long): List<NotificationEvent> {
+        val newest = PriorityQueue<NotificationEvent>(order)
 
         encoded.orEmpty().lineSequence().forEach { line ->
             val separator = line.indexOf('|')
             if (separator <= 0 || separator == line.lastIndex) return@forEach
-
             val timestamp = line.substring(0, separator).toLongOrNull() ?: return@forEach
-            val packageName = line.substring(separator + 1)
-            if (packageName.isBlank()) return@forEach
-
-            val event = NotificationEvent(packageName, timestamp)
+            val event = NotificationEvent(line.substring(separator + 1), timestamp)
+            if (!isRetained(event, nowMillis)) return@forEach
             if (newest.size < MAX_EVENTS) {
                 newest.add(event)
-            } else if (timestamp > newest.peek().postedAtMillis) {
+            } else if (order.compare(event, newest.peek()) > 0) {
                 newest.poll()
                 newest.add(event)
             }
         }
-
-        return newest.sortedByDescending { it.postedAtMillis }
+        return newest.sortedWith(order.reversed())
     }
 }

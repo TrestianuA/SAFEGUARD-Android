@@ -220,6 +220,9 @@ private fun SafeguardScreen(
     var error by remember { mutableStateOf<String?>(null) }
     val pageStateHolder = rememberSaveableStateHolder()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == 4) onRefreshNotifications()
+    }
     var libraryCategory by rememberSaveable { mutableIntStateOf(-1) }
     var libraryTopic by rememberSaveable { mutableStateOf(-1) }
     androidx.activity.compose.BackHandler(enabled = selectedTab == 1 && libraryCategory >= 0) {
@@ -582,11 +585,11 @@ private fun SafeguardScreen(
                 Card {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            if (notificationAccessEnabled) (if (helpEnglish) "Notification access enabled" else "Acces la notificări activ") else (if (helpEnglish) "Notification access disabled" else "Acces la notificări dezactivat"),
+                            if (notificationAccessEnabled) (if (helpEnglish) "Notification access enabled" else "Acces la notificări activ") else (if (helpEnglish) "Notification access disabled or unavailable" else "Acces la notificări dezactivat sau indisponibil"),
                             fontWeight = FontWeight.Bold,
                             color = green
                         )
-                        Text(if (helpEnglish) "Stores up to 100 local records: only the source package and time. It does not read notification titles, message text or senders." else "Păstrează local maximum 100 de înregistrări: numai pachetul-sursă și ora. Nu citește titlul, textul sau expeditorul notificării.", style = MaterialTheme.typography.bodySmall)
+                        Text(if (helpEnglish) "With Android access enabled, the inspector can record in the background. Up to 100 local records, no older than 24 hours at the next history access: source package and time only. Expired records are removed when the history is accessed. Detected access revocation clears the history. No notification titles, message text or senders are read." else "Cu accesul Android activ, inspectorul poate înregistra în fundal. Maximum 100 de înregistrări locale, cu vechime de cel mult 24 de ore la următoarea accesare: numai pachetul-sursă și ora. Înregistrările expirate sunt eliminate la accesarea istoricului. Retragerea accesului, când este detectată, șterge istoricul. Nu citim titlul, textul sau expeditorul notificării.", style = MaterialTheme.typography.bodySmall)
                         if (!notificationAccessEnabled) {
                             Button(onClick = { showNotificationConsent = true }) { Text(if (helpEnglish) "Set up inspector" else "Configurează inspectorul") }
                         } else {
@@ -603,7 +606,7 @@ private fun SafeguardScreen(
                             Text(if (helpEnglish) "${notificationEvents.size} local records" else "${notificationEvents.size} înregistrări locale")
                             TextButton(onClick = { showDeleteConfirmation = true }) { Text(if (helpEnglish) "Clear history" else "Șterge istoricul") }
                             val sources = NotificationFrequencyAnalyzer.recentSources(notificationEvents, System.currentTimeMillis())
-                            Text(if (helpEnglish) "Sources in the last 15 minutes" else "Surse în ultimele 15 minute", fontWeight = FontWeight.Bold)
+                            Text(if (helpEnglish) "Recorded sources in the last 15 minutes (at refresh)" else "Surse înregistrate în ultimele 15 minute (la reîmprospătare)", fontWeight = FontWeight.Bold)
                             if (sources.isEmpty()) Text(if (helpEnglish) "No recent events." else "Nu există evenimente recente.")
                             sources.take(5).forEach { source ->
                                 Text("${source.packageName}: ${source.count} " + foniWiseNotificationLabel(source.count, helpEnglish) +
@@ -803,7 +806,7 @@ private fun SafeguardScreen(
         AlertDialog(
             onDismissRequest = { showNotificationConsent = false },
             title = { Text(if (helpEnglish) "Special notification access" else "Acces special la notificări") },
-            text = { Text(if (helpEnglish) "Android warns that notification services may access notification content. FoniWise uses only the source package and time, stored locally for up to 100 events. You enable access only through Android Settings." else "Android avertizează că serviciile de notificări pot vedea conținutul notificărilor. FoniWise folosește doar pachetul-sursă și ora, păstrate local, maximum 100 de evenimente. Accesul se activează numai din Setările Android.") },
+            text = { Text(if (helpEnglish) "Android warns that notification services may access notification content. With your permission, FoniWise can record in the background even when the app is not open. Only source package and post time are stored locally: up to 100 events, at most 24 hours old at the next history access. Expired records are removed on access. Detected revocation clears history. You can also clear it manually. Enable access only through Android Settings." else "Android avertizează că serviciile de notificări pot vedea conținutul notificărilor. Cu acordul tău, FoniWise poate înregistra în fundal chiar când aplicația nu este deschisă. Păstrăm local numai pachetul-sursă și ora: maximum 100 de evenimente, cu vechime de cel mult 24 de ore la următoarea accesare a istoricului. Înregistrările expirate sunt eliminate la accesare. Retragerea accesului, când este detectată, șterge istoricul. Îl poți șterge și manual. Accesul se activează numai din Setările Android.") },
             confirmButton = {
                 TextButton(onClick = {
                     showNotificationConsent = false
@@ -817,7 +820,7 @@ private fun SafeguardScreen(
         AlertDialog(
             onDismissRequest = { showDeleteConfirmation = false },
             title = { Text(if (helpEnglish) "Delete local history?" else "Ștergi istoricul local?") },
-            text = { Text(if (helpEnglish) "All records stored by FoniWise will be deleted." else "Vor fi șterse toate înregistrările păstrate de FoniWise.") },
+            text = { Text(if (helpEnglish) "All existing notification records stored by FoniWise will be deleted. New records can appear while notification access is enabled. To stop collection, revoke access in Android Settings." else "Vor fi șterse toate înregistrările existente ale notificărilor păstrate de FoniWise. Pot apărea înregistrări noi cât timp accesul la notificări este activ. Pentru a opri colectarea, retrage accesul din Setările Android.") },
             confirmButton = {
                 TextButton(onClick = {
                     NotificationLogStore(context).clear()
