@@ -225,6 +225,8 @@ internal fun phoneReportOrder(statuses: List<PhoneCheckStatus>): List<Int> =
     statuses.indices.sortedWith(compareBy<Int> { phoneReportPriority.indexOf(statuses[it]) }.thenBy { it })
 internal fun phoneReportNext(statuses: List<PhoneCheckStatus>): Int? =
     phoneReportOrder(statuses).firstOrNull { statuses[it] != PhoneCheckStatus.OBSERVED }
+internal fun phoneSessionHasRecordedResults(results: List<PhoneCheckEvidence?>): Boolean = results.any { it != null }
+
 internal fun recordPhoneCheck(results: List<PhoneCheckEvidence?>, index: Int, evidence: PhoneCheckEvidence): List<PhoneCheckEvidence?> =
     if (index !in results.indices) results else results.toMutableList().also { it[index] = evidence }
 private fun phoneStatusLabel(en: Boolean, status: PhoneCheckStatus) = when (status) {
@@ -482,6 +484,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
     var started by remember { mutableStateOf(false) }
     var retesting by remember { mutableStateOf(false) }
     var reviewingDisplay by remember { mutableStateOf(false) }
+    var confirmExit by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var results by remember { mutableStateOf(List<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null }) }
     var evidence by remember { mutableStateOf(PhoneCheckEvidence()) }
@@ -535,11 +538,27 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
             test >= 0 && guided -> { test = -1; guided = false; retesting = false; report = true }
             test >= 0 -> test = -1
             report -> report = false
+            phoneSessionHasRecordedResults(results) -> confirmExit = true
             else -> onBack()
         }
     }
     BackHandler(onBack = back)
-    Column(Modifier.fillMaxSize().background(Color.White)) {
+    if (confirmExit) AlertDialog(
+        onDismissRequest = { confirmExit = false },
+        title = { Text(tr(english, "Părăsești verificarea?", "Leave the check?")) },
+        text = { Text(tr(english, "Ai rezultate înregistrate în această sesiune. Dacă ieși din secțiune, raportul se pierde. Nu este salvat în fișiere sau transmis.",
+            "You have recorded results in this session. Leaving this section discards the report. It is not saved to files or transmitted.")) },
+        confirmButton = { TextButton(onClick = { confirmExit = false; onBack() }) {
+            Text(tr(english, "Ieși și pierde raportul", "Leave and discard report"))
+        } },
+        dismissButton = { TextButton(onClick = { confirmExit = false }) {
+            Text(tr(english, "Păstrează raportul", "Keep report"))
+        } }
+    )
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+    val compact = maxHeight < 520.dp || LocalConfiguration.current.fontScale >= 1.3f
+    val footerLimit = maxHeight * 0.30f
+    Column(Modifier.fillMaxSize()) {
         Surface(color = testNavy, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = back) {
@@ -547,7 +566,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                 }
                 Text(if (report) tr(english, "Raportul verificării", "Check report") else
                     titles.getOrNull(test) ?: tr(english, "Testează telefonul", "Test your phone"),
-                    Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    Modifier.weight(1f), color = Color.White, style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
             }
         }
         if (report) {
@@ -557,7 +576,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
         } else if (test >= 0) {
             if (guided) Text((if (retesting) tr(english, "Reverificare — testul ", "Recheck — check ")
                 else tr(english, "Verificare ghidată — testul ", "Guided check — check ")) + (test + 1) + "/" + PHONE_CHECK_COUNT,
-                Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontWeight = FontWeight.Bold, color = testGreen)
+                Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontWeight = FontWeight.Bold, color = testGreen,
+                style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 key(test, attempt, reviewingDisplay) {
                     if (reviewingDisplay) {
@@ -594,7 +614,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
             }
             if (test >= 0) {
                 HorizontalDivider()
-                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                Column(Modifier.fillMaxWidth().then(if (compact) Modifier.heightIn(max = footerLimit).verticalScroll(rememberScrollState()) else Modifier)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)) {
                     if (results.getOrNull(test) != null && (test != 1 || reviewingDisplay)) Text(
                         tr(english, "Înregistrarea înlocuiește rezultatul anterior.", "Recording replaces the previous result."),
                         style = MaterialTheme.typography.bodySmall, color = testNavy)
@@ -631,6 +652,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                  Text(tr(english, "Teste individuale", "Individual checks"), fontWeight = FontWeight.Bold, color = testNavy)
                 Text(tr(english, "Poți înregistra rezultatul unui test individual în raport. O nouă înregistrare înlocuiește rezultatul anterior al aceleiași componente.",
                     "You can record an individual check in the report. A new entry replaces the earlier result for the same component."), color = testNavy, style = MaterialTheme.typography.bodySmall)
+                if (phoneSessionHasRecordedResults(results)) Text(tr(english, "Raportul rămâne în această sesiune. Ieșirea din secțiune cere confirmare, dar recrearea activității (de exemplu la rotație) sau închiderea procesului poate pierde datele.",
+                    "The report stays in this session. Leaving this section requires confirmation, but activity recreation (for example on rotation) or process termination may discard the data."), style = MaterialTheme.typography.bodySmall, color = testNavy)
                 titles.forEachIndexed { index, title ->
                     Card(onClick = { guided = false; retesting = false; openTest(index) }, modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = testPale)) {
@@ -652,6 +675,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
                     "Checks run only when you choose them. FoniWise keeps results in the session without sending them. The optional browser speed test is an external service with its own rules."), style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
     }
 }
 
