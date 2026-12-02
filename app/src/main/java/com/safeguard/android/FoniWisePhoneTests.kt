@@ -6,6 +6,10 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
+import android.os.Build
+import kotlinx.coroutines.delay
 import android.provider.Settings
 import android.os.BatteryManager
 import android.view.KeyEvent
@@ -68,6 +72,20 @@ internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int
 
 private fun tr(en: Boolean, ro: String, english: String) = if (en) english else ro
 
+internal enum class WifiSignalQuality { EXCELLENT, VERY_GOOD, GOOD, WEAK, VERY_WEAK }
+internal fun wifiRssiOrNull(value: Int): Int? = value.takeIf { it in -126..-1 }
+internal fun wifiSignalQuality(value: Int): WifiSignalQuality? = wifiRssiOrNull(value)?.let {
+    when {
+        it >= -50 -> WifiSignalQuality.EXCELLENT
+        it >= -60 -> WifiSignalQuality.VERY_GOOD
+        it >= -67 -> WifiSignalQuality.GOOD
+        it >= -75 -> WifiSignalQuality.WEAK
+        else -> WifiSignalQuality.VERY_WEAK
+    }
+}
+internal fun wifiLinkOrNull(value: Int): Int? = value.takeIf { it > 0 }
+internal fun wifiFrequencyOrNull(value: Int): Int? = value.takeIf { it > 0 }
+
 internal enum class PhoneWifiState { NO_ACTIVE_NETWORK, OTHER_TRANSPORT, WIFI_VALIDATED, WIFI_UNVALIDATED, WIFI_CAPTIVE_PORTAL, UNKNOWN }
 internal fun classifyPhoneWifi(active: Boolean, capabilitiesKnown: Boolean, wifi: Boolean, validated: Boolean, captivePortal: Boolean): PhoneWifiState = when {
     !active -> PhoneWifiState.NO_ACTIVE_NETWORK
@@ -103,7 +121,11 @@ internal data class PhoneCheckEvidence(
     val chargeState: PhoneChargeState? = null,
     val powerSource: Int = -1,
     val volumeMask: Int = 0,
-    val wifiState: PhoneWifiState? = null
+    val wifiState: PhoneWifiState? = null,
+    val wifiRssi: Int? = null,
+    val wifiLinkMbps: Int? = null,
+    val wifiFrequencyMhz: Int? = null,
+    val wifiPointCount: Int = 0
 )
 internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, REVIEW, UNAVAILABLE }
 
@@ -238,7 +260,13 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
             else tr(en, "Etape confirmate de utilizator: ", "Steps confirmed by user: ") + e.count + "/2. " +
                 observation(tr(en, "Ai confirmat aprinderea și stingerea.", "You confirmed switching on and off."),
                     tr(en, "Ai semnalat o posibilă problemă.", "You reported a possible issue."))
-        9 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else wifiLabel(en, e.wifiState)
+        9 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else
+            wifiLabel(en, e.wifiState) +
+                (e.wifiRssi?.let { "\n" + tr(en, "Semnal recepționat: ", "Received signal: ") + it + " dBm" } ?: "") +
+                (e.wifiLinkMbps?.let { "\n" + tr(en, "Viteza legăturii: ", "Link speed: ") + it + " Mbps" } ?: "") +
+                (e.wifiFrequencyMhz?.let { "\n" + tr(en, "Frecvență: ", "Frequency: ") + it + " MHz" } ?: "") +
+                "\n" + tr(en, "Puncte de măsurare comparate: ", "Measurement points compared: ") + e.wifiPointCount +
+                "\n" + tr(en, "Viteza reală a internetului nu a fost măsurată.", "Actual internet speed was not measured.")
         else -> ""
     }
 }
@@ -338,20 +366,20 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, onBack: () -> Unit) {
             report = true; test = -1; guided = false; retesting = false
         } else openTest(test + 1)
     }
-    val titles = if (english) listOf("Touchscreen", "Display", "Speaker", "Vibration", "Sensors", "Multitouch", "Charging", "Volume buttons", "Flashlight", "Wi-Fi")
-        else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch", "Încărcare", "Butoane de volum", "Lanternă", "Wi-Fi")
+    val titles = if (english) listOf("Touchscreen", "Display", "Speaker", "Vibration", "Sensors", "Multitouch", "Charging", "Volume buttons", "Flashlight", "Wi-Fi analyzer")
+        else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch", "Încărcare", "Butoane de volum", "Lanternă", "Analizor Wi-Fi")
     val descriptions = if (english) listOf(
         "Check which areas receive touch input.", "Look for unusual spots or pixels using solid colors.",
         "Listen to a short test tone.", "Check whether you feel a short haptic pulse.",
         "Observe readings reported by available sensors.", "Check how many simultaneous touches Android reports.",
         "Check whether Android detects power and reports charging.", "Check whether Android delivers volume key events.",
-        "Check the flashlight using Android Quick Settings.", "Read the current network's Wi-Fi and validation status."
+        "Check the flashlight using Android Quick Settings.", "Understand signal strength, link speed and coverage."
     ) else listOf(
         "Verifică zonele în care sunt detectate atingerile.", "Caută vizual pete sau pixeli neobișnuiți folosind culori uniforme.",
         "Ascultă un sunet scurt de test.", "Verifică dacă simți un impuls haptic scurt.",
         "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android.",
         "Verifică dacă Android detectează alimentarea și raportează încărcarea.", "Verifică dacă Android transmite evenimentele butoanelor de volum.",
-        "Verifică lanterna folosind Setările rapide Android.", "Citește starea Wi-Fi și validarea rețelei active."
+        "Verifică lanterna folosind Setările rapide Android.", "Înțelege puterea semnalului, viteza legăturii și acoperirea."
     )
     val back: () -> Unit = {
         when {
@@ -811,41 +839,196 @@ private fun FlashlightCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidenc
     }
 }
 
+
+private data class WifiMeasurementPoint(val label: String, val rssi: Int)
+
+@Suppress("DEPRECATION")
+private fun readWifiEvidence(context: Context): PhoneCheckEvidence {
+    return runCatching {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        if (manager == null) return PhoneCheckEvidence(attempted = true)
+        val network = manager.activeNetwork
+        val caps = network?.let { manager.getNetworkCapabilities(it) }
+        val state = classifyPhoneWifi(network != null, caps != null,
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true,
+            caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
+            caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) == true)
+        // Never read SSID, BSSID, MAC, IP or request unredacted location-sensitive data.
+        // On modern Android, only use the WifiInfo associated with the active network.
+        val info = if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true &&
+            !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) caps.transportInfo as? WifiInfo
+            else (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.connectionInfo
+        } else null
+        PhoneCheckEvidence(attempted = true, wifiState = state,
+            wifiRssi = info?.rssi?.let(::wifiRssiOrNull),
+            wifiLinkMbps = info?.linkSpeed?.let(::wifiLinkOrNull),
+            wifiFrequencyMhz = info?.frequency?.let(::wifiFrequencyOrNull))
+    }.getOrElse { PhoneCheckEvidence(attempted = true) }
+}
+private fun signalQualityLabel(en: Boolean, quality: WifiSignalQuality?): String = when (quality) {
+    WifiSignalQuality.EXCELLENT -> tr(en, "Excelent", "Excellent")
+    WifiSignalQuality.VERY_GOOD -> tr(en, "Foarte bun", "Very good")
+    WifiSignalQuality.GOOD -> tr(en, "Bun", "Good")
+    WifiSignalQuality.WEAK -> tr(en, "Slab", "Weak")
+    WifiSignalQuality.VERY_WEAK -> tr(en, "Foarte slab", "Very weak")
+    null -> tr(en, "Indisponibil", "Unavailable")
+}
+private fun signalBarCount(quality: WifiSignalQuality?) = when (quality) {
+    WifiSignalQuality.EXCELLENT -> 5
+    WifiSignalQuality.VERY_GOOD -> 4
+    WifiSignalQuality.GOOD -> 3
+    WifiSignalQuality.WEAK -> 2
+    WifiSignalQuality.VERY_WEAK -> 1
+    null -> 0
+}
+private fun signalColor(quality: WifiSignalQuality?) = when (quality) {
+    WifiSignalQuality.EXCELLENT, WifiSignalQuality.VERY_GOOD, WifiSignalQuality.GOOD -> testGreen
+    WifiSignalQuality.WEAK -> Color(0xFF795000)
+    WifiSignalQuality.VERY_WEAK -> Color(0xFFA22F2F)
+    null -> testNavy
+}
+
+@Composable
+private fun WifiMetricCard(title: String, value: String, explanation: String) {
+    Surface(color = Color(0xFFF3FBF2), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, fontWeight = FontWeight.Bold, color = testNavy)
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = testNavy)
+            Text(explanation, style = MaterialTheme.typography.bodyMedium, color = testNavy)
+        }
+    }
+}
+
 @Composable
 private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
     val context = LocalContext.current
+    val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
+    var live by remember { mutableStateOf(false) }
+    var points by remember { mutableStateOf(emptyList<WifiMeasurementPoint>()) }
+    var pointName by remember { mutableStateOf("") }
+    val currentEvidence by rememberUpdatedState(onEvidence)
+    val unavailable = tr(en, "Indisponibil", "Unavailable")
+    fun read() {
+        currentEvidence(readWifiEvidence(context).copy(wifiPointCount = points.size))
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) live = false
+        }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer) }
+    }
+    LaunchedEffect(live) {
+        if (live) {
+            while (lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != false) {
+                read()
+                delay(2000)
+            }
+            live = false
+        }
+    }
+    val quality = evidence.wifiRssi?.let(::wifiSignalQuality)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr(en, "1. Conectează-te la o rețea Wi-Fi cunoscută din setările Android.\n2. Revino și apasă Citește starea.",
-            "1. Connect to a trusted Wi-Fi network in Android settings.\n2. Return and tap Read status."))
+        Text(tr(en, "Află cât de puternic este semnalul Wi-Fi și cum se schimbă în diferite locuri. Valorile sunt raportate de Android, nu simulate.",
+            "See how strong your Wi-Fi signal is and how it changes between locations. Values are reported by Android, not simulated."), color = testNavy)
         OutlinedButton(onClick = {
+            live = false
             runCatching { context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Deschide setările Wi-Fi", "Open Wi-Fi settings")) }
-        Button(onClick = {
-            val state = runCatching {
-                val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-                if (manager == null) null else {
-                    val network = manager.activeNetwork
-                    val caps = network?.let { manager.getNetworkCapabilities(it) }
-                    classifyPhoneWifi(network != null, caps != null,
-                        caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true,
-                        caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
-                        caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) == true)
-                }
-            }.getOrNull()
-            onEvidence(PhoneCheckEvidence(attempted = true, wifiState = state))
-        }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Citește starea", "Read status")) }
+        Button(onClick = { read() }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Citește starea", "Read status")) }
+        OutlinedButton(onClick = { live = !live }, modifier = Modifier.fillMaxWidth(), enabled = lifecycle != null) {
+            Text(if (live) tr(en, "Oprește monitorizarea", "Stop monitoring") else tr(en, "Pornește monitorizarea", "Start monitoring"))
+        }
+        Text(if (live) tr(en, "Citire aproximativ la fiecare 2 secunde, doar pe această pagină.", "Reading about every 2 seconds, only on this page.")
+            else tr(en, "Monitorizarea este oprită. Apasă Citește starea pentru o măsurătoare nouă.", "Monitoring is stopped. Tap Read status for a new reading."),
+            style = MaterialTheme.typography.bodySmall)
         if (evidence.attempted) {
             Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(wifiLabel(en, evidence.wifiState), color = testNavy, fontWeight = FontWeight.Bold)
                     Text(phoneStatusLabel(en, phoneCheckStatus(9, evidence)), color = testNavy)
-                    Text(tr(en, "Ultima citire, nu monitorizare continuă.", "Last reading, not continuous monitoring."), style = MaterialTheme.typography.bodySmall)
+                    Text(tr(en, "Internet validat înseamnă că Android a confirmat accesul la internet. Nu înseamnă că viteza a fost măsurată.",
+                        "Validated internet means Android has confirmed internet access. It does not mean speed was measured."), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
+        Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr(en, "Puterea semnalului", "Signal strength"), fontWeight = FontWeight.Bold, color = testNavy)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.semantics { contentDescription = signalQualityLabel(en, quality) }) {
+                        repeat(5) { bar ->
+                            Box(Modifier.width(10.dp).height((12 + bar * 8).dp).background(
+                                if (bar < signalBarCount(quality)) signalColor(quality) else Color(0xFFD4DED3),
+                                RoundedCornerShape(3.dp)))
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(evidence.wifiRssi?.let { "$it dBm" } ?: unavailable, style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold, color = signalColor(quality))
+                        Text(signalQualityLabel(en, quality), color = signalColor(quality), fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Text(tr(en, "Ce înseamnă dBm?", "What does dBm mean?"), fontWeight = FontWeight.Bold, color = testNavy)
+                Text(tr(en, "dBm este o unitate care arată puterea semnalului în raport cu 1 miliwatt. Valorile Wi-Fi sunt de obicei negative: −40 dBm este un semnal mai puternic decât −80 dBm. Cu cât valoarea este mai aproape de zero, cu atât semnalul este mai puternic.",
+                    "dBm is a unit of power relative to 1 milliwatt. Wi-Fi values are usually negative: −40 dBm is stronger than −80 dBm. The closer the value is to zero, the stronger the signal."), color = testNavy)
+                Text(tr(en, "Calificative orientative: de la excelent (≥ −50 dBm) la foarte slab (< −75 dBm). Ele nu certifică performanța telefonului. Pereții, distanța și interferențele contează.",
+                    "Indicative ratings range from excellent (≥ −50 dBm) to very weak (< −75 dBm). They do not certify phone performance. Walls, distance and interference matter."), style = MaterialTheme.typography.bodySmall, color = testNavy)
+            }
+        }
+        WifiMetricCard(tr(en, "Viteza legăturii Wi-Fi", "Wi-Fi link speed"),
+            evidence.wifiLinkMbps?.let { "$it Mbps" } ?: unavailable,
+            tr(en, "Mbps înseamnă megabiți pe secundă, adică milioane de biți transferabili într-o secundă. Este rata legăturii raportată de telefon, nu viteza reală de descărcare de pe internet.",
+                "Mbps means megabits per second, or millions of bits transferable in a second. This is the link rate reported by the phone, not actual internet download speed."))
+        WifiMetricCard(tr(en, "Frecvența conexiunii", "Connection frequency"),
+            evidence.wifiFrequencyMhz?.let { "$it MHz" } ?: unavailable,
+            tr(en, "MHz și GHz indică frecvența undelor radio. 1 GHz = 1000 MHz. În general, banda de 2,4 GHz trece mai bine prin obstacole; benzile de 5 și 6 GHz pot oferi capacitate mai mare, dar rezultatul depinde de echipamente și mediu.",
+                "MHz and GHz indicate radio-wave frequency. 1 GHz = 1000 MHz. In general, 2.4 GHz penetrates obstacles better; 5 and 6 GHz bands may offer greater capacity, but results depend on equipment and surroundings."))
+        Text(tr(en, "Compară acoperirea în locuri diferite", "Compare coverage in different locations"),
+            fontWeight = FontWeight.Bold, color = testNavy, style = MaterialTheme.typography.titleMedium)
+        Text(tr(en, "Rămâi conectat la aceeași rețea și alege un loc (de exemplu, lângă router sau în dormitor). Măsoară fiecare loc separat. FoniWise nu cunoaște distanța, planul locuinței sau identitatea punctului de acces.",
+            "Stay connected to the same network and choose a location (for example, next to the router or in the bedroom). Measure each location separately. FoniWise does not know the distance, floor plan or access point identity."), color = testNavy)
+        OutlinedTextField(value = pointName, onValueChange = { pointName = it.take(40) }, singleLine = true,
+            label = { Text(tr(en, "Numele locului (opțional)", "Location label (optional)")) }, modifier = Modifier.fillMaxWidth())
+        OutlinedButton(onClick = {
+            // Obtain a new local reading at capture time, never reuse a stale one.
+            val fresh = readWifiEvidence(context)
+            val rssi = fresh.wifiRssi
+            if (rssi != null && points.size < 12) {
+                points = points + WifiMeasurementPoint(pointName.trim().ifBlank {
+                    tr(en, "Punctul ", "Point ") + (points.size + 1)
+                }, rssi)
+                pointName = ""
+            }
+            currentEvidence(fresh.copy(wifiPointCount = points.size))
+        }, enabled = points.size < 12, modifier = Modifier.fillMaxWidth()) {
+            Text(tr(en, "Măsoară și adaugă locul", "Measure and add location"))
+        }
+        if (evidence.attempted && evidence.wifiRssi == null) Text(tr(en, "Puterea semnalului nu este disponibilă; nu se adaugă o valoare inventată.",
+            "Signal strength is unavailable; no invented reading is added."), style = MaterialTheme.typography.bodySmall)
+        points.forEach { point ->
+            val q = wifiSignalQuality(point.rssi)
+            Surface(color = Color(0xFFF3FBF2), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(point.label, fontWeight = FontWeight.Bold, color = testNavy)
+                        Text(signalQualityLabel(en, q), color = signalColor(q))
+                    }
+                    Text("${point.rssi} dBm", fontWeight = FontWeight.Bold, color = signalColor(q))
+                }
+            }
+        }
+        if (points.isNotEmpty()) OutlinedButton(onClick = {
+            points = emptyList()
+            currentEvidence(evidence.copy(wifiPointCount = 0))
+        }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Șterge măsurătorile locurilor", "Clear location readings")) }
+        Text(tr(en, "Măsurătorile locurilor rămân pe această pagină; raportul reține doar numărul lor și ultima citire. Nu putem deduce raza exactă în metri din dBm.",
+            "Location readings remain on this page; the report retains only their count and the last reading. Exact range in meters cannot be inferred from dBm."), style = MaterialTheme.typography.bodySmall)
         Text(recheckAdvice(en, 9), color = testNavy)
-        Text(tr(en, "FoniWise citește doar capabilitățile rețelei active raportate de Android. Nu scanează rețele, nu citește SSID/BSSID, parole sau locație, nu trimite trafic de test și nu măsoară viteza ori raza de acoperire.",
-            "FoniWise only reads Android-reported capabilities of the active network. It does not scan networks, read SSID/BSSID, passwords or location, send test traffic, or measure speed or coverage."), style = MaterialTheme.typography.bodySmall)
+        Text(tr(en, "În această etapă nu se măsoară viteza reală a internetului și nu se transmite trafic de test. FoniWise nu scanează rețele, nu citește identificatori, parole sau locație GPS. Unele versiuni Android sau VPN-uri pot limita datele disponibile.",
+            "Actual internet speed is not measured at this stage and no test traffic is sent. FoniWise does not scan networks, read identifiers, passwords or GPS location. Some Android versions or VPNs may limit available data."), style = MaterialTheme.typography.bodySmall)
     }
 }
