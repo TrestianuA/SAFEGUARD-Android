@@ -671,3 +671,26 @@ Conform aprobării, A11e implementat atomic în commit 16b4dd460bfae240810b3e7b3
 
 Două teste JUnit noi pentru helper, încă neexecutate prin Gradle. Test local efectiv Kotlin/JVM: fragmentul pur foniWiseScanNotice + enumurile reproduse textual după recitirea candidatului; kotlinc + java -jar executate, 13/13 verificări PASS (NONE/RUNNING/RESULT/FAILED/necunoscut, fiecare fază cu scanare activă sau raport existent). Nu este test de Compose, Android lifecycle, JUnit/Gradle sau compilare APK și nu dovedește restaurarea Android. CI candidat A11e head_sha interogat: zero execuții la verificare. A11e implementat, validare CI și fizică NE; nu se declară finalizat auditul general până la verificarea candidatului. Urmează confirmarea CI A11e și auditul final de integrare, fără extinderea funcționalităților. 57/50/15, RO/EN, Home grafic, Canva, main, manifest, nivel API, HTML/SVG nemodificate, A10 fără costuri.
 Audit, matrice și catalog actualizate și recitite.
+
+### Sinteză audit integrare și confirmare A11e — 02.12.2026
+Titularul transmite captura GitHub Actions la 21:21: FoniWise Android test APK #629, commit 16b4dd4 (candidatul 16b4dd460bfae240810b3e7b3260f4c69607d138), ramura autorizată, bifă verde, durata 1m56s; #630 commit 1bdbac2 și #628 a0aacb0 apar de asemenea verzi. Conectorul interogat de două ori pe head_sha candidat returnează încă zero execuții; se acceptă dovada vizuală a succesului workflow, fără a inventa run ID, job, număr teste sau artefact. YAML .github/workflows/foniwise-test-apk.yml recitit blob a4e1111534439ded2019a4f09709bf6b803396a1: rulează :app:testDebugUnitTest :app:assembleDebug, verifică APK nevid și SHA256, încarcă artefact dacă success; nu este auditul separat SAFEGUARD de semnătură/permisiuni. Compare candidat→ramură înaintea acestei consemnări: ahead 4/behind 0, numai cele 4 documente oficiale, fără diferențe cod/build. Compare baza auditului web 9650288ad6872a45e8e812ebe84290b7efdaea2f→candidat: 55 commits ahead/0 behind, 9 fișiere Kotlin sursă/test și 4 documente, fără modificare script/browser workflow/HTML/SVG/manifest/Gradle. Manifest recitit a51fb5b96dee3dfb33da863b2f38c8274e097d56, build app f4ffc8842b1070d5c81a724ac1ed1e32c983a56d: 0.7.3-rc1 versionCode10, min26 compile/target35, 9 permisiuni proprii, fără INTERNET, allowBackup=false, usesCleartextTraffic=false. Identitatea grafică și inventarul educativ nu au fost modificate în această intervenție.
+
+Sinteză actualizată a constatărilor istorice din audit (nu se șterg dovezile anterioare):
+| ID | Dezvoltare / dovadă | Ce rămâne |
+|---|---|---|
+| A01 | Corectat senzori, CI 46908720196 | Lifecycle fizic |
+| A02 | Acoperire explicită scanare, CI 46910561980 | Android/profiluri/permisiuni; strategie Play A04 |
+| A03 | Semantici selectate manual/media/bară, CI confirmate pe candidați | TalkBack și accesibilitate completă |
+| A04 | Analiză documentară publicare | Decizie QUERY_ALL_PACKAGES, migrare API36/toolchain, teste release, AAB/semnare/16 KB, privacy/Data safety/Play |
+| A05 | Gating permisiuni și cleanup, CI 46925247471 | Revocare/lifecycle fizic |
+| A06 | Retenție 100/24h și revocare detectată, CI #598 46930435778 | Retest persistență/revocare/reacordare/UI |
+| A07 | Confirmări raport temporar, CI 46913161270, completat A11 | Confirmare/anulare și rotație fizic |
+| A08 | Layout compact, CI 46913161270 | Dimensiuni/font/landscape fizic |
+| A09 | Chromium 682/682, run 46915357551, arhive și script neschimbate | Randare Android/contrast/TalkBack/gesturi |
+| A10 | Analizor local și browser; strategie fără costuri aprobată | Testare variantă existentă; nativ opțional doar gratuit/autorizat |
+| A11 | Navigare/sesiune, CI #618 46935344827; A11e scanare, #629 success demonstrat prin captură | Detalii job/artefact #629 când accesibile; fizic rotație, Back, întreruperi, restaurare |
+| A12 | Clasificare difuzor indisponibil, CI 46911851376 | Audio fizic |
+| A13 | Unități și valori senzori, CI 46911851376 | Senzori fizic |
+
+Toate cele 13 puncte abordate; implementarea corecțiilor planificate pentru candidatul de test și validarea automată la nivel de workflow confirmate, nu audit complet de securitate sau validare fizică/release. A03 parțial până la TalkBack, A04 deschis, A10 nativ amânat prin decizie, nu PASS. Nu declarăm FoniWise 1.0 gata pentru Play. Candidatul de referință pentru următoarea validare este 16b4dd460bfae240810b3e7b3260f4c69607d138 (debug 0.7.3-rc1), cu documente ulterioare fără cod nou. Urmează audit final binar și pregătirea pachetului de retest fizic: confirmare run/job/artefact #629 ori descendent cu cod identic, verificare SHA și semnătură înainte de instalare, fără dezinstalare sau pierdere date; retest fizic amânat cu acordul titularului până la disponibilitatea calculatorului, nu eliminat. Se poate pregăti separat A04 fără schimbarea permisiunilor sau distribuției neaprobate, fără publicare și fără cheltuieli. Nu se extind funcționalitățile majore. 57/50/15, RO/EN, Home, Canva, main, HTML/SVG și manifest păstrate. Nicio schimbare de cod în această intervenție.
+Audit și matrice actualizate și recitite; catalog vizual neschimbat deoarece nu au existat modificări grafice.
