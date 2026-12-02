@@ -382,4 +382,33 @@ class FoniWisePhoneTestsTest {
         assertTrue(phoneCompactGraphic(600f, 1.3f))
         assertTrue(phoneCompactGraphic(180f, 2.0f))
     }
+    @Test fun sessionInterruptionPreservesRecordedEvidenceButNeverRecordsActiveAttempt() {
+        val session = PhoneCheckSession()
+        session.beginAttempt()
+        session.record(0, PhoneCheckEvidence(count = 48))
+        session.beginAttempt()
+        session.interruptAttempt()
+        assertTrue(session.interrupted)
+        assertEquals(48, session.results[0]?.count)
+        session.record(0, PhoneCheckEvidence(count = 1))
+        assertEquals(48, session.results[0]?.count)
+        assertNull(session.results[1])
+        session.beginAttempt()
+        assertFalse(session.interrupted)
+        session.record(1, PhoneCheckEvidence(skipped = true))
+        assertTrue(session.results[1]?.skipped == true)
+    }
+
+    @Test fun sessionResetDiscardsResultsAndInterruption() {
+        val session = PhoneCheckSession()
+        session.beginAttempt()
+        session.record(2, PhoneCheckEvidence(skipped = true))
+        session.beginAttempt()
+        session.interruptAttempt()
+        session.reset()
+        assertFalse(session.interrupted)
+        assertFalse(phoneSessionHasRecordedResults(session.results))
+        session.record(0, PhoneCheckEvidence(count = 48))
+        assertNull(session.results[0])
+    }
 }

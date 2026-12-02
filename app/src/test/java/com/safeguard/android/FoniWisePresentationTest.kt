@@ -40,4 +40,13 @@ class FoniWisePresentationTest {
         assertNotEquals(lesson, foniWisePageKey(1, 0, 0, true))
         assertEquals(foniWisePageKey(0, -1, -1, false), foniWisePageKey(0, 0, 0, false))
     }
+    @Test fun secondaryPagesUseTheirExistingParent() {
+        assertEquals(0, foniWiseParentTab(3))
+        assertEquals(0, foniWiseParentTab(4))
+        assertEquals(1, foniWiseParentTab(5))
+        assertEquals(2, foniWiseParentTab(6))
+        assertNull(foniWiseParentTab(0))
+        assertNull(foniWiseParentTab(1))
+        assertNull(foniWiseParentTab(2))
+    }
 }

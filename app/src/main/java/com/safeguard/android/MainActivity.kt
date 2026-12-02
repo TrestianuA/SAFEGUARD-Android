@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.lifecycle.ViewModelProvider
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -87,12 +89,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val phoneSession = ViewModelProvider(this)[PhoneCheckSessionViewModel::class.java].session
+        phoneSession.interruptAttempt()
         setContent {
             FoniWiseTheme {
                 SafeguardScreen(
                     notificationAccess.value,
                     events.value,
-                    ::refreshNotifications
+                    ::refreshNotifications,
+                    phoneSession
                 )
             }
         }
@@ -177,6 +182,14 @@ private fun FoniWiseTheme(content: @Composable () -> Unit) {
 
 internal fun validFoniWiseLanguage(value: String?): String? = value?.takeIf { it == "ro" || it == "en" }
 
+// Secondary pages share the same parent for system Back and the header arrow.
+internal fun foniWiseParentTab(tab: Int): Int? = when (tab) {
+    3, 4 -> 0
+    5 -> 1
+    6 -> 2
+    else -> null
+}
+
 // Save independent scroll positions for the library index, category and lesson.
 internal fun foniWisePageKey(tab: Int, category: Int, topic: Int, english: Boolean): String =
     if (tab == 1 || tab == 5) "$tab:$category:$topic:$english" else "$tab:$english"
@@ -207,7 +220,8 @@ internal fun foniWiseNotificationLabel(count: Int, english: Boolean): String =
 private fun SafeguardScreen(
     notificationAccessEnabled: Boolean,
     notificationEvents: List<NotificationEvent>,
-    onRefreshNotifications: () -> Unit
+    onRefreshNotifications: () -> Unit,
+    phoneSession: PhoneCheckSession
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -225,9 +239,6 @@ private fun SafeguardScreen(
     }
     var libraryCategory by rememberSaveable { mutableIntStateOf(-1) }
     var libraryTopic by rememberSaveable { mutableStateOf(-1) }
-    androidx.activity.compose.BackHandler(enabled = selectedTab == 1 && libraryCategory >= 0) {
-        if (libraryTopic >= 0) libraryTopic = -1 else libraryCategory = -1
-    }
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var showCacheGuide by rememberSaveable { mutableStateOf(false) }
     var showPermissionsGuide by rememberSaveable { mutableStateOf(false) }
@@ -269,6 +280,17 @@ private fun SafeguardScreen(
         return
     }
 
+    fun backFromPage() {
+        val parent = foniWiseParentTab(selectedTab)
+        if (parent != null) selectedTab = parent
+        else if (selectedTab == 1 && libraryCategory >= 0) {
+            if (libraryTopic >= 0) libraryTopic = -1 else libraryCategory = -1
+        }
+    }
+    androidx.activity.compose.BackHandler(enabled = !guideOpen &&
+        (foniWiseParentTab(selectedTab) != null || (selectedTab == 1 && libraryCategory >= 0)),
+        onBack = ::backFromPage)
+
     fun startScan() {
         scanning = true
         error = null
@@ -308,7 +330,7 @@ private fun SafeguardScreen(
                             val active = selectedTab == index || (index == 0 && (selectedTab == 3 || selectedTab == 4)) || (index == 1 && selectedTab == 5) || (index == 2 && selectedTab == 6)
                             Surface(
                                 onClick = { selectedTab = index; if (index == 1) { libraryCategory = -1; libraryTopic = -1 } },
-                                modifier = Modifier.weight(1f).heightIn(min = 78.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 78.dp).semantics { selected = active },
                                 shape = RoundedCornerShape(0.dp),
                                 color = Color.Transparent,
                                 contentColor = if (active) Color(0xFFB5F52C) else Color.White
@@ -349,7 +371,7 @@ private fun SafeguardScreen(
                 } else {
                     Surface(color = navy, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-                            IconButton(onClick = { selectedTab = when (selectedTab) { 5 -> 1; 6 -> 2; else -> 0 } }) {
+                            IconButton(onClick = ::backFromPage) {
                                 Icon(Icons.Filled.ArrowBack, contentDescription = if (helpEnglish) "Back" else "Înapoi", tint = Color.White)
                             }
                             Text(
@@ -631,14 +653,18 @@ private fun SafeguardScreen(
         FoniWiseBackupGuide(en = helpEnglish, onBack = { showBackupGuide = false },
             onSettings = { launchSettings(context, Intent(Settings.ACTION_SETTINGS)) })
     } else if (showPhoneTests) {
-        FoniWisePhoneTestsPage(english = helpEnglish, onBack = { showPhoneTests = false })
+        FoniWisePhoneTestsPage(english = helpEnglish, session = phoneSession, onBack = { showPhoneTests = false })
     } else if (showPrivacyGuide) {
         FoniWisePrivacyGuide(en = helpEnglish, scan = report, onBack = { showPrivacyGuide = false },
             onSettings = { launchSettings(context, Intent(it)) }, onApp = { openAppDetails(context, it) })
     } else if (showSecondHandGuide) {
-        FoniWiseSecondHandGuide(en = helpEnglish, onBack = { showSecondHandGuide = false },
-            onHardware = { showPhoneTests = true }, onPrivacy = { showPrivacyGuide = true },
-            onBackup = { showBackupGuide = true })
+        pageStateHolder.SaveableStateProvider("second-hand-guide") {
+            FoniWiseSecondHandGuide(en = helpEnglish, onBack = {
+                pageStateHolder.removeState("second-hand-guide")
+                showSecondHandGuide = false
+            }, onHardware = { showPhoneTests = true }, onPrivacy = { showPrivacyGuide = true },
+                onBackup = { showBackupGuide = true })
+        }
     } else if (showDeveloperGuide) {
         DeveloperOptionsGuidePage(
             english = helpEnglish,
