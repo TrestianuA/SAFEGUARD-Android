@@ -236,7 +236,9 @@ private fun SafeguardScreen(
     var showBatteryGuide by rememberSaveable { mutableStateOf(false) }
     var guideRamSnapshot by remember { mutableStateOf<ActivityManager.MemoryInfo?>(null) }
     var showPhoneTests by rememberSaveable { mutableStateOf(false) }
-    val guideOpen = showPhoneTests || showHelp || showCacheGuide || showPermissionsGuide || showFraudGuide ||
+    var showPrivacyGuide by rememberSaveable { mutableStateOf(false) }
+    var showSecondHandGuide by rememberSaveable { mutableStateOf(false) }
+    val guideOpen = showPrivacyGuide || showSecondHandGuide || showPhoneTests || showHelp || showCacheGuide || showPermissionsGuide || showFraudGuide ||
         showSecuritySteps || showDeveloperGuide || showRamInfo || showUpdateInfo || showBatteryGuide
     val languagePreferences = remember(context) {
         context.applicationContext.getSharedPreferences("foniwise_language", Context.MODE_PRIVATE)
@@ -452,6 +454,20 @@ private fun SafeguardScreen(
                     )
                 }
                 if (selectedTab == 3) {
+                Card(onClick = { showPrivacyGuide = true }, modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = paleGreen)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (helpEnglish) "Privacy review" else "Verificarea confidențialității", color = navy, fontWeight = FontWeight.Bold)
+                        Text(if (helpEnglish) "Review possible access to location, microphone, camera and accounts." else "Verifică accesul posibil la localizare, microfon, cameră și conturi.")
+                    }
+                }
+                Card(onClick = { showSecondHandGuide = true }, modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = paleGreen)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (helpEnglish) "Second-hand phone" else "Telefon second-hand", color = navy, fontWeight = FontWeight.Bold)
+                        Text(if (helpEnglish) "Hardware checks, privacy and safe reset preparation." else "Verificarea componentelor, confidențialitate și pregătirea resetării.")
+                    }
+                }
                 Card(
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = paleGreen)
@@ -568,6 +584,12 @@ private fun SafeguardScreen(
 
     } else if (showPhoneTests) {
         FoniWisePhoneTestsPage(english = helpEnglish, onBack = { showPhoneTests = false })
+    } else if (showPrivacyGuide) {
+        FoniWisePrivacyGuide(en = helpEnglish, scan = report, onBack = { showPrivacyGuide = false },
+            onSettings = { launchSettings(context, Intent(it)) }, onApp = { openAppDetails(context, it) })
+    } else if (showSecondHandGuide) {
+        FoniWiseSecondHandGuide(en = helpEnglish, onBack = { showSecondHandGuide = false },
+            onHardware = { showPhoneTests = true }, onPrivacy = { showPrivacyGuide = true })
     } else if (showDeveloperGuide) {
         DeveloperOptionsGuidePage(
             english = helpEnglish,
