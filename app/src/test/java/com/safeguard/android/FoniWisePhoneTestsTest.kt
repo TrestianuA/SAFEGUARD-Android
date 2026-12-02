@@ -351,4 +351,20 @@ class FoniWisePhoneTestsTest {
         assertEquals("unavailable", sensorReadingText(true, listOf(Float.NaN), false))
         assertEquals("indisponibil", sensorReadingText(false, listOf(Float.POSITIVE_INFINITY), false))
     }
+
+    @Test fun leavingSectionRequiresConfirmationForAnyRecordedResult() {
+        val empty = List<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null }
+        assertFalse(phoneSessionHasRecordedResults(empty))
+        assertTrue(phoneSessionHasRecordedResults(recordPhoneCheck(empty, 0, PhoneCheckEvidence(count = 48))))
+        assertTrue(phoneSessionHasRecordedResults(recordPhoneCheck(empty, 2, PhoneCheckEvidence(skipped = true))))
+        assertTrue(phoneSessionHasRecordedResults(recordPhoneCheck(empty, 5, PhoneCheckEvidence())))
+    }
+
+    @Test fun graphicCompactLayoutRespondsToHeightOrFontScale() {
+        assertFalse(phoneCompactGraphic(320f, 1.0f))
+        assertFalse(phoneCompactGraphic(600f, 1.29f))
+        assertTrue(phoneCompactGraphic(319f, 1.0f))
+        assertTrue(phoneCompactGraphic(600f, 1.3f))
+        assertTrue(phoneCompactGraphic(180f, 2.0f))
+    }
 }
