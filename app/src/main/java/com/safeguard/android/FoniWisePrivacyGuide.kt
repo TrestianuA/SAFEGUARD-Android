@@ -143,8 +143,8 @@ internal fun FoniWisePrivacyGuide(en: Boolean, scan: ScanReport?, onBack: () -> 
                         items.forEach { item -> PrivacyTile(item.appLabel, item.packageName) { onApp(item.packageName) } }
                     }
                 }
-                Text(p(en, "Denumirile meniurilor diferă între modele. FoniWise nu citește istoricul global al camerei, microfonului sau localizării, nu solicită aceste permisiuni și nu schimbă automat setările.",
-                    "Menu names vary by model. FoniWise does not read global camera, microphone or location history, request these permissions or automatically change settings."), color = privacyNavy, style = MaterialTheme.typography.bodySmall)
+                Text(p(en, "Denumirile meniurilor diferă între modele. Verificarea confidențialității nu citește istoricul global al camerei, microfonului sau localizării, nu solicită aceste permisiuni și nu schimbă automat setările. Testele hardware separate pot cere acces punctual, numai la alegerea ta.",
+                    "Menu names vary by model. Privacy review does not read global camera, microphone or location history, request these permissions or automatically change settings. Separate hardware checks may request specific access only when you choose them."), color = privacyNavy, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
