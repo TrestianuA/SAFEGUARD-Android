@@ -135,4 +135,31 @@ class FoniWisePhoneTestsTest {
         }
         assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(9, PhoneCheckEvidence(attempted = true, wifiState = PhoneWifiState.WIFI_VALIDATED)))
     }
+
+    @Test fun wifiSignalRatingsRespectThresholdsAndRejectInvalidReadings() {
+        for (invalid in listOf(Int.MIN_VALUE, -127, 0, 1, Int.MAX_VALUE)) {
+            assertNull(wifiRssiOrNull(invalid))
+            assertNull(wifiSignalQuality(invalid))
+        }
+        assertEquals(-126, wifiRssiOrNull(-126))
+        assertEquals(WifiSignalQuality.EXCELLENT, wifiSignalQuality(-40))
+        assertEquals(WifiSignalQuality.EXCELLENT, wifiSignalQuality(-50))
+        assertEquals(WifiSignalQuality.VERY_GOOD, wifiSignalQuality(-51))
+        assertEquals(WifiSignalQuality.VERY_GOOD, wifiSignalQuality(-60))
+        assertEquals(WifiSignalQuality.GOOD, wifiSignalQuality(-61))
+        assertEquals(WifiSignalQuality.GOOD, wifiSignalQuality(-67))
+        assertEquals(WifiSignalQuality.WEAK, wifiSignalQuality(-68))
+        assertEquals(WifiSignalQuality.WEAK, wifiSignalQuality(-75))
+        assertEquals(WifiSignalQuality.VERY_WEAK, wifiSignalQuality(-76))
+        assertEquals(WifiSignalQuality.VERY_WEAK, wifiSignalQuality(-90))
+    }
+
+    @Test fun wifiLinkAndFrequencyDoNotDisplayUnknownAsRealMeasurements() {
+        for (invalid in listOf(-1, 0)) {
+            assertNull(wifiLinkOrNull(invalid))
+            assertNull(wifiFrequencyOrNull(invalid))
+        }
+        assertEquals(433, wifiLinkOrNull(433))
+        assertEquals(5180, wifiFrequencyOrNull(5180))
+    }
 }
