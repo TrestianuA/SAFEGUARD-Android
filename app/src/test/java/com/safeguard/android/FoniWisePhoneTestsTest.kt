@@ -556,7 +556,7 @@ class FoniWisePhoneTestsTest {
         val statuses = phoneReportStatuses(session.results)
         assertEquals(PhoneCheckStatus.OBSERVED, statuses[0])
         assertEquals(1, statuses.count { it == PhoneCheckStatus.OBSERVED })
-        assertEquals(9, statuses.count { it == PhoneCheckStatus.NOT_DONE })
+        assertEquals(PHONE_CHECK_COUNT - 1, statuses.count { it == PhoneCheckStatus.NOT_DONE })
         assertEquals(1, phoneReportNext(statuses))
     }
 
