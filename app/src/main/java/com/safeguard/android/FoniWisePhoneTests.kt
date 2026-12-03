@@ -55,6 +55,8 @@ import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.compose.foundation.border
 import java.util.Locale
 import kotlin.math.floor
+import kotlin.math.hypot
+import androidx.compose.ui.input.pointer.PointerId
 
 private val testGreen = Color(0xFF087C26)
 private val testNavy = Color(0xFF064D2B)
@@ -74,6 +76,38 @@ internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int
 }
 
 private fun tr(en: Boolean, ro: String, english: String) = if (en) english else ro
+
+// A trace describes reported pointer movement only; it is not a hardware diagnosis.
+internal const val TOUCH_TRACE_MAX_POINTS = 1024
+internal data class TouchTracePoint(val x: Float, val y: Float, val timeMs: Long)
+internal data class TouchTraceSummary(val points: Int, val durationMs: Long, val gaps: Int, val maxIntervalMs: Long, val maxJumpPercent: Int)
+internal fun touchTracePoint(x: Float, y: Float, width: Float, height: Float, timeMs: Long): TouchTracePoint? =
+    if (timeMs >= 0 && phoneTestCell(x, y, width, height) != null) TouchTracePoint(x / width, y / height, timeMs) else null
+internal fun touchTraceJump(a: TouchTracePoint, b: TouchTracePoint): Double =
+    hypot((b.x - a.x).toDouble(), (b.y - a.y).toDouble()) / kotlin.math.sqrt(2.0) * 100
+internal fun touchTraceGap(a: TouchTracePoint, b: TouchTracePoint): Boolean =
+    b.timeMs - a.timeMs > 150 || touchTraceJump(a, b) > 15.0
+internal fun appendTouchTracePoint(points: List<TouchTracePoint>, point: TouchTracePoint): List<TouchTracePoint> {
+    val last = points.lastOrNull()
+    if (points.size >= TOUCH_TRACE_MAX_POINTS || point.timeMs < 0 ||
+        !point.x.isFinite() || !point.y.isFinite() || point.x !in 0f..1f || point.y !in 0f..1f ||
+        (last != null && (point.timeMs <= last.timeMs || (point.x == last.x && point.y == last.y)))) return points
+    return points + point
+}
+internal fun touchTraceSummary(points: List<TouchTracePoint>): TouchTraceSummary? {
+    if (points.size < 2) return null
+    val pairs = points.zipWithNext()
+    return TouchTraceSummary(points.size, points.last().timeMs - points.first().timeMs,
+        pairs.count { (a, b) -> touchTraceGap(a, b) },
+        pairs.maxOf { (a, b) -> b.timeMs - a.timeMs },
+        pairs.maxOf { (a, b) -> touchTraceJump(a, b) }.toInt())
+}
+internal fun touchTraceText(en: Boolean, summary: TouchTraceSummary): String =
+    tr(en, "Puncte detectate: ", "Detected points: ") + summary.points +
+        " · " + tr(en, "Durată traseu: ", "Trace duration: ") + summary.durationMs + " ms\n" +
+        tr(en, "Intervale marcate: ", "Marked intervals: ") + summary.gaps +
+        " · " + tr(en, "Interval maxim: ", "Longest interval: ") + summary.maxIntervalMs + " ms\n" +
+        tr(en, "Salt maxim în coordonate normalizate: ", "Largest jump in normalized coordinates: ") + summary.maxJumpPercent + "%"
 
 internal enum class WifiSignalQuality { EXCELLENT, VERY_GOOD, GOOD, WEAK, VERY_WEAK }
 internal fun wifiRssiOrNull(value: Int): Int? = value.takeIf { it in -126..-1 }
@@ -145,7 +179,8 @@ internal data class PhoneCheckEvidence(
     val gpsStatusUnavailable: Boolean = false,
     val sensorAvailableMask: Int = 0,
     val sensorReadingMask: Int = 0,
-    val sensorReactionMask: Int = 0
+    val sensorReactionMask: Int = 0,
+    val touchTrace: TouchTraceSummary? = null
 )
 internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, REVIEW, UNAVAILABLE }
 
@@ -286,7 +321,9 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
         else -> tr(en, "Fără observație introdusă.", "No observation entered.")
     }
     return when (test) {
-        0 -> tr(en, "Zone cu atingeri detectate: ", "Areas with detected touches: ") + e.count + "/48"
+        0 -> tr(en, "Zone cu atingeri detectate: ", "Areas with detected touches: ") + e.count + "/48" +
+            (e.touchTrace?.let { "\n" + touchTraceText(en, it) + "\n" + tr(en, "Intervalele marcate nu dovedesc o defecțiune.", "Marked intervals do not prove a fault.") }
+                ?: "\n" + tr(en, "Fără traseu finalizat.", "No completed trace."))
         1 -> tr(en, "Culori afișate: ", "Colors displayed: ") + e.count + "/5. " +
             observation(tr(en, "Nu ai observat probleme vizuale.", "You observed no visual issues."),
                 tr(en, "Ai observat o posibilă problemă.", "You observed a possible issue."))
@@ -496,7 +533,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
     val titles = if (english) listOf("Touchscreen", "Display", "Sensors", "Multitouch", "Battery and charging", "Wi-Fi analyzer", "Bluetooth", "Microphone", "GPS", "Mobile network analyzer")
         else listOf("Ecran tactil", "Afișaj", "Senzori", "Multitouch", "Baterie și încărcare", "Analizor Wi-Fi", "Bluetooth", "Microfon", "GPS", "Analizor rețea mobilă")
     val descriptions = if (english) listOf(
-        "Check which areas receive touch input.", "Look for unusual spots or pixels using solid colors.",
+        "Check touch coverage and observe the reported drag trace.", "Look for unusual spots or pixels using solid colors.",
         "Observe readings reported by available sensors.", "Check how many simultaneous touches Android reports.",
         "Read battery and charging parameters and observe their variation.",
         "Understand signal strength, link speed and coverage.",
@@ -504,7 +541,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
         "Check satellite reception and estimated positioning accuracy.",
         "Observe available LTE and 5G NR signal metrics and compare locations."
     ) else listOf(
-        "Verifică zonele în care sunt detectate atingerile.", "Caută vizual pete sau pixeli neobișnuiți folosind culori uniforme.",
+        "Verifică zonele tactile și observă traseul de glisare raportat.", "Caută vizual pete sau pixeli neobișnuiți folosind culori uniforme.",
         "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android.",
         "Citește parametrii bateriei și încărcării și urmărește variația acestora.",
         "Înțelege puterea semnalului, viteza legăturii și acoperirea.",
@@ -575,7 +612,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                                 "Displaying the colors does not certify inspection of every pixel."), color = testNavy)
                         }
                     } else when (PHONE_CHECK_IDS.getOrNull(test)) {
-                        0 -> TouchCheck(english) { evidence = evidence.copy(count = it) }
+                        0 -> TouchCheck(english) { count, trace -> evidence = evidence.copy(count = count, touchTrace = trace) }
                         1 -> DisplayCheck(english) { evidence = evidence.copy(count = it) }
                         4 -> SensorCheck(english) { evidence = it }
                         5 -> MultiTouchCheck(english) { evidence = evidence.copy(count = it) }
@@ -665,11 +702,12 @@ private fun GraphicCheckLayout(
     en: Boolean,
     before: @Composable ColumnScope.() -> Unit,
     after: @Composable ColumnScope.() -> Unit,
-    surface: @Composable (Modifier) -> Unit
+    surface: @Composable (Modifier) -> Unit,
+    forceCompact: Boolean = false
 ) {
     var showSurface by remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize().padding(12.dp)) {
-        val compact = phoneCompactGraphic(maxHeight.value, LocalConfiguration.current.fontScale)
+        val compact = forceCompact || phoneCompactGraphic(maxHeight.value, LocalConfiguration.current.fontScale)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (compact) {
                 OutlinedButton(onClick = { showSurface = !showSurface }, modifier = Modifier.fillMaxWidth()) {
@@ -696,16 +734,103 @@ private fun GraphicCheckLayout(
 }
 
 @Composable
-private fun TouchCheck(en: Boolean, onCount: (Int) -> Unit) {
+private fun TouchCheck(en: Boolean, onReading: (Int, TouchTraceSummary?) -> Unit) {
     var touched by remember { mutableStateOf(emptySet<Int>()) }
     // Publish from the same event that changes the grid, not a parent recomposition.
-    val publishCount by rememberUpdatedState(onCount)
+    val publish by rememberUpdatedState(onReading)
+    var traceMode by remember { mutableStateOf(false) }
+    var tracePoints by remember { mutableStateOf(emptyList<TouchTracePoint>()) }
+    var traceSummary by remember { mutableStateOf<TouchTraceSummary?>(null) }
+    var traceNotice by remember { mutableIntStateOf(0) } // 0 none, 1 active, 2 complete, 3 interrupted, 4 insufficient
+    fun clearTrace() {
+        tracePoints = emptyList()
+        traceSummary = null
+        traceNotice = 0
+    }
     GraphicCheckLayout(en, before = {
-        Text(tr(en, "Atinge sau glisează peste fiecare pătrat.", "Tap or drag across each square."), color = testNavy)
+        OutlinedButton(onClick = {
+            if (traceNotice == 1) { clearTrace(); publish(touched.size, null) }
+            traceMode = !traceMode
+        }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (traceMode) tr(en, "Revino la cele 48 de zone", "Return to the 48 areas")
+                else tr(en, "Analizează glisarea", "Analyze drag"))
+        }
+        Text(if (traceMode) tr(en, "Glisează lent cu un deget, fără să-l ridici, apoi ridică-l. Repetă în altă direcție.",
+            "Drag slowly with one finger without lifting it, then lift. Repeat in another direction.")
+            else tr(en, "Atinge sau glisează peste fiecare pătrat.", "Tap or drag across each square."), color = testNavy)
         Text(tr(en, "Zone detectate: ", "Areas detected: ") + touched.size + " / 48",
             fontWeight = FontWeight.Bold, color = testGreen)
     }, surface = { modifier ->
-        Canvas(modifier
+        if (traceMode) {
+            Canvas(modifier
+                .background(testPale)
+                .semantics { contentDescription = tr(en, "Suprafață pentru traseul unui deget", "Single-finger trace area") }
+                .pointerInput(Unit) {
+                    var active: PointerId? = null
+                    try {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.filter { it.pressed }
+                                if (active == null) {
+                                    val down = pressed.singleOrNull()?.takeIf { !it.previousPressed }
+                                    if (down != null) {
+                                        val point = touchTracePoint(down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat(), down.uptimeMillis)
+                                        if (point != null) {
+                                            clearTrace()
+                                            tracePoints = listOf(point)
+                                            traceNotice = 1
+                                            active = down.id
+                                            publish(touched.size, null)
+                                        }
+                                    }
+                                } else {
+                                    val change = event.changes.firstOrNull { it.id == active }
+                                    if (change == null || pressed.any { it.id != active } ||
+                                        touchTracePoint(change.position.x, change.position.y, size.width.toFloat(), size.height.toFloat(), change.uptimeMillis) == null) {
+                                        traceNotice = 3
+                                        active = null
+                                        traceSummary = null
+                                        publish(touched.size, null)
+                                    } else if (!change.pressed) {
+                                        traceSummary = touchTraceSummary(tracePoints)
+                                        traceNotice = if (traceSummary == null) 4 else 2
+                                        publish(touched.size, traceSummary)
+                                        active = null
+                                    } else {
+                                        val point = touchTracePoint(change.position.x, change.position.y, size.width.toFloat(), size.height.toFloat(), change.uptimeMillis)
+                                        if (point != null) tracePoints = appendTouchTracePoint(tracePoints, point)
+                                        if (tracePoints.size >= TOUCH_TRACE_MAX_POINTS) {
+                                            traceNotice = 3
+                                            active = null
+                                            traceSummary = null
+                                            publish(touched.size, null)
+                                        }
+                                    }
+                                }
+                                event.changes.forEach { if (it.pressed) it.consume() }
+                            }
+                        }
+                    } finally {
+                        if (traceNotice == 1) {
+                            traceNotice = 3
+                            traceSummary = null
+                        }
+                    }
+                }) {
+                fun pos(p: TouchTracePoint) = Offset(p.x * size.width, p.y * size.height)
+                val gapColor = Color(0xFF9A4E00)
+                for ((a, b) in tracePoints.zipWithNext()) {
+                    if (touchTraceGap(a, b)) {
+                        drawCircle(gapColor, 4.dp.toPx(), pos(a), style = Stroke(2.dp.toPx()))
+                        drawCircle(gapColor, 4.dp.toPx(), pos(b), style = Stroke(2.dp.toPx()))
+                    } else drawLine(testNavy, pos(a), pos(b), strokeWidth = 2.dp.toPx())
+                }
+                tracePoints.firstOrNull()?.let { drawCircle(testGreen, 4.dp.toPx(), pos(it)) }
+                tracePoints.lastOrNull()?.let { drawCircle(testNavy, 3.dp.toPx(), pos(it)) }
+                drawRect(testNavy, style = Stroke(1.dp.toPx()))
+            }
+        } else Canvas(modifier
             .semantics { contentDescription = tr(en, "Suprafață test tactil, 48 de zone", "Touch test area, 48 zones") }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -718,7 +843,7 @@ private fun TouchCheck(en: Boolean, onCount: (Int) -> Unit) {
                             val next = touched + hits
                             if (next != touched) {
                                 touched = next
-                                publishCount(next.size)
+                                publish(next.size, traceSummary)
                             }
                         }
                         event.changes.forEach { if (it.pressed) it.consume() }
@@ -734,12 +859,25 @@ private fun TouchCheck(en: Boolean, onCount: (Int) -> Unit) {
             }
         }
     }, after = {
-        if (touched.size == 48) Text(tr(en, "Toate cele 48 de zone au primit atingeri.", "All 48 areas received touch input."), color = testGreen)
-        Text(tr(en, "Zonele neatinse nu înseamnă automat defect. Se verifică numai suprafața de test; TalkBack și gesturile sistemului pot intercepta atingerile.",
+        if (traceMode) {
+            Text(when (traceNotice) {
+                1 -> tr(en, "Se urmărește glisarea…", "Tracking drag…")
+                2 -> tr(en, "Traseu finalizat.", "Trace completed.")
+                3 -> tr(en, "Traseu întrerupt; repetă cu un singur deget în interiorul zonei.", "Trace interrupted; retry with one finger inside the area.")
+                4 -> tr(en, "Prea puține puncte; repetă prin glisare.", "Too few points; retry by dragging.")
+                else -> tr(en, "Niciun traseu finalizat.", "No completed trace.")
+            }, color = testNavy, style = MaterialTheme.typography.bodySmall)
+            traceSummary?.let { Text(touchTraceText(en, it), color = testNavy, style = MaterialTheme.typography.bodySmall) }
+            Text(tr(en, "Marcaje portocalii: peste 150 ms între poziții distincte sau salt peste 15% din diagonala coordonatelor normalizate. Praguri orientative: pauza degetului, viteza și Android pot produce marcaje; nu dovedesc defecte.",
+                "Orange markers: over 150 ms between distinct positions or a jump over 15% of the normalized-coordinate diagonal. Indicative thresholds: finger pauses, speed and Android can cause markers; they do not prove faults."),
+                color = testNavy, style = MaterialTheme.typography.bodySmall)
+        }
+        if (!traceMode && touched.size == 48) Text(tr(en, "Toate cele 48 de zone au primit atingeri.", "All 48 areas received touch input."), color = testGreen)
+        if (!traceMode) Text(tr(en, "Zonele neatinse nu înseamnă automat defect. Se verifică numai suprafața de test; TalkBack și gesturile sistemului pot intercepta atingerile.",
             "Untouched areas do not automatically mean a fault. Only the test area is checked; TalkBack and system gestures may intercept touches."),
             style = MaterialTheme.typography.bodySmall, color = testNavy)
-        OutlinedButton(onClick = { touched = emptySet(); publishCount(0) }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
-    })
+        OutlinedButton(onClick = { touched = emptySet(); clearTrace(); publish(0, null) }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
+    }, forceCompact = traceMode)
 }
 
 @Composable

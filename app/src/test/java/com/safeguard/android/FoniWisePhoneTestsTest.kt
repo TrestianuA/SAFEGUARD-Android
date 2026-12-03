@@ -9,6 +9,37 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class FoniWisePhoneTestsTest {
+    @Test fun touchTraceUsesRealMovementAndIndicativeGaps() {
+        assertNull(touchTracePoint(-1f, 0f, 100f, 100f, 1))
+        assertNull(touchTracePoint(100f, 0f, 100f, 100f, 1))
+        val a = touchTracePoint(10f, 10f, 100f, 100f, 100)!!
+        val b = touchTracePoint(12f, 12f, 100f, 100f, 120)!!
+        val c = touchTracePoint(14f, 14f, 100f, 100f, 300)!!
+        val d = touchTracePoint(70f, 70f, 100f, 100f, 320)!!
+        val points = listOf(a, b, c, d)
+        assertFalse(touchTraceGap(a, b))
+        assertTrue(touchTraceGap(b, c))
+        assertTrue(touchTraceGap(c, d))
+        val summary = touchTraceSummary(points)!!
+        assertEquals(4, summary.points)
+        assertEquals(220L, summary.durationMs)
+        assertEquals(2, summary.gaps)
+        assertEquals(180L, summary.maxIntervalMs)
+        assertNull(touchTraceSummary(listOf(a)))
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(0, PhoneCheckEvidence(count = 48, touchTrace = summary)))
+    }
+
+    @Test fun touchTraceRejectsDuplicateInvalidAndExcessPoints() {
+        val a = TouchTracePoint(0.1f, 0.1f, 100)
+        val points = listOf(a)
+        assertEquals(points, appendTouchTracePoint(points, a.copy(timeMs = 101)))
+        assertEquals(points, appendTouchTracePoint(points, a.copy(x = 0.2f, timeMs = 99)))
+        assertEquals(points, appendTouchTracePoint(points, a.copy(x = Float.NaN, timeMs = 101)))
+        assertEquals(2, appendTouchTracePoint(points, a.copy(x = 0.2f, timeMs = 101)).size)
+        val full = List(TOUCH_TRACE_MAX_POINTS) { a }
+        assertEquals(full, appendTouchTracePoint(full, a.copy(x = 0.2f, timeMs = 101)))
+    }
+
     @Test fun everyCellCenterMapsToItsOwnCell() {
         for (row in 0 until 8) for (column in 0 until 6) {
             assertEquals(row * 6 + column, phoneTestCell(column * 60f + 30f, row * 50f + 25f, 360f, 400f))
