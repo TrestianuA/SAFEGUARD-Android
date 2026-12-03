@@ -548,3 +548,5 @@ Reguli inițiale: limitare termică/oprire preventivă deduplicată între bater
 | R12-17d | Scanare disponibilă/indisponibilă și acoperire; fără verdict de amenințare, fără identități în recomandări; autonomie comparație validă/invalidă, semn și limite | NE |
 | R12-17e | Reguli termic prioritar/deduplicat, încărcare, spațiu, RAM, Wi-Fi, RSRP, GPS/Bluetooth și componente; cazurile de siguranță/erori prin date sintetice, nu stres real | NE |
 | R12-17f | Navigare categorie, Back, revenire din setări/lecție/asistenți, rotație/proces distrus, font mărit, contrast, TalkBack, RO/EN, fără resetare automată a Android | NE |
+
+**Confirmare CI ulterioară — 03.12.2026:** candidatul b09bed0baab17c8a2cd499ec6c3b6cc2b4a2f0d7: FoniWise #758 (run 47191076900) și SAFEGUARD #778 (run 47191090401) completed/success, confirmate și la nivelul joburilor. Compilarea, testele unitare și încărcarea APK au reușit în ambele; auditul automat SAFEGUARD al semnăturii și permisiunilor a trecut. Auditul binar independent, testarea fizică, grafică și accesibilitatea rămân neefectuate. Nu se declară validarea fizică sau finalizarea rafinării paginii 3.
