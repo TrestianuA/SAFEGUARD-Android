@@ -65,6 +65,44 @@ class FoniWisePhoneTestsTest {
         assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(4, PhoneCheckEvidence(attempted = true, available = 3, count = 3)))
     }
 
+    @Test fun batteryMetricsPreserveUnitsSignsAndUnavailableValues() {
+        val reading = batteryCheckReading(68, 100, 332, 4020, 1250000, -500000)
+        assertEquals(68, reading.level)
+        assertEquals(33.2, reading.temperatureC!!, 0.001)
+        assertEquals(4.02, reading.voltageV!!, 0.001)
+        assertEquals(1250.0, reading.currentMa!!, 0.001)
+        assertEquals(-500.0, reading.averageCurrentMa!!, 0.001)
+        assertEquals(5.025, reading.netWatts!!, 0.001)
+        val missing = batteryCheckReading(-1, 0, Int.MIN_VALUE, -1, Int.MIN_VALUE, Int.MIN_VALUE)
+        assertNull(missing.level)
+        assertNull(missing.temperatureC)
+        assertNull(missing.netWatts)
+        assertNull(missing.currentMa)
+        val zero = batteryCheckReading(50, 100, 0, 4000, 0, -100000)
+        assertEquals(0.0, zero.currentMa!!, 0.001)
+        assertEquals(0.0, zero.netWatts!!, 0.001)
+        assertEquals(-2.01, reading.copy(currentMa = -500.0).netWatts!!, 0.001)
+        assertTrue(batteryCheckSummary(false, PhoneCheckEvidence(batteryReading = reading)).contains("4,02 V"))
+        assertTrue(batteryCheckSummary(true, PhoneCheckEvidence(batteryReading = reading)).contains("4.02 V"))
+    }
+
+    @Test fun batterySeriesKeepsPartialAndMissingSamplesDistinct() {
+        val first = batteryCheckReading(68, 100, 330, 4000, 1000000, Int.MIN_VALUE)
+        val last = first.copy(currentMa = -500.0, temperatureC = 35.0)
+        val missing = BatteryCheckReading(null, null, null, null, null)
+        val series = batterySeriesSummary(listOf(1 to first, 1 to missing, 0 to last), true)
+        assertEquals(3, series.samples)
+        assertEquals(2, series.currentSamples)
+        assertEquals(250.0, series.meanCurrentMa!!, 0.001)
+        assertEquals(-500.0, series.minCurrentMa!!, 0.001)
+        assertEquals(1000.0, series.maxCurrentMa!!, 0.001)
+        assertEquals(35.0, series.maxTempC!!, 0.001)
+        assertTrue(series.powerSourceChanged)
+        assertFalse(series.complete)
+        assertNull(batterySeriesSummary(listOf(-1 to missing), false).meanCurrentMa)
+        assertTrue(batterySeriesSummary(List(30) { 1 to first }, true).complete)
+    }
+
     @Test fun chargingStateSeparatesPowerAndCharging() {
         assertNull(classifyPhoneCharge(-1, BatteryManager.BATTERY_STATUS_CHARGING))
         assertEquals(PhoneChargeState.DISCONNECTED, classifyPhoneCharge(0, BatteryManager.BATTERY_STATUS_CHARGING))

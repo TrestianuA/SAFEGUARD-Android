@@ -117,6 +117,8 @@ internal data class PhoneCheckEvidence(
     val skipped: Boolean = false,
     val chargeState: PhoneChargeState? = null,
     val powerSource: Int = -1,
+    val batteryReading: BatteryCheckReading? = null,
+    val batterySeries: BatteryCheckSeries? = null,
     val wifiState: PhoneWifiState? = null,
     val wifiRssi: Int? = null,
     val wifiLinkMbps: Int? = null,
@@ -286,7 +288,7 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
         4 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else sensorEvidenceSummary(en, e)
         5 -> tr(en, "Maxim de atingeri simultane observat: ", "Observed maximum simultaneous touches: ") + e.count
         6 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else
-            chargeLabel(en, e.chargeState) + ". " + powerLabel(en, e.powerSource) + "."
+            chargeLabel(en, e.chargeState) + ". " + powerLabel(en, e.powerSource) + "." + batteryCheckSummary(en, e)
         9 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else
             wifiLabel(en, e.wifiState) +
                 (e.wifiRssi?.let { "\n" + tr(en, "Semnal recepționat: ", "Received signal: ") + it + " dBm" } ?: "") +
@@ -346,7 +348,7 @@ private fun reportEvidenceSource(en: Boolean, index: Int) = when (index) {
     0, 5 -> tr(en, "Evenimente de atingere raportate de Android.", "Touch events reported by Android.")
     1 -> tr(en, "Culori afișate și observația ta vizuală.", "Displayed colors and your visual observation.")
     4 -> tr(en, "Valori primite de la senzorii disponibili.", "Readings from available sensors.")
-    6 -> tr(en, "Starea alimentării și încărcării raportată de Android.", "Power and charging state reported by Android.")
+    6 -> tr(en, "Starea alimentării, nivelul, temperatura, tensiunea și curentul bateriei raportate de Android, dacă sunt disponibile.", "Android-reported power state, battery level, temperature, voltage and current where available.")
     9 -> tr(en, "Citiri Android; valorile testului de viteză extern sunt introduse manual, dacă există.", "Android readings; external speed test values are entered manually, if present.")
     10 -> tr(en, "Starea adaptorului și profilurilor audio, plus confirmarea ta.", "Adapter and audio profile state, plus your confirmation.")
     11 -> tr(en, "Eșantioane audio locale, starea redării și observația ta.", "Local audio samples, playback state and your observation.")
@@ -358,7 +360,7 @@ private fun reportCheckLimit(en: Boolean, index: Int) = when (index) {
     1 -> tr(en, "Nu verifică automat fiecare pixel, luminozitatea sau fidelitatea culorilor.", "Does not automatically check every pixel, brightness or color accuracy.")
     4 -> tr(en, "Citirile nu confirmă calibrarea sau răspunsul corect al fiecărui senzor.", "Readings do not confirm calibration or correct response of each sensor.")
     5 -> tr(en, "Numărul observat nu certifică limita maximă a ecranului.", "The observed count does not certify the screen's maximum limit.")
-    6 -> tr(en, "Nu măsoară puterea încărcării, sănătatea bateriei sau starea conectorului.", "Does not measure charging power, battery health or connector condition.")
+    6 -> tr(en, "Puterea netă estimată la baterie nu este puterea încărcătorului. Nu certifică sănătatea bateriei sau conectorul.", "Estimated net battery power is not charger output power. Does not certify battery health or port condition.")
     9 -> tr(en, "Nu măsoară nativ viteza internetului, pierderea pachetelor sau raza exactă în metri; citirile pot rata întreruperile.", "Does not natively measure internet speed, packet loss or exact range in meters; readings may miss interruptions.")
     10 -> tr(en, "Nu verifică toate profilurile, accesoriile, raza sau calitatea audio Bluetooth.", "Does not check every profile, accessory, range or Bluetooth audio quality.")
     11 -> tr(en, "Nu verifică separat toate microfoanele sau sensibilitatea calibrată.", "Does not check every microphone individually or calibrated sensitivity.")
@@ -481,19 +483,19 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
             report = true; test = -1; guided = false; retesting = false
         } else openTest(test + 1)
     }
-    val titles = if (english) listOf("Touchscreen", "Display", "Sensors", "Multitouch", "Charging", "Wi-Fi analyzer", "Bluetooth", "Microphone", "GPS")
-        else listOf("Ecran tactil", "Afișaj", "Senzori", "Multitouch", "Încărcare", "Analizor Wi-Fi", "Bluetooth", "Microfon", "GPS")
+    val titles = if (english) listOf("Touchscreen", "Display", "Sensors", "Multitouch", "Battery and charging", "Wi-Fi analyzer", "Bluetooth", "Microphone", "GPS")
+        else listOf("Ecran tactil", "Afișaj", "Senzori", "Multitouch", "Baterie și încărcare", "Analizor Wi-Fi", "Bluetooth", "Microfon", "GPS")
     val descriptions = if (english) listOf(
         "Check which areas receive touch input.", "Look for unusual spots or pixels using solid colors.",
         "Observe readings reported by available sensors.", "Check how many simultaneous touches Android reports.",
-        "Check whether Android detects power and reports charging.",
+        "Read battery and charging parameters and observe their variation.",
         "Understand signal strength, link speed and coverage.",
         "Review Bluetooth state and a connected audio accessory.", "Record and play a short local audio sample.",
         "Check satellite reception and estimated positioning accuracy."
     ) else listOf(
         "Verifică zonele în care sunt detectate atingerile.", "Caută vizual pete sau pixeli neobișnuiți folosind culori uniforme.",
         "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android.",
-        "Verifică dacă Android detectează alimentarea și raportează încărcarea.",
+        "Citește parametrii bateriei și încărcării și urmărește variația acestora.",
         "Înțelege puterea semnalului, viteza legăturii și acoperirea.",
         "Verifică starea Bluetooth și un accesoriu audio conectat.", "Înregistrează și redă local un sunet scurt.",
         "Verifică recepția sateliților și precizia estimată a localizării."
@@ -1017,38 +1019,188 @@ private fun MultiTouchCheck(en: Boolean, onCount: (Int) -> Unit) {
 }
 
 
+internal data class BatteryCheckReading(
+    val level: Int?,
+    val temperatureC: Double?,
+    val voltageV: Double?,
+    val currentMa: Double?,
+    val averageCurrentMa: Double?
+) {
+    val netWatts: Double? get() = if (voltageV != null && currentMa != null)
+        voltageV * currentMa / 1000.0 else null
+}
+internal data class BatteryCheckSeries(
+    val samples: Int,
+    val currentSamples: Int,
+    val minCurrentMa: Double?,
+    val maxCurrentMa: Double?,
+    val meanCurrentMa: Double?,
+    val minTempC: Double?,
+    val maxTempC: Double?,
+    val powerSourceChanged: Boolean,
+    val complete: Boolean
+)
+internal fun batteryCheckReading(level: Int, scale: Int, temperatureTenths: Int, voltageMv: Int,
+    currentUa: Int, averageUa: Int): BatteryCheckReading {
+    fun current(raw: Int) = raw.takeUnless { it == Int.MIN_VALUE || it == Int.MAX_VALUE }?.div(1000.0)
+    return BatteryCheckReading(
+        if (scale > 0 && level in 0..scale) (level.toDouble() * 100 / scale).toInt() else null,
+        temperatureTenths.takeIf { it in -1000..1500 }?.div(10.0),
+        voltageMv.takeIf { it in 1..30000 }?.div(1000.0),
+        current(currentUa), current(averageUa)
+    )
+}
+internal fun batterySeriesSummary(readings: List<Pair<Int, BatteryCheckReading>>, complete: Boolean): BatteryCheckSeries {
+    val currents = readings.mapNotNull { it.second.currentMa }
+    val temperatures = readings.mapNotNull { it.second.temperatureC }
+    return BatteryCheckSeries(readings.size, currents.size, currents.minOrNull(), currents.maxOrNull(),
+        currents.takeIf { it.isNotEmpty() }?.average(), temperatures.minOrNull(), temperatures.maxOrNull(),
+        readings.map { it.first }.filter { it >= 0 }.distinct().size > 1, complete && readings.size == 30)
+}
+private fun batteryNumber(en: Boolean, value: Double?, unit: String, digits: Int = 1): String =
+    value?.takeIf { it.isFinite() }?.let { String.format(if (en) Locale.US else Locale.forLanguageTag("ro-RO"), "%.${digits}f", it) + " " + unit }
+        ?: tr(en, "Indisponibil", "Unavailable")
+internal fun batteryCheckSummary(en: Boolean, e: PhoneCheckEvidence): String {
+    val reading = e.batteryReading ?: return ""
+    val series = e.batterySeries
+    return "\n" + tr(en, "Nivel baterie: ", "Battery level: ") + (reading.level?.let { "$it%" } ?: tr(en, "Indisponibil", "Unavailable")) +
+        "\n" + tr(en, "Temperatură baterie: ", "Battery temperature: ") + batteryNumber(en, reading.temperatureC, "°C") +
+        "\n" + tr(en, "Tensiune baterie: ", "Battery voltage: ") + batteryNumber(en, reading.voltageV, "V", 2) +
+        "\n" + tr(en, "Curent net instantaneu: ", "Instantaneous net current: ") + batteryNumber(en, reading.currentMa, "mA") +
+        "\n" + tr(en, "Curent mediu raportat de Android: ", "Android-reported average current: ") + batteryNumber(en, reading.averageCurrentMa, "mA") +
+        "\n" + tr(en, "Putere netă estimată la baterie: ", "Estimated net battery power: ") + batteryNumber(en, reading.netWatts, "W", 2) +
+        (series?.let {
+            "\n" + tr(en, "Serie: ", "Series: ") + it.samples + "/30 · " +
+                (if (it.complete) tr(en, "finalizată", "completed") else tr(en, "parțială", "partial")) +
+                "\n" + tr(en, "Citiri de curent: ", "Current readings: ") + it.currentSamples +
+                "\n" + tr(en, "Curent mediu al seriei: ", "Series mean current: ") + batteryNumber(en, it.meanCurrentMa, "mA") +
+                "\n" + tr(en, "Interval curent: ", "Current range: ") + batteryNumber(en, it.minCurrentMa, "mA") + " … " + batteryNumber(en, it.maxCurrentMa, "mA") +
+                "\n" + tr(en, "Interval temperatură: ", "Temperature range: ") + batteryNumber(en, it.minTempC, "°C") + " … " + batteryNumber(en, it.maxTempC, "°C") +
+                (if (it.powerSourceChanged) "\n" + tr(en, "Sursa de alimentare s-a schimbat în timpul seriei; nu compara direct media cu o serie stabilă.", "Power source changed during the series; do not directly compare its mean with a stable series.") else "")
+        } ?: "")
+}
+private fun readBatteryCheck(context: Context): PhoneCheckEvidence {
+    val intent = runCatching { context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }.getOrNull()
+    val plugged = intent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) ?: -1
+    val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+    val manager = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+    fun property(id: Int) = runCatching { manager?.getIntProperty(id) ?: Int.MIN_VALUE }.getOrDefault(Int.MIN_VALUE)
+    val reading = batteryCheckReading(
+        intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1,
+        intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1,
+        intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE,
+        intent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1) ?: -1,
+        property(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW),
+        property(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE)
+    )
+    return PhoneCheckEvidence(attempted = true, chargeState = classifyPhoneCharge(plugged, status),
+        powerSource = plugged, batteryReading = reading)
+}
+
+@Composable
+private fun BatterySeriesGraph(en: Boolean, values: List<Double?>, title: String, unit: String) {
+    val valid = values.filterNotNull()
+    if (valid.isEmpty()) return
+    val minValue = valid.minOrNull() ?: return
+    val maxValue = valid.maxOrNull() ?: return
+    val span = (maxValue - minValue).coerceAtLeast(1.0)
+    val low = minValue - (span - (maxValue - minValue)) / 2.0
+    Text(title, fontWeight = FontWeight.Bold, color = testNavy)
+    Text(tr(en, "Maxim: ", "Maximum: ") + batteryNumber(en, maxValue, unit), color = testNavy)
+    Canvas(Modifier.fillMaxWidth().height(104.dp).background(Color(0xFFF3FBF2))
+        .semantics { contentDescription = title + ". " +
+            tr(en, "Minim: ", "Minimum: ") + batteryNumber(en, minValue, unit) + ". " +
+            tr(en, "Maxim: ", "Maximum: ") + batteryNumber(en, maxValue, unit) }) {
+        val pad = 7.dp.toPx()
+        val w = (size.width - 2 * pad).coerceAtLeast(1f)
+        val h = (size.height - 2 * pad).coerceAtLeast(1f)
+        for (i in 0..4) {
+            val y = pad + h * i / 4
+            drawLine(Color(0xFFD4DED3), Offset(pad, y), Offset(pad + w, y), 1.dp.toPx())
+        }
+        fun point(i: Int, value: Double) = Offset(pad + w * i / 29f,
+            pad + h * (1.0 - (value - low) / span).toFloat().coerceIn(0f, 1f))
+        values.forEachIndexed { index, value ->
+            if (value != null) {
+                val p = point(index, value)
+                val previous = values.getOrNull(index - 1)
+                if (previous != null) drawLine(testGreen, point(index - 1, previous), p, 2.dp.toPx())
+                drawCircle(testGreen, 2.dp.toPx(), p)
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("0 s", style = MaterialTheme.typography.bodySmall)
+        Text("58 s", style = MaterialTheme.typography.bodySmall)
+    }
+    Text(tr(en, "Minim: ", "Minimum: ") + batteryNumber(en, minValue, unit), color = testNavy)
+    Text(tr(en, "Scară adaptată seriei; punctele lipsă nu sunt interpolate.", "Scale adapts to the series; missing points are not interpolated."), style = MaterialTheme.typography.bodySmall)
+}
+
 @Composable
 private fun ChargingCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
     val context = LocalContext.current
-    var level by remember { mutableStateOf<Int?>(null) }
+    val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
+    val publish by rememberUpdatedState(onEvidence)
+    var running by remember { mutableStateOf(false) }
+    var samples by remember { mutableStateOf<List<Pair<Int, BatteryCheckReading>>>(emptyList()) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) running = false
+        }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer) }
+    }
+    LaunchedEffect(running) {
+        if (running) {
+            for (i in 0 until 30) {
+                if (!running || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) break
+                val fresh = readBatteryCheck(context)
+                val reading = fresh.batteryReading ?: break
+                samples = samples + (fresh.powerSource to reading)
+                publish(fresh.copy(batterySeries = batterySeriesSummary(samples, samples.size == 30)))
+                if (i < 29) delay(2000)
+            }
+            running = false
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr(en, "1. Conectează un încărcător compatibil.\n2. Așteaptă ca telefonul să afișeze starea de încărcare.\n3. Apasă Citește starea. Poți repeta și după deconectare.",
-            "1. Connect a compatible charger.\n2. Wait for the phone to show its charging state.\n3. Tap Read status. You can repeat after disconnecting."))
-        Button(onClick = {
-            val reading = runCatching {
-                context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            }.getOrNull()
-            val plugged = reading?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) ?: -1
-            val status = reading?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-            val rawLevel = reading?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-            val scale = reading?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
-            level = if (rawLevel >= 0 && scale > 0 && rawLevel <= scale) (rawLevel.toDouble() * 100 / scale).toInt() else null
-            onEvidence(PhoneCheckEvidence(attempted = true, chargeState = classifyPhoneCharge(plugged, status), powerSource = plugged))
-        }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Citește starea", "Read status")) }
+        Text(tr(en, "Poți citi bateria fără încărcător. Pentru a verifica încărcarea, conectează un încărcător compatibil și așteaptă să apară starea de încărcare.",
+            "You can read battery data without a charger. To check charging, connect a compatible charger and wait for the charging state."))
+        Button(onClick = { samples = emptyList(); publish(readBatteryCheck(context)) }, enabled = !running,
+            modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Citește starea", "Read status")) }
+        OutlinedButton(onClick = {
+            if (running) running = false else if (lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
+                samples = emptyList()
+                publish(PhoneCheckEvidence(attempted = true))
+                running = true
+            }
+        }, enabled = lifecycle != null, modifier = Modifier.fillMaxWidth()) {
+            Text(if (running) tr(en, "Oprește monitorizarea", "Stop monitoring") else tr(en, "Monitorizează aproximativ 1 minut", "Monitor for about 1 minute"))
+        }
+        if (running) {
+            LinearProgressIndicator(progress = { samples.size / 30f }, modifier = Modifier.fillMaxWidth())
+            Text(tr(en, "Citiri programate: ", "Scheduled readings: ") + samples.size + "/30")
+        }
         if (evidence.attempted) {
             Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(chargeLabel(en, evidence.chargeState), color = testNavy, fontWeight = FontWeight.Bold)
                     Text(powerLabel(en, evidence.powerSource), color = testNavy)
-                    level?.let { Text(tr(en, "Nivel baterie: ", "Battery level: ") + it + "%", color = testNavy) }
-                    Text(tr(en, "Ultima citire, nu monitorizare continuă.", "Last reading, not continuous monitoring."), style = MaterialTheme.typography.bodySmall)
+                    Text(batteryCheckSummary(en, evidence).trim(), color = testNavy)
+                    Text(tr(en, "Curentul pozitiv indică flux net către baterie, iar cel negativ indică descărcare. Zero poate fi o citire reală. Valori indisponibile nu înseamnă defect.",
+                        "Positive current indicates net flow into the battery, negative current indicates discharge. Zero can be a real reading. Unavailable values do not mean a fault."), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
-        Text(recheckAdvice(en, 6), color = testNavy)
-        Text(tr(en, "Testul nu măsoară viteza reală de încărcare, puterea în wați, starea bateriei sau integritatea portului. Încărcarea completă, limitele de protecție și temperatura pot influența rezultatul.",
-            "This check does not measure charging speed, watts, battery health or port integrity. Full charge, protection limits and temperature may affect the result."), style = MaterialTheme.typography.bodySmall)
+        BatterySeriesGraph(en, samples.map { it.second.currentMa }, tr(en, "Evoluția curentului net", "Net current trend"), "mA")
+        BatterySeriesGraph(en, samples.map { it.second.temperatureC }, tr(en, "Evoluția temperaturii bateriei", "Battery temperature trend"), "°C")
+        Text(tr(en, "Pentru comparații, folosește același nivel aproximativ al bateriei, temperatură și condiții de utilizare. Monitorizarea se oprește la ieșire sau în fundal. Nu încălzi intenționat telefonul.",
+            "For comparisons, use approximately the same battery level, temperature and usage conditions. Monitoring stops on exit or in the background. Do not deliberately heat the phone."), color = testNavy)
+        if (evidence.attempted && evidence.chargeState == PhoneChargeState.NOT_CHARGING) Text(recheckAdvice(en, 6), color = testNavy)
+        Text(tr(en, "Puterea netă estimată este tensiunea bateriei înmulțită cu curentul net. Nu este puterea livrată de încărcător. Citirile pot fi întârziate sau limitate de telefon; media seriei nu certifică viteza încărcării, sănătatea bateriei sau portul. Raportul păstrează criteriul verificării încărcării.",
+            "Estimated net battery power is battery voltage multiplied by net current. It is not charger output power. Readings may be delayed or limited by the phone; the series mean does not certify charging speed, battery health or the port. The report retains the charging check criterion."), style = MaterialTheme.typography.bodySmall)
     }
 }
 
