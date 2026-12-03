@@ -809,11 +809,11 @@ internal fun phoneSensorAxisCount(index: Int): Int = when (index) {
 }
 internal data class PhoneSensorSample(val timeNs: Long, val values: List<Float>)
 // Keep only a bounded, recent history. Actual event timestamps drive the time axis.
-internal fun appendPhoneSensorSample(previous: List<PhoneSensorSample>, sample: PhoneSensorSample, axes: Int): List<PhoneSensorSample> {
+internal fun appendPhoneSensorSample(previous: List<PhoneSensorSample>, sample: PhoneSensorSample, axes: Int, onChange: Boolean = false): List<PhoneSensorSample> {
     if (axes !in listOf(1, 3) || sample.timeNs <= 0L || sample.values.size != axes ||
         sample.values.any { !it.isFinite() }) return previous
     val last = previous.lastOrNull()
-    if (last != null && (sample.timeNs <= last.timeNs || sample.timeNs - last.timeNs < 200_000_000L)) return previous
+    if (last != null && (sample.timeNs <= last.timeNs || (!onChange && sample.timeNs - last.timeNs < 200_000_000L))) return previous
     return (previous.filter { sample.timeNs - it.timeNs <= 12_000_000_000L } + sample).takeLast(60)
 }
 internal fun phoneSensorMagnitude(values: List<Float>): Double? =
@@ -983,9 +983,9 @@ private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
                         else if (reactionMask and bit == 0 && sensorReactionObserved(index, first, values))
                             reactionMask = reactionMask or bit
                         val history = histories[type].orEmpty()
-                        val next = appendPhoneSensorSample(history, PhoneSensorSample(event.timestamp, values), expected)
+                        val next = appendPhoneSensorSample(history, PhoneSensorSample(event.timestamp, values), expected, onChange = index == 2 || index == 3)
                         if (next !== history) histories = histories + (type to next)
-                        if (next !== history || first == null || reactionMask != oldMask) readings = readings + (type to values)
+                        if (next !== history || index == 2 || index == 3 || first == null || reactionMask != oldMask) readings = readings + (type to values)
                         if (first == null || reactionMask != oldMask) publishSensorCount()
                     }
                 }

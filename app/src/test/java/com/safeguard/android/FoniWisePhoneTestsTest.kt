@@ -409,6 +409,8 @@ class FoniWisePhoneTestsTest {
         val history = appendPhoneSensorSample(emptyList(), first, 1)
         assertEquals(listOf(first), history)
         assertEquals(history, appendPhoneSensorSample(history, first.copy(timeNs = 1_100_000_000L), 1))
+        val change = first.copy(timeNs = 1_100_000_000L, values = listOf(0f))
+        assertEquals(listOf(first, change), appendPhoneSensorSample(history, change, 1, onChange = true))
         assertEquals(history, appendPhoneSensorSample(history, first.copy(timeNs = 900_000_000L), 1))
         assertEquals(history, appendPhoneSensorSample(history, first.copy(timeNs = 2_000_000_000L, values = listOf(Float.NaN)), 1))
         var recent = history
