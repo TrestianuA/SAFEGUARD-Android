@@ -82,6 +82,7 @@ internal class AutonomySession {
     fun saveBaseline(run: AutonomyRun) { clear(); before = run }
     fun choose(value: AutonomyAction) { action = value; confirmed = false; after = null }
     fun confirm(value: Boolean) { confirmed = value; if (!value) after = null }
+    fun beginAfter() { after = null }
     fun saveAfter(run: AutonomyRun) { if (before != null && action != null && confirmed) after = run }
     fun clear() { before = null; after = null; action = null; confirmed = false }
 }
@@ -150,7 +151,7 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
     }
     fun start(value: Int) {
         if (running || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) return
-        if (value == 1) session.clear()
+        if (value == 1) session.clear() else session.beginAfter()
         progress = 0; interrupted = false; phase = value
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -214,8 +215,15 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                         if (limit != null) Text(limitLabel(en, limit), color = autonomyNavy)
                         else {
                             val difference = comparison.differenceMa!!
+                            val scale = maxOf(before.meanMa!!, after.meanMa!!)
+                            Text(at(en, "Înainte", "Before") + ": " + num(en, before.meanMa) + " mA", color = autonomyNavy)
+                            LinearProgressIndicator(progress = { (before.meanMa / scale).toFloat().coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth(), color = autonomyNavy, trackColor = Color(0xFFD4DED3))
+                            Text(at(en, "După", "After") + ": " + num(en, after.meanMa) + " mA", color = autonomyNavy)
+                            LinearProgressIndicator(progress = { (after.meanMa / scale).toFloat().coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth(), color = if (difference > 0) autonomyGreen else autonomyNavy, trackColor = Color(0xFFD4DED3))
                             Text(at(en, "Diferență înainte − după: ", "Before − after difference: ") + num(en, difference) + " mA", color = autonomyNavy)
-                            Text(at(en, "Reducere relativă (semn negativ = creștere): ", "Relative reduction (negative = increase): ") + num(en, comparison.reductionPercent) + "%", fontWeight = FontWeight.Bold, color = autonomyGreen)
+                            Text(at(en, "Reducere relativă (semn negativ = creștere): ", "Relative reduction (negative = increase): ") + num(en, comparison.reductionPercent) + "%", fontWeight = FontWeight.Bold, color = if (difference > 0) autonomyGreen else autonomyNavy)
                             Text(at(en, "Valabilă doar pentru aceste intervale. Repetă pentru a verifica dacă diferența se menține; nu demonstrează singură o relație cauzală.", "Applies only to these intervals. Repeat to see if the difference persists; it does not alone establish causation."), color = autonomyNavy)
                         }
                     }
