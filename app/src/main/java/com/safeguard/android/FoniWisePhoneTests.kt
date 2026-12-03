@@ -19,7 +19,9 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.view.HapticFeedbackConstants
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -146,7 +148,8 @@ internal data class PhoneCheckEvidence(
     val gpsFirstFixMs: Long? = null,
     val gpsMockSeen: Boolean = false,
     val gpsStatusUnavailable: Boolean = false,
-    val speakerGeneratorUnavailable: Boolean = false
+    val speakerGeneratorUnavailable: Boolean = false,
+    val vibrationUnavailable: Boolean = false
 )
 internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, REVIEW, UNAVAILABLE }
 
@@ -199,7 +202,7 @@ internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStat
         }
         2, 3 -> when {
             !e.attempted -> PhoneCheckStatus.NOT_DONE
-            test == 2 && e.speakerGeneratorUnavailable -> PhoneCheckStatus.UNAVAILABLE
+            (test == 2 && e.speakerGeneratorUnavailable) || (test == 3 && e.vibrationUnavailable) -> PhoneCheckStatus.UNAVAILABLE
             !e.accepted || e.observation == 1 -> PhoneCheckStatus.REVIEW
             e.observation == 0 -> PhoneCheckStatus.OBSERVED
             else -> PhoneCheckStatus.INCOMPLETE
@@ -311,13 +314,14 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
             observation(tr(en, "Nu ai observat probleme vizuale.", "You observed no visual issues."),
                 tr(en, "Ai observat o posibilă problemă.", "You observed a possible issue."))
         2, 3 -> if (!e.attempted) tr(en, "Nu ai pornit testul.", "You did not start the check.") else if (test == 2 && e.speakerGeneratorUnavailable)
-            tr(en, "Generatorul audio nu a putut fi inițializat. Difuzorul nu a fost verificat.", "The audio generator could not be initialized. The speaker was not checked.") else
+            tr(en, "Generatorul audio nu a putut fi inițializat. Difuzorul nu a fost verificat.", "The audio generator could not be initialized. The speaker was not checked.") else if (test == 3 && e.vibrationUnavailable)
+            tr(en, "Motorul de vibrații nu este disponibil pentru test.", "The vibration motor is unavailable for testing.") else
             (if (e.accepted) tr(en, "Comanda acceptată. ", "Command accepted. ")
                 else tr(en, "Comanda neconfirmată. ", "Command not confirmed. ")) +
             (if (test == 2) observation(tr(en, "Ai auzit sunetul.", "You heard the tone."),
                 tr(en, "Nu ai auzit sunetul.", "You did not hear the tone."))
-            else observation(tr(en, "Ai simțit impulsul.", "You felt the pulse."),
-                tr(en, "Nu ai simțit impulsul.", "You did not feel the pulse.")))
+            else observation(tr(en, "Ai simțit vibrația.", "You felt the vibration."),
+                tr(en, "Nu ai simțit vibrația.", "You did not feel the vibration.")))
         4 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else
             tr(en, "Senzori cu valori primite: ", "Sensors with readings received: ") + e.count + "/" + e.available +
                 tr(en, " detectați dintre cei 4 verificați. Nu este test de calibrare.", " detected out of the 4 checked. Not a calibration test.")
@@ -366,8 +370,8 @@ private fun recheckAdvice(en: Boolean, test: Int) = when (test) {
         "Inspect all five colors. If a spot persists after gently cleaning the screen, seek professional service.")
     2 -> tr(en, "Verifică volumul media și deconectează căștile ori dispozitivele audio Bluetooth.",
         "Check media volume and disconnect headphones or Bluetooth audio devices.")
-    3 -> tr(en, "Verifică dacă feedbackul haptic este activ în Android, apoi repetă testul.",
-        "Check whether haptic feedback is enabled in Android, then repeat the check.")
+    3 -> tr(en, "Verifică setările de vibrație din Android și repetă testul în condiții potrivite.",
+        "Check Android vibration settings and repeat the check under suitable conditions.")
     4 -> tr(en, "Mișcă ușor telefonul, schimbă lumina sau apropie mâna de senzor. Unele modele nu includ toți senzorii.",
         "Move the phone gently, change the light or move a hand near the sensor. Some models lack certain sensors.")
     5 -> tr(en, "Încearcă două sau mai multe degete în interiorul zonei de test, fără gesturi de sistem.",
@@ -550,7 +554,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
         else listOf("Ecran tactil", "Afișaj", "Difuzor", "Vibrații", "Senzori", "Multitouch", "Încărcare", "Butoane de volum", "Lanternă", "Analizor Wi-Fi", "Bluetooth", "Microfon", "Camera din spate", "Camera frontală", "GPS")
     val descriptions = if (english) listOf(
         "Check which areas receive touch input.", "Look for unusual spots or pixels using solid colors.",
-        "Listen to a short test tone.", "Check whether you feel a short haptic pulse.",
+        "Listen to a short test tone.", "Check whether you feel a vibration lasting about 3 seconds.",
         "Observe readings reported by available sensors.", "Check how many simultaneous touches Android reports.",
         "Check whether Android detects power and reports charging.", "Check whether Android delivers volume key events.",
         "Check the flashlight using Android Quick Settings.", "Understand signal strength, link speed and coverage.",
@@ -559,7 +563,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
         "Check satellite reception and estimated positioning accuracy."
     ) else listOf(
         "Verifică zonele în care sunt detectate atingerile.", "Caută vizual pete sau pixeli neobișnuiți folosind culori uniforme.",
-        "Ascultă un sunet scurt de test.", "Verifică dacă simți un impuls haptic scurt.",
+        "Ascultă un sunet scurt de test.", "Verifică dacă simți o vibrație de aproximativ 3 secunde.",
         "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android.",
         "Verifică dacă Android detectează alimentarea și raportează încărcarea.", "Verifică dacă Android transmite evenimentele butoanelor de volum.",
         "Verifică lanterna folosind Setările rapide Android.", "Înțelege puterea semnalului, viteza legăturii și acoperirea.",
@@ -900,24 +904,61 @@ private fun SpeakerCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: 
     }
 }
 
+@Suppress("DEPRECATION")
 @Composable
 private fun VibrationCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
-    val view = LocalView.current
+    val context = LocalContext.current
+    val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
+    val vibrator = remember(context) {
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+            else context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }.getOrNull()
+    }
+    val requestedHere = remember { booleanArrayOf(false) }
     var message by remember { mutableStateOf("") }
+    fun stopVibration() {
+        if (requestedHere[0]) {
+            runCatching { vibrator?.cancel() }
+            requestedHere[0] = false
+        }
+    }
+    DisposableEffect(lifecycle, vibrator) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) stopVibration()
+        }
+        lifecycle?.addObserver(observer)
+        onDispose {
+            lifecycle?.removeObserver(observer)
+            stopVibration()
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr(en, "Apasă butonul pentru un impuls haptic scurt, dacă telefonul și setările Android îl permit.",
-            "Tap the button for a short haptic pulse if your phone and Android settings allow it."))
+        Text(tr(en, "Ține telefonul în mână și apasă butonul pentru o vibrație de aproximativ 3 secunde.",
+            "Hold the phone in your hand and tap the button for a vibration lasting about 3 seconds."))
         Button(onClick = {
-            val requested = view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            onEvidence(PhoneCheckEvidence(attempted = true, accepted = requested))
-            message = if (requested) tr(en, "Android a acceptat solicitarea. Confirmă dacă ai simțit vibrația.", "Android accepted the request. Confirm whether you felt the vibration.")
-                else tr(en, "Impulsul nu a fost confirmat de Android. Verifică setările de vibrație.", "Android did not confirm the pulse. Check vibration settings.")
-        }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Testează vibrația", "Test vibration")) }
+            stopVibration()
+            val supported = runCatching { vibrator?.hasVibrator() == true }.getOrDefault(false)
+            val requested = supported && lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true &&
+                runCatching {
+                    checkNotNull(vibrator).vibrate(VibrationEffect.createOneShot(3000L, VibrationEffect.DEFAULT_AMPLITUDE))
+                    requestedHere[0] = true
+                    true
+                }.getOrDefault(false)
+            onEvidence(PhoneCheckEvidence(attempted = true, accepted = requested, vibrationUnavailable = !supported))
+            message = when {
+                !supported -> tr(en, "Motorul de vibrații nu este disponibil pentru test.", "The vibration motor is unavailable for testing.")
+                requested -> tr(en, "Comanda de vibrație a fost trimisă. Confirmă dacă ai simțit vibrația.", "The vibration command was sent. Confirm whether you felt the vibration.")
+                else -> tr(en, "Comanda de vibrație nu a putut fi trimisă. Verifică setările și repetă testul.", "The vibration command could not be sent. Check settings and retry.")
+            }
+        }, enabled = lifecycle != null, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Testează vibrația", "Test vibration")) }
         if (message.isNotBlank()) Text(message)
-        if (evidence.attempted) ManualResult(en, "Am simțit vibrația", "I felt the vibration", "Nu am simțit vibrația", "I did not feel the vibration",
-            evidence.observation) { onEvidence(evidence.copy(observation = it)) }
-        Text(tr(en, "Testul folosește feedbackul haptic al sistemului și respectă preferințele telefonului. Lipsa vibrației nu dovedește o defecțiune.",
-            "This uses system haptic feedback and respects device preferences. No vibration does not prove a fault."), style = MaterialTheme.typography.bodySmall)
+        if (evidence.attempted && evidence.accepted && !evidence.vibrationUnavailable)
+            ManualResult(en, "Am simțit vibrația", "I felt the vibration", "Nu am simțit vibrația", "I did not feel the vibration",
+                evidence.observation) { onEvidence(evidence.copy(observation = it)) }
+        Text(tr(en, "Testul solicită o vibrație unică, cu intensitatea implicită a telefonului, fără să modifice setările Android. Lipsa vibrației nu dovedește o defecțiune.",
+            "The check requests a single vibration at the phone's default strength without changing Android settings. No vibration does not prove a fault."), style = MaterialTheme.typography.bodySmall)
     }
 }
 

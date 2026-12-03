@@ -69,6 +69,17 @@ class FoniWisePhoneTestsTest {
         }
     }
 
+    @Test fun unavailableVibrationMotorIsDistinctFromNegativeObservation() {
+        val unavailable = PhoneCheckEvidence(attempted = true, vibrationUnavailable = true)
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(3, unavailable))
+        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(3, unavailable.copy(accepted = true, observation = 0)))
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(3, PhoneCheckEvidence(attempted = true, accepted = true, observation = 1)))
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(3, PhoneCheckEvidence(attempted = true)))
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(3, PhoneCheckEvidence(attempted = true, accepted = true, observation = 0)))
+        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(3, PhoneCheckEvidence(attempted = true, accepted = true, observation = 2)))
+        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(2, unavailable))
+    }
+
     @Test fun sensorAbsenceIsNotAFailureAndPartialReadingsStayIncomplete() {
         assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(4, PhoneCheckEvidence(attempted = true)))
         assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(4, PhoneCheckEvidence(attempted = true, available = 3)))
