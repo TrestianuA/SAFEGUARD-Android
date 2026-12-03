@@ -871,14 +871,15 @@ private fun SpeakerCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: 
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr(en, "Redă un sunet de aproximativ o secundă. Ține telefonul la o distanță confortabilă; reglează volumul media dacă este necesar.",
-            "Play a tone lasting about one second. Hold the phone at a comfortable distance; adjust media volume if needed."))
+        Text(tr(en, "Redă un sunet de aproximativ 3 secunde. Ține telefonul la o distanță confortabilă; reglează volumul media dacă este necesar.",
+            "Play a tone lasting about 3 seconds. Hold the phone at a comfortable distance; adjust media volume if needed."))
         Text(tr(en, "Pentru difuzorul telefonului, deconectează căștile sau dispozitivele audio Bluetooth. Sunetul urmează ieșirea audio Android.",
             "For the phone speaker, disconnect headphones or Bluetooth audio devices. Audio follows Android's current output."))
         Button(onClick = {
-            if (generator[0] == null) generator[0] = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 35) }.getOrNull()
+            if (generator[0] == null) generator[0] = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 50) }.getOrNull()
             val device = generator[0]
-            val started = runCatching { device?.startTone(ToneGenerator.TONE_PROP_BEEP, 1000) == true }.getOrDefault(false)
+            // Use a continuous tone; TONE_PROP_BEEP is intrinsically only 35 ms.
+            val started = runCatching { device?.startTone(ToneGenerator.TONE_DTMF_5, 3000) == true }.getOrDefault(false)
             onEvidence(PhoneCheckEvidence(attempted = true, accepted = started, speakerGeneratorUnavailable = device == null))
             message = when {
                 device == null -> tr(en, "Generator audio indisponibil. Poți încerca din nou; aceasta nu dovedește o defecțiune a difuzorului.", "Audio generator unavailable. You can try again; this does not prove a speaker fault.")
