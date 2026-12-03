@@ -62,7 +62,7 @@ private val testPale = Color(0xFFE7F8DB)
 private const val TEST_COLUMNS = 6
 private const val TEST_ROWS = 8
 // Stable component identifiers; retired checks 2, 3, 7, 8, 12, 13 are not selectable.
-internal val PHONE_CHECK_IDS = listOf(0, 1, 4, 5, 6, 9, 10, 11, 14)
+internal val PHONE_CHECK_IDS = listOf(0, 1, 4, 5, 6, 9, 10, 11, 14, 15)
 internal val PHONE_CHECK_COUNT = PHONE_CHECK_IDS.size
 
 internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int? {
@@ -120,6 +120,7 @@ internal data class PhoneCheckEvidence(
     val powerSource: Int = -1,
     val batteryReading: BatteryCheckReading? = null,
     val batterySeries: BatteryCheckSeries? = null,
+    val mobileReport: MobileReport? = null,
     val wifiState: PhoneWifiState? = null,
     val wifiRssi: Int? = null,
     val wifiLinkMbps: Int? = null,
@@ -225,6 +226,7 @@ internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStat
         10 -> bluetoothCheckStatus(e)
         11 -> microphoneCheckStatus(e)
         14 -> gpsCheckStatus(e)
+        15 -> mobileCheckStatus(e)
         else -> PhoneCheckStatus.NOT_DONE
     }
 }
@@ -314,6 +316,7 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
                 tr(en, " Nu este o măsurătoare a nivelului sonor în cameră.", " Not a room sound-level measurement.")
         }
         14 -> gpsEvidenceLabel(en, e)
+        15 -> mobileReportText(en, e.mobileReport)
         else -> ""
     }
 }
@@ -334,6 +337,7 @@ private fun recheckAdvice(en: Boolean, test: Int) = when (test) {
         "Check Bluetooth in Settings, connect a known audio accessory and retry. Other profiles, including some LE Audio accessories, may not appear in this check.")
     11 -> tr(en, "Verifică permisiunea și comutatorul de microfon din Android, deconectează accesoriile audio și repetă într-un loc liniștit. Verifică și volumul media.",
         "Check Android microphone permission and privacy toggle, disconnect audio accessories and retry in a quiet place. Also check media volume.")
+    15 -> tr(en, "Verifică permisiunea de localizare precisă, localizarea Android și disponibilitatea rețelei. Repetă într-un loc sigur, fără a schimba automat setările.", "Check precise location permission, Android location and network availability. Repeat in a safe place; settings are not changed automatically.")
     14 -> tr(en, "Verifică localizarea și permisiunea precisă. Repetă testul în aer liber, într-un loc sigur, cu vedere deschisă spre cer. Lipsa unei poziții în 60 de secunde nu dovedește o defecțiune.",
         "Check location settings and precise permission. Retry outdoors in a safe place with an open view of the sky. No fix within 60 seconds does not prove a fault.")
     else -> ""
@@ -354,6 +358,7 @@ private fun reportEvidenceSource(en: Boolean, index: Int) = when (index) {
     9 -> tr(en, "Citiri Android; valorile testului de viteză extern sunt introduse manual, dacă există.", "Android readings; external speed test values are entered manually, if present.")
     10 -> tr(en, "Starea adaptorului și profilurilor audio, plus confirmarea ta.", "Adapter and audio profile state, plus your confirmation.")
     11 -> tr(en, "Eșantioane audio locale, starea redării și observația ta.", "Local audio samples, playback state and your observation.")
+    15 -> tr(en, "Citiri radio raportate de Android, fără identități celulare sau coordonate.", "Android-reported radio readings, without cell identities or coordinates.")
     14 -> tr(en, "Poziție nouă și valori estimate raportate de Android, fără coordonate în raport.", "New fix and estimated values reported by Android, without coordinates in the report.")
     else -> ""
 }
@@ -366,6 +371,7 @@ private fun reportCheckLimit(en: Boolean, index: Int) = when (index) {
     9 -> tr(en, "Nu măsoară nativ viteza internetului, pierderea pachetelor sau raza exactă în metri; citirile pot rata întreruperile.", "Does not natively measure internet speed, packet loss or exact range in meters; readings may miss interruptions.")
     10 -> tr(en, "Nu verifică toate profilurile, accesoriile, raza sau calitatea audio Bluetooth.", "Does not check every profile, accessory, range or Bluetooth audio quality.")
     11 -> tr(en, "Nu verifică separat toate microfoanele sau sensibilitatea calibrată.", "Does not check every microphone individually or calibrated sensitivity.")
+    15 -> tr(en, "Nu certifică viteza internetului, apelurile, acoperirea în metri, SIM-ul sau celula utilizată pentru date.", "Does not certify internet speed, calls, coverage in meters, SIM or the cell carrying data.")
     14 -> tr(en, "Precizia este o estimare Android, nu eroarea reală măsurată; nu certifică navigația.", "Accuracy is an Android estimate, not measured actual error; it does not certify navigation.")
     else -> ""
 }
@@ -381,8 +387,8 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr(en, "Rezumatul sesiunii", "Session summary"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = testNavy)
-        Text(tr(en, "Raport orientativ, nu certificat de funcționare. Cele 9 verificări nu acoperă toate componentele sau defectele ascunse.",
-            "Informational report, not a certificate of operation. The 9 checks do not cover every component or hidden fault."), color = testNavy)
+        Text(tr(en, "Raport orientativ, nu certificat de funcționare. Cele 10 verificări nu acoperă toate componentele sau defectele ascunse.",
+            "Informational report, not a certificate of operation. The 10 checks do not cover every component or hidden fault."), color = testNavy)
         Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(tr(en, "Intrări înregistrate: ", "Recorded entries: ") + results.count { it != null } + "/" + PHONE_CHECK_COUNT,
@@ -485,22 +491,24 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
             report = true; test = -1; guided = false; retesting = false
         } else openTest(test + 1)
     }
-    val titles = if (english) listOf("Touchscreen", "Display", "Sensors", "Multitouch", "Battery and charging", "Wi-Fi analyzer", "Bluetooth", "Microphone", "GPS")
-        else listOf("Ecran tactil", "Afișaj", "Senzori", "Multitouch", "Baterie și încărcare", "Analizor Wi-Fi", "Bluetooth", "Microfon", "GPS")
+    val titles = if (english) listOf("Touchscreen", "Display", "Sensors", "Multitouch", "Battery and charging", "Wi-Fi analyzer", "Bluetooth", "Microphone", "GPS", "Mobile network analyzer")
+        else listOf("Ecran tactil", "Afișaj", "Senzori", "Multitouch", "Baterie și încărcare", "Analizor Wi-Fi", "Bluetooth", "Microfon", "GPS", "Analizor rețea mobilă")
     val descriptions = if (english) listOf(
         "Check which areas receive touch input.", "Look for unusual spots or pixels using solid colors.",
         "Observe readings reported by available sensors.", "Check how many simultaneous touches Android reports.",
         "Read battery and charging parameters and observe their variation.",
         "Understand signal strength, link speed and coverage.",
         "Review Bluetooth state and a connected audio accessory.", "Record and play a short local audio sample.",
-        "Check satellite reception and estimated positioning accuracy."
+        "Check satellite reception and estimated positioning accuracy.",
+        "Observe available LTE and 5G NR signal metrics and compare locations."
     ) else listOf(
         "Verifică zonele în care sunt detectate atingerile.", "Caută vizual pete sau pixeli neobișnuiți folosind culori uniforme.",
         "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android.",
         "Citește parametrii bateriei și încărcării și urmărește variația acestora.",
         "Înțelege puterea semnalului, viteza legăturii și acoperirea.",
         "Verifică starea Bluetooth și un accesoriu audio conectat.", "Înregistrează și redă local un sunet scurt.",
-        "Verifică recepția sateliților și precizia estimată a localizării."
+        "Verifică recepția sateliților și precizia estimată a localizării.",
+        "Observă valorile de semnal LTE și 5G NR disponibile și compară locuri."
     )
     val back: () -> Unit = {
         when {
@@ -574,6 +582,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                         10 -> BluetoothPhoneCheck(english, evidence) { evidence = it }
                         11 -> MicrophonePhoneCheck(english, evidence) { evidence = it }
                         14 -> GpsPhoneCheck(english, evidence) { evidence = it }
+                        15 -> MobileNetworkCheck(english, evidence) { evidence = it }
                         else -> Unit
                     }
                 }
@@ -612,7 +621,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                         Text(if (started) tr(english, "Continuă verificarea telefonului", "Continue phone check")
                             else tr(english, "Verificare completă a telefonului", "Complete phone check"), fontWeight = FontWeight.Bold, color = testNavy)
                         Text(if (started) tr(english, "Deschide raportul și alege verificarea următoare. Rezultatele curente sunt păstrate.", "Open the report and choose the next check. Current results are retained.")
-                            else tr(english, "Parcurge cele 9 teste, pas cu pas, apoi consultă raportul.", "Go through all 9 checks step by step, then review the report."), color = testNavy)
+                            else tr(english, "Parcurge cele 10 teste, pas cu pas, apoi consultă raportul.", "Go through all 10 checks step by step, then review the report."), color = testNavy)
                     }
                 }
                  Text(tr(english, "Teste individuale", "Individual checks"), fontWeight = FontWeight.Bold, color = testNavy)
