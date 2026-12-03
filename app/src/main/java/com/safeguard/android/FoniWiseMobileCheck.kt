@@ -158,6 +158,7 @@ internal fun MobileNetworkCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvi
     var b by remember { mutableStateOf<MobileCell?>(null) }
     var details by remember { mutableStateOf(false) }
     val report = evidence.mobileReport
+    val latestReport by rememberUpdatedState(report)
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         // User explicitly starts a read after permission is granted; no automatic scan.
         if (!hasFine(context)) publish(PhoneCheckEvidence(attempted = true, mobileReport = MobileReport(MobileSnapshot(MobileState.PERMISSION))))
@@ -167,7 +168,7 @@ internal fun MobileNetworkCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvi
             if (event == Lifecycle.Event.ON_PAUSE) mode = 0
             if (event == Lifecycle.Event.ON_RESUME && !hasFine(context)) {
                 points = emptyList(); a = null; b = null
-                if (report != null) publish(PhoneCheckEvidence(attempted = true, mobileReport = MobileReport(MobileSnapshot(MobileState.PERMISSION))))
+                if (latestReport != null) publish(PhoneCheckEvidence(attempted = true, mobileReport = MobileReport(MobileSnapshot(MobileState.PERMISSION))))
             }
         }
         lifecycle?.addObserver(observer)
@@ -179,10 +180,11 @@ internal fun MobileNetworkCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvi
         if (active == 2) points = emptyList()
         var stamp: Long? = null
         var rat: MobileRat? = null
-        for (i in 0 until if (active == 2) 30 else 1) {
+        for (i in 0 until (if (active == 2) 30 else 1)) {
             if (mode != active || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) break
-            val snap = withContext(Dispatchers.IO) { readMobile(context) }
-            if (mode != active || lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED).not()) break
+            val result = withContext(Dispatchers.IO) { readMobile(context) }
+            if (mode != active || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) break
+            val snap = if (!hasFine(context) && result.state != MobileState.NO_RADIO) MobileSnapshot(MobileState.PERMISSION) else result
             if (snap.state == MobileState.PERMISSION) { a = null; b = null; points = emptyList() }
             if (active == 2 && snap.state != MobileState.PERMISSION) {
                 val point = mobileSeriesPoint(snap, stamp, rat)
@@ -198,6 +200,11 @@ internal fun MobileNetworkCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvi
     }
     fun start(value: Int) {
         if (mode != 0 || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) return
+        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) {
+            a = null; b = null; points = emptyList()
+            publish(PhoneCheckEvidence(attempted = true, mobileReport = MobileReport(MobileSnapshot(MobileState.NO_RADIO))))
+            return
+        }
         if (!hasFine(context)) {
             a = null; b = null; points = emptyList()
             publish(PhoneCheckEvidence(attempted = true, mobileReport = MobileReport(MobileSnapshot(MobileState.PERMISSION))))
@@ -208,6 +215,10 @@ internal fun MobileNetworkCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvi
         // Clear displayed snapshot during a new attempt; keep comparison points only.
         publish(PhoneCheckEvidence(attempted = true, mobileReport = MobileReport(MobileSnapshot(MobileState.UNAVAILABLE), pointA = a, pointB = b)))
         mode = value
+    }
+    fun currentCandidate(): MobileCell? = latestReport?.snapshot?.let(::mobileUnique)?.takeIf {
+        hasFine(context) && locationOn(context) != false &&
+            mobileAge(it.stamp, SystemClock.elapsedRealtime())?.let { age -> age <= 15000L } == true
     }
     fun savePoints() {
         val snap = report?.snapshot ?: return
@@ -258,10 +269,22 @@ internal fun MobileNetworkCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvi
         Text(mt(en, "Compară două locuri", "Compare two locations"), fontWeight = FontWeight.Bold)
         Text(mt(en, "Citește semnalul în locul A, salvează punctul, apoi repetă în locul B. Păstrează același SIM și aceeași configurare. Nu compara direct LTE cu NR. Deplasarea trebuie să fie sigură.",
             "Read signal at location A, save the point, then repeat at B. Keep the same SIM and configuration. Do not compare LTE directly with NR. Move only when safe."))
-        val candidate = report?.snapshot?.let(::mobileUnique)?.takeIf { mobileAge(it.stamp, SystemClock.elapsedRealtime())?.let { age -> age <= 15000L } == true }
-        OutlinedButton(onClick = { a = candidate; b = null; savePoints() }, enabled = mode == 0 && candidate != null, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Salvează punctul A (înlocuiește comparația)", "Save point A (replaces comparison)")) }
-        OutlinedButton(onClick = { b = candidate; savePoints() }, enabled = mode == 0 && mobilePointDelta(a, candidate) != null, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Salvează punctul B", "Save point B")) }
+        val candidate = currentCandidate()
+        var expired by remember { mutableStateOf(false) }
+        OutlinedButton(onClick = {
+            val current = currentCandidate()
+            expired = current == null
+            if (current != null) { a = current; b = null; savePoints() }
+        }, enabled = mode == 0 && candidate != null, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Salvează punctul A (înlocuiește comparația)", "Save point A (replaces comparison)")) }
+        OutlinedButton(onClick = {
+            val current = currentCandidate()
+            expired = mobilePointDelta(a, current) == null
+            if (!expired) { b = current; savePoints() }
+        }, enabled = mode == 0 && mobilePointDelta(a, candidate) != null, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Salvează punctul B", "Save point B")) }
+        LaunchedEffect(report?.snapshot) { expired = false }
+        if (expired) Text(mt(en, "Citirea nu mai este potrivită pentru comparație; citește din nou semnalul.", "The reading is no longer suitable for comparison; read the signal again."), color = mobileNavy)
         if (a != null) OutlinedButton(onClick = { a = null; b = null; savePoints() }, enabled = mode == 0, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Șterge punctele", "Clear points")) }
+        Text(mt(en, "Android poate returna citiri din cache. Actualizările nu sunt garantate; citirile repetate cu același marcaj temporal nu sunt numărate ca noi.", "Android may return cached readings. Updates are not guaranteed; repeated timestamps are not counted as new."), style = MaterialTheme.typography.bodySmall)
         Text(mt(en, "Un RSRP mai puțin negativ indică putere recepționată mai mare. Calitatea și interferențele contează și ele; puterea nu garantează viteza internetului.", "A less negative RSRP indicates greater received power. Quality and interference also matter; power does not guarantee internet speed."))
         TextButton(onClick = { details = !details }) { Text(if (details) mt(en, "Ascunde detaliile", "Hide details") else mt(en, "Află mai multe", "Learn more")) }
         if (details) Text(mt(en, "RSRP/SS-RSRP = puterea semnalului de referință; RSRQ/SS-RSRQ = calitatea acestuia; RSSNR/SS-SINR = raportul semnalului față de zgomot, respectiv zgomot și interferențe. Citim celulele înregistrate raportate de Android. Pe dual-SIM pot exista mai multe; nu atribuim o citire unui SIM sau conexiunii de date. Seria acceptă doar câte o celulă înregistrată cu RSRP valid, aceeași tehnologie, vechime la citire de cel mult 15 s și marcaj temporal strict crescător. Punctele lipsă nu sunt interpolate. Aceste reguli nu garantează aceeași celulă sau operator. Android poate furniza valori din cache, fără actualizare garantată. Nu testăm apeluri, viteza internetului ori distanța de acoperire.",
