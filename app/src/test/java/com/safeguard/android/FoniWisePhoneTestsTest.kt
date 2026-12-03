@@ -354,6 +354,24 @@ class FoniWisePhoneTestsTest {
         assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(3, unavailable))
     }
 
+    @Test fun sensorVariationIsSeparateFromReadingAvailability() {
+        assertFalse(sensorReactionObserved(3, listOf(5f), listOf(5f)))
+        assertTrue(sensorReactionObserved(3, listOf(5f), listOf(0f)))
+        assertTrue(sensorReactionObserved(0, listOf(0f, 0f, 9.8f), listOf(1f, 0f, 9.8f)))
+        assertFalse(sensorReactionObserved(0, listOf(0f, 0f, 9.8f), listOf(0.01f, 0f, 9.8f)))
+        assertTrue(sensorReactionObserved(1, listOf(0f, 0f, 0f), listOf(0f, 0.5f, 0f)))
+        assertTrue(sensorReactionObserved(2, listOf(10f), listOf(20f)))
+        assertFalse(sensorReactionObserved(2, listOf(10f), listOf(Float.NaN)))
+        assertFalse(sensorReactionObserved(0, listOf(1f), listOf(2f)))
+        assertFalse(sensorReactionObserved(-1, listOf(1f), listOf(2f)))
+        val evidence = PhoneCheckEvidence(attempted = true, available = 2, count = 2,
+            sensorAvailableMask = 9, sensorReadingMask = 9, sensorReactionMask = 1)
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(4, evidence))
+        assertTrue(sensorEvidenceSummary(false, evidence).contains("Proximitate: citire primită; reacție neconfirmată"))
+        assertTrue(sensorEvidenceSummary(true, evidence).contains("Gyroscope: not reported by Android"))
+        assertTrue(sensorEvidenceSummary(true, evidence).contains("Accelerometer: reading received; change detected"))
+    }
+
     @Test fun sensorReadingsUseSelectedLanguageAndLabelAxes() {
         val readings = listOf(1.25f, -2.5f, 9.81f)
         assertEquals("X: 1,25 · Y: -2,50 · Z: 9,81", sensorReadingText(false, readings, true))

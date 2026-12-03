@@ -149,7 +149,10 @@ internal data class PhoneCheckEvidence(
     val gpsMockSeen: Boolean = false,
     val gpsStatusUnavailable: Boolean = false,
     val speakerGeneratorUnavailable: Boolean = false,
-    val vibrationUnavailable: Boolean = false
+    val vibrationUnavailable: Boolean = false,
+    val sensorAvailableMask: Int = 0,
+    val sensorReadingMask: Int = 0,
+    val sensorReactionMask: Int = 0
 )
 internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, REVIEW, UNAVAILABLE }
 
@@ -322,9 +325,7 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
                 tr(en, "Nu ai auzit sunetul.", "You did not hear the tone."))
             else observation(tr(en, "Ai simțit vibrația.", "You felt the vibration."),
                 tr(en, "Nu ai simțit vibrația.", "You did not feel the vibration.")))
-        4 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else
-            tr(en, "Senzori cu valori primite: ", "Sensors with readings received: ") + e.count + "/" + e.available +
-                tr(en, " detectați dintre cei 4 verificați. Nu este test de calibrare.", " detected out of the 4 checked. Not a calibration test.")
+        4 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else sensorEvidenceSummary(en, e)
         5 -> tr(en, "Maxim de atingeri simultane observat: ", "Observed maximum simultaneous touches: ") + e.count
         6 -> if (!e.attempted) tr(en, "Citirea nu a fost pornită.", "Reading was not started.") else
             chargeLabel(en, e.chargeState) + ". " + powerLabel(en, e.powerSource) + "."
@@ -638,9 +639,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                         1 -> DisplayCheck(english) { evidence = evidence.copy(count = it) }
                         2 -> SpeakerCheck(english, evidence) { evidence = it }
                         3 -> VibrationCheck(english, evidence) { evidence = it }
-                        4 -> SensorCheck(english) { count, available, attempted ->
-                            evidence = evidence.copy(count = count, available = available, attempted = attempted)
-                        }
+                        4 -> SensorCheck(english) { evidence = it }
                         5 -> MultiTouchCheck(english) { evidence = evidence.copy(count = it) }
                         6 -> ChargingCheck(english, evidence) { evidence = it }
                         7 -> VolumeButtonsCheck(english, evidence) { evidence = it }
@@ -973,8 +972,42 @@ internal fun sensorReadingText(en: Boolean, value: List<Float>, axes: Boolean): 
     }
 }
 
+// Indicative changes from the first valid reading, not calibrated response thresholds.
+internal fun sensorReactionObserved(index: Int, first: List<Float>, current: List<Float>): Boolean {
+    val expected = if (index in 0..1) 3 else 1
+    if (index !in 0..3 || first.size != expected || current.size != expected ||
+        first.any { !it.isFinite() } || current.any { !it.isFinite() }) return false
+    val threshold = when (index) {
+        0 -> 0.3f
+        1 -> 0.1f
+        2 -> 1f
+        else -> 0.1f
+    }
+    return first.indices.any { kotlin.math.abs(current[it].toDouble() - first[it].toDouble()) >= threshold.toDouble() }
+}
+internal fun sensorEvidenceSummary(en: Boolean, e: PhoneCheckEvidence): String {
+    val names = if (en) listOf("Accelerometer", "Gyroscope", "Light", "Proximity")
+        else listOf("Accelerometru", "Giroscop", "Lumină", "Proximitate")
+    val reactions = Integer.bitCount(e.sensorReactionMask and e.sensorReadingMask and e.sensorAvailableMask and 15)
+    return tr(en, "Senzori disponibili: ", "Available sensors: ") + e.available + "/4. " +
+        tr(en, "Citiri primite: ", "Readings received: ") + e.count + "/" + e.available + ". " +
+        tr(en, "Variație detectată: ", "Change detected: ") + reactions + "/" + e.count + ". " +
+        tr(en, "Neraportați de Android: ", "Not reported by Android: ") + (4 - e.available) + ".\n" +
+        names.mapIndexed { i, name ->
+            val bit = 1 shl i
+            name + ": " + when {
+                e.sensorAvailableMask and bit == 0 -> tr(en, "neraportat de Android", "not reported by Android")
+                e.sensorReadingMask and bit == 0 -> tr(en, "fără citire primită", "no reading received")
+                e.sensorReactionMask and bit != 0 -> tr(en, "citire primită; variație detectată", "reading received; change detected")
+                else -> tr(en, "citire primită; reacție neconfirmată", "reading received; response not confirmed")
+            }
+        }.joinToString("\n") + "\n" +
+        tr(en, "Starea generală se bazează pe primirea citirilor, nu pe confirmarea reacției sau a preciziei. O valoare constantă nu dovedește o defecțiune.",
+            "The overall status is based on receiving readings, not confirming response or accuracy. A constant value does not prove a fault.")
+}
+
 @Composable
-private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
+private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager }
     val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
@@ -992,15 +1025,34 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
         "lx înseamnă lux: iluminarea la senzor. O valoare mai mare înseamnă, în general, că mai multă lumină ajunge la senzor.",
         "cm înseamnă centimetri: proximitatea raportată de Android. Unii senzori indică doar aproape/departe, nu o distanță exactă."
     )
+    val instructions = if (en) listOf(
+        "Tilt the phone gently in different directions. At least one of X, Y and Z should change.",
+        "Rotate the phone slowly, then stop. Values should change during rotation and generally decrease when still.",
+        "Move the phone between light and shade. A higher reading usually means more light; virtual light sensing may not expose a standard reading.",
+        "Bring your palm near the upper front of the phone, then move it away. Near/far readings may change, for example from 5 to 0 and back. Some virtual proximity sensors respond differently, especially during calls."
+    ) else listOf(
+        "Înclină ușor telefonul în direcții diferite. Cel puțin una dintre valorile X, Y și Z ar trebui să se modifice.",
+        "Rotește încet telefonul, apoi oprește-l. Valorile ar trebui să varieze în timpul rotirii și, în general, să scadă când telefonul stă pe loc.",
+        "Mută telefonul de la lumină la umbră. O valoare mai mare înseamnă de obicei mai multă lumină; funcția virtuală de lumină poate să nu ofere o citire standard.",
+        "Apropie palma de partea superioară a ecranului, apoi îndepărteaz-o. Valorile aproape/departe se pot schimba, de exemplu de la 5 la 0 și înapoi. Unii senzori virtuali răspund diferit, mai ales în timpul convorbirilor."
+    )
     val sensors = remember(manager) { types.map { manager?.getDefaultSensor(it) } }
     var active by remember { mutableStateOf(false) }
     var attempted by remember { mutableStateOf(false) }
     var readings by remember { mutableStateOf<Map<Int, List<Float>>>(emptyMap()) }
+    var firstReadings by remember { mutableStateOf<Map<Int, List<Float>>>(emptyMap()) }
+    var reactionMask by remember { mutableIntStateOf(0) }
     var registered by remember { mutableStateOf(emptySet<Int>()) }
     val publishReading by rememberUpdatedState(onReading)
     val availableCount = sensors.count { it != null }
+    val availableMask = sensors.indices.fold(0) { mask, i -> if (sensors[i] != null) mask or (1 shl i) else mask }
+    fun currentSensorEvidence(): PhoneCheckEvidence {
+        val readingMask = types.indices.fold(0) { mask, i -> if (types[i] in readings) mask or (1 shl i) else mask }
+        return PhoneCheckEvidence(count = Integer.bitCount(readingMask), available = availableCount, attempted = attempted,
+            sensorAvailableMask = availableMask, sensorReadingMask = readingMask, sensorReactionMask = reactionMask)
+    }
     fun publishSensorCount() {
-        publishReading(readings.keys.count { it in types }, availableCount, attempted)
+        publishReading(currentSensorEvidence())
     }
     DisposableEffect(active, manager, lifecycle) {
         var accepting = false
@@ -1010,9 +1062,16 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
                     val expected = if (event.sensor.type == Sensor.TYPE_ACCELEROMETER || event.sensor.type == Sensor.TYPE_GYROSCOPE) 3 else 1
                     val values = event.values.take(expected)
                     if (values.size == expected && values.all { it.isFinite() }) {
-                        val firstReading = event.sensor.type !in readings
-                        readings = readings + (event.sensor.type to values)
-                        if (firstReading) publishSensorCount()
+                        val type = event.sensor.type
+                        val first = firstReadings[type]
+                        val index = types.indexOf(type)
+                        val bit = 1 shl index
+                        val oldMask = reactionMask
+                        if (first == null) firstReadings = firstReadings + (type to values)
+                        else if (reactionMask and bit == 0 && sensorReactionObserved(index, first, values))
+                            reactionMask = reactionMask or bit
+                        readings = readings + (type to values)
+                        if (first == null || reactionMask != oldMask) publishSensorCount()
                     }
                 }
             }
@@ -1046,13 +1105,22 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
             "Start reading. Move the phone gently, change surrounding light or move a hand near the sensor. Observe whether readings change."))
         Button(onClick = {
             if (!active) {
-                readings = emptyMap(); attempted = true
+                readings = emptyMap(); firstReadings = emptyMap(); reactionMask = 0; attempted = true
                 publishSensorCount()
             }
             active = !active
         },
             enabled = lifecycle != null, modifier = Modifier.fillMaxWidth()) {
             Text(if (active) tr(en, "Oprește citirea", "Stop reading") else tr(en, "Pornește citirea", "Start reading"))
+        }
+        if (attempted) {
+            val summary = currentSensorEvidence()
+            Text(tr(en, "Disponibili: ", "Available: ") + summary.available + "/4 · " +
+                tr(en, "Citiri: ", "Readings: ") + summary.count + "/" + summary.available + " · " +
+                tr(en, "Neraportați: ", "Not reported: ") + (4 - summary.available),
+                color = testNavy, fontWeight = FontWeight.Bold)
+            Text(tr(en, "Variație detectată: ", "Change detected: ") + Integer.bitCount(reactionMask) + "/" + summary.count,
+                color = testNavy, fontWeight = FontWeight.Bold)
         }
         types.forEachIndexed { i, type ->
             Surface(color = testPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1068,9 +1136,24 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
                         else -> sensorReadingText(en, value, i < 2)
                     }, color = testNavy)
                     Text(explanations[i], color = testNavy, style = MaterialTheme.typography.bodySmall)
+                    if (sensors[i] != null) {
+                        Text(tr(en, "Cum verifici?", "How to check?"), color = testNavy, fontWeight = FontWeight.Bold)
+                        Text(instructions[i], color = testNavy, style = MaterialTheme.typography.bodyMedium)
+                        if (value != null) {
+                            val changed = reactionMask and (1 shl i) != 0
+                            Text(tr(en, "Citire primită", "Reading received"), color = testGreen, fontWeight = FontWeight.Bold)
+                            Text(if (changed) tr(en, "Variație detectată", "Change detected")
+                                else tr(en, "Reacție neconfirmată", "Response not confirmed"),
+                                color = if (changed) testGreen else Color(0xFF795000), fontWeight = FontWeight.Bold)
+                        }
+                    } else Text(tr(en, "Telefonul poate să nu includă acest senzor sau să utilizeze o funcție virtuală fără citire standard. Nu este un defect confirmat.",
+                        "The phone may not include this sensor or may use a virtual feature without a standard reading. This is not a confirmed fault."),
+                        color = testNavy, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
+        Text(tr(en, "Variația este orientativă: comparăm cu prima citire, folosind praguri de 0,3 m/s², 0,1 rad/s, 1 lx și 0,1 cm. Mișcarea sau zgomotul citirilor pot influența rezultatul. O valoare constantă nu dovedește un defect. Starea din raport se bazează pe citirile primite.",
+            "Change is indicative: we compare with the first reading using thresholds of 0.3 m/s², 0.1 rad/s, 1 lx and 0.1 cm. Motion or measurement noise may affect the result. A constant value does not prove a fault. Report status is based on readings received."), style = MaterialTheme.typography.bodySmall)
         Text(tr(en, "Citirea se oprește când părăsești pagina sau aplicația trece în fundal. Pentru o nouă citire, apasă din nou Pornește citirea. Sunt valori raportate de Android, nu o calibrare sau o evaluare a preciziei. Un senzor absent nu reprezintă automat o problemă.",
             "Reading stops when you leave the page or the app moves into the background. To read again, tap Start reading. These are Android-reported readings, not calibration or an accuracy assessment. An absent sensor does not automatically indicate a problem."), style = MaterialTheme.typography.bodySmall)
     }
