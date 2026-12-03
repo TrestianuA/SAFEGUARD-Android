@@ -12,6 +12,7 @@ import android.os.Build
 import kotlinx.coroutines.delay
 import android.provider.Settings
 import android.os.BatteryManager
+import android.os.PowerManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -349,7 +350,7 @@ private fun reportEvidenceSource(en: Boolean, index: Int) = when (index) {
     0, 5 -> tr(en, "Evenimente de atingere raportate de Android.", "Touch events reported by Android.")
     1 -> tr(en, "Culori afișate și observația ta vizuală.", "Displayed colors and your visual observation.")
     4 -> tr(en, "Valori primite de la senzorii disponibili.", "Readings from available sensors.")
-    6 -> tr(en, "Starea alimentării, nivelul, temperatura, tensiunea și curentul bateriei raportate de Android, dacă sunt disponibile.", "Android-reported power state, battery level, temperature, voltage and current where available.")
+    6 -> tr(en, "Starea alimentării, nivelul, temperatura, tensiunea și curentul bateriei, plus starea termică Android, dacă sunt disponibile.", "Android-reported power state, battery level, temperature, voltage, current and system thermal status where available.")
     9 -> tr(en, "Citiri Android; valorile testului de viteză extern sunt introduse manual, dacă există.", "Android readings; external speed test values are entered manually, if present.")
     10 -> tr(en, "Starea adaptorului și profilurilor audio, plus confirmarea ta.", "Adapter and audio profile state, plus your confirmation.")
     11 -> tr(en, "Eșantioane audio locale, starea redării și observația ta.", "Local audio samples, playback state and your observation.")
@@ -1020,12 +1021,42 @@ private fun MultiTouchCheck(en: Boolean, onCount: (Int) -> Unit) {
 }
 
 
+internal enum class PhoneThermalStatus { NONE, LIGHT, MODERATE, SEVERE, CRITICAL, EMERGENCY, SHUTDOWN }
+internal fun classifyPhoneThermal(raw: Int?): PhoneThermalStatus? = when (raw) {
+    PowerManager.THERMAL_STATUS_NONE -> PhoneThermalStatus.NONE
+    PowerManager.THERMAL_STATUS_LIGHT -> PhoneThermalStatus.LIGHT
+    PowerManager.THERMAL_STATUS_MODERATE -> PhoneThermalStatus.MODERATE
+    PowerManager.THERMAL_STATUS_SEVERE -> PhoneThermalStatus.SEVERE
+    PowerManager.THERMAL_STATUS_CRITICAL -> PhoneThermalStatus.CRITICAL
+    PowerManager.THERMAL_STATUS_EMERGENCY -> PhoneThermalStatus.EMERGENCY
+    PowerManager.THERMAL_STATUS_SHUTDOWN -> PhoneThermalStatus.SHUTDOWN
+    else -> null
+}
+internal fun thermalNeedsStop(status: PhoneThermalStatus?): Boolean =
+    status != null && status >= PhoneThermalStatus.SEVERE
+internal fun phoneThermalLabel(en: Boolean, status: PhoneThermalStatus?): String = when (status) {
+    null -> tr(en, "Indisponibilă", "Unavailable")
+    PhoneThermalStatus.NONE -> tr(en, "Nicio limitare raportată", "No throttling reported")
+    PhoneThermalStatus.LIGHT -> tr(en, "Limitare ușoară", "Light throttling")
+    PhoneThermalStatus.MODERATE -> tr(en, "Limitare moderată", "Moderate throttling")
+    PhoneThermalStatus.SEVERE -> tr(en, "Limitare severă", "Severe throttling")
+    PhoneThermalStatus.CRITICAL -> tr(en, "Stare critică", "Critical")
+    PhoneThermalStatus.EMERGENCY -> tr(en, "Stare de urgență", "Emergency")
+    PhoneThermalStatus.SHUTDOWN -> tr(en, "Oprire termică", "Thermal shutdown")
+}
+private fun readPhoneThermal(context: Context): PhoneThermalStatus? {
+    if (Build.VERSION.SDK_INT < 29) return null
+    return runCatching {
+        classifyPhoneThermal(context.getSystemService(PowerManager::class.java)?.currentThermalStatus)
+    }.getOrNull()
+}
 internal data class BatteryCheckReading(
     val level: Int?,
     val temperatureC: Double?,
     val voltageV: Double?,
     val currentMa: Double?,
-    val averageCurrentMa: Double?
+    val averageCurrentMa: Double?,
+    val thermalStatus: PhoneThermalStatus? = null
 ) {
     val netWatts: Double? get() = if (voltageV != null && currentMa != null)
         voltageV * currentMa / 1000.0 else null
@@ -1039,7 +1070,10 @@ internal data class BatteryCheckSeries(
     val minTempC: Double?,
     val maxTempC: Double?,
     val powerSourceChanged: Boolean,
-    val complete: Boolean
+    val complete: Boolean,
+    val thermalSamples: Int = 0,
+    val worstThermalStatus: PhoneThermalStatus? = null,
+    val stoppedForThermal: Boolean = false
 )
 internal fun batteryCheckReading(level: Int, scale: Int, temperatureTenths: Int, voltageMv: Int,
     currentUa: Int, averageUa: Int): BatteryCheckReading {
@@ -1054,9 +1088,12 @@ internal fun batteryCheckReading(level: Int, scale: Int, temperatureTenths: Int,
 internal fun batterySeriesSummary(readings: List<Pair<Int, BatteryCheckReading>>, complete: Boolean): BatteryCheckSeries {
     val currents = readings.mapNotNull { it.second.currentMa }
     val temperatures = readings.mapNotNull { it.second.temperatureC }
+    val thermal = readings.mapNotNull { it.second.thermalStatus }
+    val stoppedForThermal = thermalNeedsStop(thermal.maxOrNull())
     return BatteryCheckSeries(readings.size, currents.size, currents.minOrNull(), currents.maxOrNull(),
         currents.takeIf { it.isNotEmpty() }?.average(), temperatures.minOrNull(), temperatures.maxOrNull(),
-        readings.map { it.first }.filter { it >= 0 }.distinct().size > 1, complete && readings.size == 30)
+        readings.map { it.first }.filter { it >= 0 }.distinct().size > 1, complete && readings.size == 30 && !stoppedForThermal,
+        thermal.size, thermal.maxOrNull(), stoppedForThermal)
 }
 private fun batteryNumber(en: Boolean, value: Double?, unit: String, digits: Int = 1): String =
     value?.takeIf { it.isFinite() }?.let { String.format(if (en) Locale.US else Locale.forLanguageTag("ro-RO"), "%.${digits}f", it) + " " + unit }
@@ -1066,6 +1103,7 @@ internal fun batteryCheckSummary(en: Boolean, e: PhoneCheckEvidence): String {
     val series = e.batterySeries
     return "\n" + tr(en, "Nivel baterie: ", "Battery level: ") + (reading.level?.let { "$it%" } ?: tr(en, "Indisponibil", "Unavailable")) +
         "\n" + tr(en, "Temperatură baterie: ", "Battery temperature: ") + batteryNumber(en, reading.temperatureC, "°C") +
+        "\n" + tr(en, "Stare termică Android: ", "Android thermal status: ") + phoneThermalLabel(en, reading.thermalStatus) +
         "\n" + tr(en, "Tensiune baterie: ", "Battery voltage: ") + batteryNumber(en, reading.voltageV, "V", 2) +
         "\n" + tr(en, "Curent net instantaneu: ", "Instantaneous net current: ") + batteryNumber(en, reading.currentMa, "mA") +
         "\n" + tr(en, "Curent mediu raportat de Android: ", "Android-reported average current: ") + batteryNumber(en, reading.averageCurrentMa, "mA") +
@@ -1077,6 +1115,9 @@ internal fun batteryCheckSummary(en: Boolean, e: PhoneCheckEvidence): String {
                 "\n" + tr(en, "Curent mediu al seriei: ", "Series mean current: ") + batteryNumber(en, it.meanCurrentMa, "mA") +
                 "\n" + tr(en, "Interval curent: ", "Current range: ") + batteryNumber(en, it.minCurrentMa, "mA") + " … " + batteryNumber(en, it.maxCurrentMa, "mA") +
                 "\n" + tr(en, "Interval temperatură: ", "Temperature range: ") + batteryNumber(en, it.minTempC, "°C") + " … " + batteryNumber(en, it.maxTempC, "°C") +
+                "\n" + tr(en, "Citiri stare termică: ", "Thermal status readings: ") + it.thermalSamples + "/" + it.samples +
+                "\n" + tr(en, "Cea mai ridicată limitare raportată: ", "Highest reported throttling: ") + phoneThermalLabel(en, it.worstThermalStatus) +
+                (if (it.stoppedForThermal) "\n" + tr(en, "Monitorizare oprită din cauza stării termice raportate.", "Monitoring stopped due to reported thermal status.") else "") +
                 (if (it.powerSourceChanged) "\n" + tr(en, "Sursa de alimentare s-a schimbat în timpul seriei; nu compara direct media cu o serie stabilă.", "Power source changed during the series; do not directly compare its mean with a stable series.") else "")
         } ?: "")
 }
@@ -1095,7 +1136,7 @@ internal fun readBatteryCheck(context: Context): PhoneCheckEvidence {
         property(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE)
     )
     return PhoneCheckEvidence(attempted = true, chargeState = classifyPhoneCharge(plugged, status),
-        powerSource = plugged, batteryReading = reading)
+        powerSource = plugged, batteryReading = reading.copy(thermalStatus = readPhoneThermal(context)))
 }
 
 @Composable
@@ -1160,6 +1201,7 @@ private fun ChargingCheck(en: Boolean, evidence: PhoneCheckEvidence, onAutonomy:
                 val reading = fresh.batteryReading ?: break
                 samples = samples + (fresh.powerSource to reading)
                 publish(fresh.copy(batterySeries = batterySeriesSummary(samples, samples.size == 30)))
+                if (thermalNeedsStop(reading.thermalStatus)) break
                 if (i < 29) delay(2000)
             }
             running = false
@@ -1195,7 +1237,35 @@ private fun ChargingCheck(en: Boolean, evidence: PhoneCheckEvidence, onAutonomy:
                 }
             }
         }
-        OutlinedButton(onClick = onAutonomy, enabled = !running, modifier = Modifier.fillMaxWidth()) {
+        if (evidence.batteryReading != null) {
+            val thermal = evidence.batteryReading.thermalStatus
+            val stopped = evidence.batterySeries?.stoppedForThermal == true
+            Surface(color = if (thermalNeedsStop(thermal) || stopped) Color(0xFFFFF1D9) else testPale,
+                shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(tr(en, "Analiză termică", "Thermal analysis"), fontWeight = FontWeight.Bold, color = testNavy)
+                    Text(phoneThermalLabel(en, thermal), fontWeight = FontWeight.Bold, color = testNavy)
+                    Text(when {
+                        thermalNeedsStop(thermal) || stopped -> tr(en,
+                            "Oprește utilizarea solicitantă și încărcarea dacă poți face acest lucru în siguranță. Lasă telefonul să se răcească natural; nu repeta măsurarea cât timp este fierbinte.",
+                            "Stop demanding use and charging if safe to do so. Let the phone cool naturally; do not repeat measurement while it is hot.")
+                        thermal == PhoneThermalStatus.LIGHT || thermal == PhoneThermalStatus.MODERATE -> tr(en,
+                            "Android raportează limitări termice. Redu sarcina, evită soarele direct și verifică din nou după răcire.",
+                            "Android reports thermal throttling. Reduce workload, avoid direct sunlight and check again after cooling.")
+                        thermal == null -> tr(en,
+                            "Starea termică nu este disponibilă. Poți urmări temperatura bateriei dacă este raportată.",
+                            "Thermal status is unavailable. You can observe battery temperature if reported.")
+                        else -> tr(en,
+                            "Android nu raportează limitări acum. Unele modele pot să nu actualizeze corect această stare; nu dovedește că telefonul este rece.",
+                            "Android reports no throttling now. Some models may not update this status correctly; this does not prove the phone is cool.")
+                    }, color = testNavy)
+                    Text(tr(en, "Temperatura bateriei nu este temperatura procesorului. Starea termică este o categorie de limitare raportată de sistem, nu o temperatură și nu un diagnostic. Dacă telefonul este foarte fierbinte, prezintă umflături, miros neobișnuit sau fum, oprește utilizarea și încărcarea dacă este sigur; solicită ajutor specializat.",
+                        "Battery temperature is not CPU temperature. Thermal status is a system-reported throttling category, not a temperature or diagnosis. If the phone is very hot, swollen, has an unusual smell or emits smoke, stop use and charging if safe; seek professional help."), style = MaterialTheme.typography.bodySmall, color = testNavy)
+                    Text(tr(en, "Nu efectuăm teste de stres. Starea sistemului este citită pe Android 10 sau mai nou, dacă este disponibilă.", "No stress test is performed. System status is read on Android 10 or later where available."), style = MaterialTheme.typography.bodySmall, color = testNavy)
+                }
+            }
+        }
+        OutlinedButton(onClick = onAutonomy, enabled = !running && !thermalNeedsStop(evidence.batteryReading?.thermalStatus), modifier = Modifier.fillMaxWidth()) {
             Text(tr(en, "Asistent autonomie: compară înainte și după", "Battery life assistant: compare before and after"))
         }
         Text(tr(en, "Asistentul efectuează două măsurători separate. Înregistrează mai întâi rezultatul în raport dacă dorești să păstrezi citirea curentă.", "The assistant performs two separate measurements. Record the current result first if you want to retain it in the check report."), style = MaterialTheme.typography.bodySmall)

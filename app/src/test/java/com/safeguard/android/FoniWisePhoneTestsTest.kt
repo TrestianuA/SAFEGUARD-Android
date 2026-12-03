@@ -86,6 +86,40 @@ class FoniWisePhoneTestsTest {
         assertTrue(batteryCheckSummary(true, PhoneCheckEvidence(batteryReading = reading)).contains("4.02 V"))
     }
 
+    @Test fun thermalStatusKeepsUnavailableAndNoReportedThrottlingDistinct() {
+        assertNull(classifyPhoneThermal(null))
+        assertNull(classifyPhoneThermal(-1))
+        assertNull(classifyPhoneThermal(7))
+        assertEquals(PhoneThermalStatus.NONE, classifyPhoneThermal(0))
+        assertEquals(PhoneThermalStatus.LIGHT, classifyPhoneThermal(1))
+        assertEquals(PhoneThermalStatus.MODERATE, classifyPhoneThermal(2))
+        assertEquals(PhoneThermalStatus.SEVERE, classifyPhoneThermal(3))
+        assertEquals(PhoneThermalStatus.CRITICAL, classifyPhoneThermal(4))
+        assertEquals(PhoneThermalStatus.EMERGENCY, classifyPhoneThermal(5))
+        assertEquals(PhoneThermalStatus.SHUTDOWN, classifyPhoneThermal(6))
+        assertFalse(thermalNeedsStop(null))
+        assertFalse(thermalNeedsStop(PhoneThermalStatus.MODERATE))
+        assertTrue(thermalNeedsStop(PhoneThermalStatus.SEVERE))
+        assertTrue(thermalNeedsStop(PhoneThermalStatus.SHUTDOWN))
+        assertEquals("Nicio limitare raportată", phoneThermalLabel(false, PhoneThermalStatus.NONE))
+        assertEquals("Unavailable", phoneThermalLabel(true, null))
+    }
+
+    @Test fun thermalSummaryRetainsPeakAndDoesNotCertifyStoppedSeries() {
+        val missing = BatteryCheckReading(null, null, null, null, null)
+        val none = missing.copy(thermalStatus = PhoneThermalStatus.NONE)
+        val severe = missing.copy(thermalStatus = PhoneThermalStatus.SEVERE)
+        val summary = batterySeriesSummary(listOf(0 to none, 0 to missing, 0 to severe), false)
+        assertEquals(2, summary.thermalSamples)
+        assertEquals(PhoneThermalStatus.SEVERE, summary.worstThermalStatus)
+        assertTrue(summary.stoppedForThermal)
+        assertFalse(summary.complete)
+        assertFalse(batterySeriesSummary(List(30) { 0 to severe }, true).complete)
+        assertNull(batterySeriesSummary(listOf(0 to missing), false).worstThermalStatus)
+        assertFalse(batterySeriesSummary(listOf(0 to none), false).stoppedForThermal)
+        assertTrue(batteryCheckSummary(true, PhoneCheckEvidence(batteryReading = severe, batterySeries = summary)).contains("Monitoring stopped"))
+    }
+
     @Test fun batterySeriesKeepsPartialAndMissingSamplesDistinct() {
         val first = batteryCheckReading(68, 100, 330, 4000, 1000000, Int.MIN_VALUE)
         val last = first.copy(currentMa = -500.0, temperatureC = 35.0)

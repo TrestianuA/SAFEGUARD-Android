@@ -117,6 +117,7 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
     var phase by remember { mutableIntStateOf(0) } // 1 baseline, 2 after
     var progress by remember { mutableIntStateOf(0) }
     var interrupted by remember { mutableStateOf(false) }
+    var thermalInterrupted by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
     val before = session.before
     val after = session.after
@@ -138,7 +139,11 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
             if (phase != runPhase || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) {
                 stop(); return@LaunchedEffect
             }
-            readings.add(readBatteryCheck(context))
+            val fresh = readBatteryCheck(context)
+            if (thermalNeedsStop(fresh.batteryReading?.thermalStatus)) {
+                thermalInterrupted = true; stop(); return@LaunchedEffect
+            }
+            readings.add(fresh)
             progress = readings.size
             if (i < 29) delay(2000L)
         }
@@ -152,7 +157,7 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
     fun start(value: Int) {
         if (running || lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) return
         if (value == 1) session.clear() else session.beginAfter()
-        progress = 0; interrupted = false; phase = value
+        progress = 0; interrupted = false; thermalInterrupted = false; phase = value
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -171,7 +176,8 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                 }
             }
         } else {
-            if (interrupted) Text(at(en, "Măsurarea a fost întreruptă; seria nu a fost salvată.", "Measurement was interrupted; the series was not saved."), color = autonomyNavy)
+            if (thermalInterrupted) Text(at(en, "Oprit din cauza limitării termice severe sau mai ridicate. Seria nu a fost salvată. Lasă telefonul să se răcească natural; nu repeta cât timp este fierbinte.", "Stopped due to severe or higher thermal throttling. The series was not saved. Let the phone cool naturally; do not repeat while it is hot."), color = autonomyNavy)
+            else if (interrupted) Text(at(en, "Măsurarea a fost întreruptă; seria nu a fost salvată.", "Measurement was interrupted; the series was not saved."), color = autonomyNavy)
             Button(onClick = { start(1) }, enabled = lifecycle != null, modifier = Modifier.fillMaxWidth()) {
                 Text(if (before == null) at(en, "1. Măsoară înainte", "1. Measure before") else at(en, "Reia măsurarea inițială (șterge comparația)", "Repeat baseline (clears comparison)"))
             }
@@ -229,7 +235,7 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                     }
                 }
             }
-            if (before != null) OutlinedButton(onClick = { session.clear(); interrupted = false }, modifier = Modifier.fillMaxWidth()) {
+            if (before != null) OutlinedButton(onClick = { session.clear(); interrupted = false; thermalInterrupted = false }, modifier = Modifier.fillMaxWidth()) {
                 Text(at(en, "Șterge comparația", "Clear comparison"))
             }
         }
