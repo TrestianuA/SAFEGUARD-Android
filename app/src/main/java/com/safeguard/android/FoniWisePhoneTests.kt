@@ -755,8 +755,8 @@ private fun TouchCheck(en: Boolean, onReading: (Int, TouchTraceSummary?) -> Unit
             Text(if (traceMode) tr(en, "Revino la cele 48 de zone", "Return to the 48 areas")
                 else tr(en, "Analizează glisarea", "Analyze drag"))
         }
-        Text(if (traceMode) tr(en, "Glisează lent cu un deget, fără să-l ridici, apoi ridică-l. Repetă în altă direcție.",
-            "Drag slowly with one finger without lifting it, then lift. Repeat in another direction.")
+        Text(if (traceMode) tr(en, "Deschide suprafața, glisează lent cu un deget fără să-l ridici, apoi ridică-l. Revino la Instrucțiuni și comenzi pentru rezultate. Repetă în altă direcție.",
+            "Open the test area, drag slowly with one finger without lifting it, then lift. Return to Instructions and controls for results. Repeat in another direction.")
             else tr(en, "Atinge sau glisează peste fiecare pătrat.", "Tap or drag across each square."), color = testNavy)
         Text(tr(en, "Zone detectate: ", "Areas detected: ") + touched.size + " / 48",
             fontWeight = FontWeight.Bold, color = testGreen)
@@ -773,7 +773,7 @@ private fun TouchCheck(en: Boolean, onReading: (Int, TouchTraceSummary?) -> Unit
                                 val event = awaitPointerEvent()
                                 val pressed = event.changes.filter { it.pressed }
                                 if (active == null) {
-                                    val down = pressed.singleOrNull()?.takeIf { !it.previousPressed }
+                                    val down = pressed.singleOrNull()?.takeIf { !it.previousPressed && !it.isConsumed }
                                     if (down != null) {
                                         val point = touchTracePoint(down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat(), down.uptimeMillis)
                                         if (point != null) {
@@ -786,7 +786,7 @@ private fun TouchCheck(en: Boolean, onReading: (Int, TouchTraceSummary?) -> Unit
                                     }
                                 } else {
                                     val change = event.changes.firstOrNull { it.id == active }
-                                    if (change == null || pressed.any { it.id != active } ||
+                                    if (change == null || change.isConsumed || pressed.any { it.id != active } ||
                                         touchTracePoint(change.position.x, change.position.y, size.width.toFloat(), size.height.toFloat(), change.uptimeMillis) == null) {
                                         traceNotice = 3
                                         active = null
@@ -871,12 +871,15 @@ private fun TouchCheck(en: Boolean, onReading: (Int, TouchTraceSummary?) -> Unit
             Text(tr(en, "Marcaje portocalii: peste 150 ms între poziții distincte sau salt peste 15% din diagonala coordonatelor normalizate. Praguri orientative: pauza degetului, viteza și Android pot produce marcaje; nu dovedesc defecte.",
                 "Orange markers: over 150 ms between distinct positions or a jump over 15% of the normalized-coordinate diagonal. Indicative thresholds: finger pauses, speed and Android can cause markers; they do not prove faults."),
                 color = testNavy, style = MaterialTheme.typography.bodySmall)
+            Text(tr(en, "Se păstrează doar pozițiile distincte primite de aplicație. Liniile le unesc grafic, nu certifică punctele dintre ele. Verificarea celor 48 de zone rămâne separată.",
+                "Only distinct positions received by the app are retained. Lines connect them visually, not certify the points between them. The 48-area check remains separate."),
+                color = testNavy, style = MaterialTheme.typography.bodySmall)
         }
         if (!traceMode && touched.size == 48) Text(tr(en, "Toate cele 48 de zone au primit atingeri.", "All 48 areas received touch input."), color = testGreen)
         if (!traceMode) Text(tr(en, "Zonele neatinse nu înseamnă automat defect. Se verifică numai suprafața de test; TalkBack și gesturile sistemului pot intercepta atingerile.",
             "Untouched areas do not automatically mean a fault. Only the test area is checked; TalkBack and system gestures may intercept touches."),
             style = MaterialTheme.typography.bodySmall, color = testNavy)
-        OutlinedButton(onClick = { touched = emptySet(); clearTrace(); publish(0, null) }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
+        OutlinedButton(onClick = { touched = emptySet(); clearTrace(); publish(0, null) }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează zonele și traseul", "Reset areas and trace")) }
     }, forceCompact = traceMode)
 }
 
