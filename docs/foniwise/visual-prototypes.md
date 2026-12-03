@@ -286,3 +286,6 @@ Candidat 9921d104a72ac97423470b0bb7116b57f49d544b: CI #637 (46962000494) și #68
 
 ### Confirmare CI și audit static al celor 15 verificări — 03.12.2026
 Audit static al transmiterii rezultatelor celor 15 verificări native, fără intervenții vizuale. CI #648/run 47060538253 și #696/run 47060546337 success pentru candidatul d83423c03ef698ccab94efc7197b88ca0dd98922. Cele patru verificări corectate și celelalte 11 rămân de validat fizic. Constatările R1–R4 și criteriile suplimentare sunt în audit și matrice. Nicio modificare a desenelor, textelor vizuale, paletei, controalelor, arhivelor HTML/SVG, Home, Canva ori main; 57/50/15, RO/EN păstrate.
+
+### Difuzor — ajustare audio aprobată, 03.12.2026
+Commit 02e7a2fd05b521c8d4e4a66340dc2f020dc7dfed: ton continuu 3 secunde, nivel generator 50/100, text RO/EN actualizat, fără modificare vizuală ori volum media automat. CI #659 in_progress, fizic NE. 57/50/15 și arhivele vizuale păstrate.
