@@ -289,3 +289,6 @@ Audit static al transmiterii rezultatelor celor 15 verificări native, fără in
 
 ### Difuzor — ajustare audio aprobată, 03.12.2026
 Commit 02e7a2fd05b521c8d4e4a66340dc2f020dc7dfed: ton continuu 3 secunde, nivel generator 50/100, text RO/EN actualizat, fără modificare vizuală ori volum media automat. CI #659 in_progress, fizic NE. 57/50/15 și arhivele vizuale păstrate.
+
+### Vibrații — test dedicat aprobat, 03.12.2026
+Candidat ac56af9bf0f83591f184ba7b6593c2724a018dce: vibrație continuă 3 secunde cu intensitate implicită, permisiune VIBRATE aprobată, oprire la pauză/ieșire, text RO/EN și raport actualizate; aspect și controale existente păstrate. CI #667/#709 in_progress, fizic NE. 57/50/15, Home, Canva, main și arhivele vizuale nemodificate.
