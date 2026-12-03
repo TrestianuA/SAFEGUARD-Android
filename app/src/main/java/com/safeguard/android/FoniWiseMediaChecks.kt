@@ -134,9 +134,11 @@ private fun MicrophoneEnvelopeGraph(en: Boolean, windows: List<MicrophoneEnvelop
     Canvas(Modifier.fillMaxWidth().height(100.dp)) {
         fun y(value: Int) = size.height * (1f - (value + 32768) / 65536f)
         drawLine(mediaNavy.copy(alpha = 0.5f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = 1.dp.toPx())
-        val step = size.width / windows.size
         windows.forEachIndexed { index, window ->
-            val x = (index + 0.5f) * step
+            val start = index * 1600
+            val end = minOf(start + 1600, capturedSamples)
+            val step = (end - start).toFloat() / capturedSamples * size.width
+            val x = (start + (end - start) / 2f) / capturedSamples * size.width
             val top = y(window.high)
             val bottom = y(window.low)
             if (top == bottom) drawCircle(mediaGreen, radius = 1.dp.toPx(), center = Offset(x, top))
@@ -147,6 +149,10 @@ private fun MicrophoneEnvelopeGraph(en: Boolean, windows: List<MicrophoneEnvelop
         Text("-100% · 0 ms", color = mediaNavy, style = MaterialTheme.typography.bodySmall)
         Text((capturedSamples * 1000 / SAMPLE_RATE).toString() + " ms", color = mediaNavy, style = MaterialTheme.typography.bodySmall)
     }
+    val low = windows.minOf { it.low }
+    val high = windows.maxOf { it.high }
+    Text(m(en, "Interval digital observat (PCM): ", "Observed digital range (PCM): ") + low + " … " + high,
+        color = mediaNavy, style = MaterialTheme.typography.bodySmall)
     Text(m(en, "Linia centrală este zero. Liniile verticale arată intervalul valorilor citite, nu frecvența sau volumul din cameră.",
         "The centre line is zero. Vertical lines show the range of recorded samples, not frequency or room sound level."), style = MaterialTheme.typography.bodySmall, color = mediaNavy)
 }
@@ -347,6 +353,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
                 throw cancel
             } catch (_: Exception) {
                 if (!permissionGranted()) discardForPermissionLoss() else {
+                    clearClip()
                     notice = 4
                     currentEvidence(PhoneCheckEvidence(attempted = true, available = 1, mediaError = true))
                 }
