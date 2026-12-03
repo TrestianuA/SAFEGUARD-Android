@@ -2117,7 +2117,7 @@ private fun EducationalLibrary(english: Boolean, category: Int, topic: Int, onCa
 }
 
 @Composable
-private fun EducationTile(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+internal fun EducationTile(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     Surface(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 78.dp), shape = RoundedCornerShape(16.dp), color = paleGreen, border = BorderStroke(1.dp, Color(0xFFC5E9B6))) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(48.dp).background(green, CircleShape), contentAlignment = Alignment.Center) {

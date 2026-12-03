@@ -1,6 +1,24 @@
 package com.safeguard.android
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,6 +52,36 @@ private fun recAction(en: Boolean, a: RecommendationAction): String = when (a) {
     RecommendationAction.TESTS -> rt(en, "Mergi la verificările telefonului", "Go to phone checks")
 }
 
+private fun recCategoryIcon(c: RecommendationCategory): ImageVector = when (c) {
+    RecommendationCategory.BATTERY -> Icons.Filled.BatteryChargingFull
+    RecommendationCategory.PERFORMANCE -> Icons.Filled.Storage
+    RecommendationCategory.CONNECTIVITY -> Icons.Filled.Wifi
+    RecommendationCategory.SECURITY -> Icons.Filled.Security
+    RecommendationCategory.BACKUP -> Icons.Filled.CloudUpload
+}
+
+private fun recActionIcon(a: RecommendationAction): ImageVector = when (a) {
+    RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS -> Icons.Filled.BatteryChargingFull
+    RecommendationAction.PERFORMANCE -> Icons.Filled.Assessment
+    RecommendationAction.CACHE, RecommendationAction.STORAGE_SETTINGS -> Icons.Filled.Storage
+    RecommendationAction.BACKUP -> Icons.Filled.CloudUpload
+    RecommendationAction.SECURITY_STEPS, RecommendationAction.SCAN -> Icons.Filled.Security
+    RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS -> Icons.Filled.Apps
+    RecommendationAction.WIFI_SETTINGS -> Icons.Filled.Wifi
+    RecommendationAction.TESTS -> Icons.Filled.Smartphone
+}
+
+// Preserve the earlier approved guide descriptions as entry-point context.
+private fun recGuideSubtitle(en: Boolean, a: RecommendationAction): String = when (a) {
+    RecommendationAction.AUTONOMY -> rt(en, "Măsoară, aplică o singură modificare și compară descărcarea bateriei.", "Measure, make one change, then compare battery discharge.")
+    RecommendationAction.PERFORMANCE -> rt(en, "RAM · Stocare · Baterie · Android", "RAM · Storage · Battery · Android")
+    RecommendationAction.BACKUP -> rt(en, "Alege o metodă de backup și verifică datele salvate înainte de resetare.", "Choose a backup method and review saved data before resetting.")
+    RecommendationAction.SECURITY_STEPS -> rt(en, "Trei verificări manuale: blocarea ecranului, actualizările Android și accesările speciale. FoniWise nu pretinde că citește setări inaccesibile.", "Three manual checks: screen lock, Android updates and special access. FoniWise does not claim to read inaccessible settings.")
+    RecommendationAction.CACHE -> rt(en, "Verificarea cache-ului poate ajuta când o aplicație ocupă prea mult spațiu. Ștergerea cache-ului diferă de ștergerea datelor aplicației.", "Checking an app's cache may help when it uses too much storage. Clearing cache differs from clearing app data.")
+    RecommendationAction.PERMISSIONS_LESSON -> rt(en, "Verifică permisiunile de care aplicațiile nu mai au nevoie. Modificarea lor poate afecta unele funcții.", "Review permissions you no longer need. Changing them may affect app features.")
+    else -> ""
+}
+
 @Composable
 internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCategory?,
     results: List<PhoneCheckEvidence?>, device: RecommendationDeviceReadings?, scan: ScanReport?,
@@ -44,22 +92,29 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
     val comparison = if (before != null && after != null) autonomyCompare(before, after, autonomy.confirmed) else null
     val items = buildRecommendations(en, results, device, scan, comparison)
     val recorded = results.count { it != null && !it.skipped }
+    var sourcesExpanded by rememberSaveable { mutableStateOf(false) }
     Text(rt(en, "Recomandări și acțiuni", "Recommendations & Actions"),
         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = recNavy)
     Text(rt(en, "Interpretăm rezultatele disponibile. Tu alegi ce aplici; FoniWise nu modifică automat setările Android.",
         "We interpret available results. You choose what to apply; FoniWise does not change Android settings automatically."), color = recNavy)
     if (category == null) {
-        Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(rt(en, "Sursele analizei", "Analysis sources"), fontWeight = FontWeight.Bold, color = recNavy)
-                Text(rt(en, "Verificări partajate: ", "Shared checks: ") + recorded + "/" + PHONE_CHECK_COUNT, color = recNavy)
-                Text(if (device != null) rt(en, "Citiri RAM/stocare partajate", "Shared RAM/storage readings") else rt(en, "Citiri RAM/stocare nepartajate", "RAM/storage readings not shared"), color = recNavy)
-                Text(if (scan != null) rt(en, "Rezultat scanare disponibil în sesiune", "Scan result available in session") else rt(en, "Nicio scanare disponibilă", "No scan available"), color = recNavy)
-                Text(if (comparison != null) rt(en, "Comparație autonomie disponibilă", "Autonomy comparison available") else rt(en, "Nicio comparație autonomie completă", "No completed autonomy comparison"), color = recNavy)
-                Text(rt(en, "Sunt observații din sesiune, nu monitorizare în timp real. Datele pot proveni din momente diferite. O verificare nouă invalidează rezultatele hardware partajate.",
-                    "These are session observations, not live monitoring. Readings may be from different times. A new check invalidates the shared hardware results."), style = MaterialTheme.typography.bodySmall, color = recNavy)
-                if (recorded > 0 || device != null) OutlinedButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) {
-                    Text(rt(en, "Elimină citirile hardware și RAM/stocare partajate", "Clear shared hardware and RAM/storage readings"))
+        EducationTile(Icons.Filled.Assessment,
+            rt(en, "Sursele analizei", "Analysis sources"),
+            rt(en, "Verificări partajate: ", "Shared checks: ") + recorded + "/" + PHONE_CHECK_COUNT +
+                if (sourcesExpanded) rt(en, " · Ascunde detaliile", " · Hide details") else rt(en, " · Vezi detaliile", " · View details")
+        ) { sourcesExpanded = !sourcesExpanded }
+        if (sourcesExpanded) {
+            Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(rt(en, "Verificări partajate: ", "Shared checks: ") + recorded + "/" + PHONE_CHECK_COUNT, color = recNavy)
+                    Text(if (device != null) rt(en, "Citiri RAM/stocare partajate", "Shared RAM/storage readings") else rt(en, "Citiri RAM/stocare nepartajate", "RAM/storage readings not shared"), color = recNavy)
+                    Text(if (scan != null) rt(en, "Rezultat scanare disponibil în sesiune", "Scan result available in session") else rt(en, "Nicio scanare disponibilă", "No scan available"), color = recNavy)
+                    Text(if (comparison != null) rt(en, "Comparație autonomie disponibilă", "Autonomy comparison available") else rt(en, "Nicio comparație autonomie completă", "No completed autonomy comparison"), color = recNavy)
+                    Text(rt(en, "Sunt observații din sesiune, nu monitorizare în timp real. Datele pot proveni din momente diferite. O verificare nouă invalidează rezultatele hardware partajate.",
+                        "These are session observations, not live monitoring. Readings may be from different times. A new check invalidates the shared hardware results."), style = MaterialTheme.typography.bodySmall, color = recNavy)
+                    if (recorded > 0 || device != null) OutlinedButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) {
+                        Text(rt(en, "Elimină citirile hardware și RAM/stocare partajate", "Clear shared hardware and RAM/storage readings"))
+                    }
                 }
             }
         }
@@ -75,21 +130,28 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
         }
         RecommendationCategory.values().forEach { c ->
             val categoryItems = items.filter { it.category == c }
-            Card(onClick = { onCategory(c) }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = recPale)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(recommendationTitle(en, c), fontWeight = FontWeight.Bold, color = recNavy)
-                    Text(if (categoryItems.isEmpty()) rt(en, "Fără acțiuni specifice din datele disponibile", "No specific actions from available data")
-                        else categoryItems.size.toString() + rt(en, " observații · ", " observations · ") + recPriority(en, categoryItems.first().priority), color = recNavy)
-                }
-            }
+            EducationTile(recCategoryIcon(c), recommendationTitle(en, c),
+                if (categoryItems.isEmpty()) rt(en, "Fără acțiuni specifice din datele disponibile", "No specific actions from available data")
+                else categoryItems.size.toString() + rt(en, " observații · ", " observations · ") + recPriority(en, categoryItems.first().priority)
+            ) { onCategory(c) }
         }
         if (recorded == 0) OutlinedButton(onClick = { onAction(RecommendationAction.TESTS) }, modifier = Modifier.fillMaxWidth()) {
             Text(rt(en, "Consultă verificările pentru date suplimentare", "Go to checks for additional data"))
         }
         return
     }
-    TextButton(onClick = { onCategory(null) }, modifier = Modifier.fillMaxWidth()) { Text(rt(en, "Înapoi la categorii", "Back to categories")) }
-    Text(recommendationTitle(en, category), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = recNavy)
+    TextButton(onClick = { onCategory(null) }) {
+        Icon(Icons.Filled.ArrowBack, contentDescription = null)
+        Text(rt(en, "Înapoi", "Back"))
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(48.dp).background(recGreen, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(recCategoryIcon(category), contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+        }
+        Text(recommendationTitle(en, category), modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = recNavy)
+    }
+    Text(rt(en, "Recomandări personalizate", "Personalized recommendations"), fontWeight = FontWeight.Bold, color = recNavy)
     val categoryItems = items.filter { it.category == category }
     if (categoryItems.isEmpty()) Text(rt(en, "Datele disponibile nu justifică o recomandare personalizată în această categorie. Ghidurile de mai jos sunt opționale, nu constatări despre telefon.",
         "Available data do not justify a personalized recommendation in this category. The guides below are optional, not findings about the phone."), color = recNavy)
@@ -112,7 +174,8 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
             }
         }
     }
-    Text(rt(en, "Ghiduri și acțiuni opționale", "Optional guides and actions"), fontWeight = FontWeight.Bold, color = recNavy)
+    Text(rt(en, "Ghiduri și acțiuni practice", "Practical guides and actions"), fontWeight = FontWeight.Bold, color = recNavy)
+    Text(rt(en, "Disponibile și fără măsurători. Nu reprezintă constatări despre telefon.", "Available even without measurements. These are not findings about the phone."), style = MaterialTheme.typography.bodySmall, color = recNavy)
     val actions = when (category) {
         RecommendationCategory.BATTERY -> listOf(RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS)
         RecommendationCategory.PERFORMANCE -> listOf(RecommendationAction.PERFORMANCE, RecommendationAction.CACHE)
@@ -125,8 +188,8 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
     if (category == RecommendationCategory.PERFORMANCE) Text(rt(en, "Ștergerea cache-ului diferă de ștergerea datelor aplicației. Nu șterge date fără să înțelegi consecințele.",
         "Clearing cache differs from clearing app data. Do not delete data without understanding the consequences."), color = recNavy)
     if (category == RecommendationCategory.SECURITY) Text(rt(en, "Modificarea permisiunilor poate afecta funcțiile aplicațiilor.", "Changing permissions may affect app features."), color = recNavy)
-    actions.filter { a -> categoryItems.none { it.action == a } }.forEach { a ->
-        OutlinedButton(onClick = { onAction(a) }, modifier = Modifier.fillMaxWidth()) { Text(recAction(en, a)) }
+    actions.forEach { a ->
+        EducationTile(recActionIcon(a), recAction(en, a), recGuideSubtitle(en, a)) { onAction(a) }
     }
     Text(rt(en, "Recomandările sunt orientative, nu un diagnostic tehnic. Verifică efectul unei singure modificări în condiții comparabile.",
         "Recommendations are informational, not a technical diagnosis. Verify the effect of one change under comparable conditions."), style = MaterialTheme.typography.bodySmall, color = recNavy)

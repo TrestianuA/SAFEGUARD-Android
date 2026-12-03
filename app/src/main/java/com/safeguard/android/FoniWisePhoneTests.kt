@@ -30,6 +30,18 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -66,6 +78,24 @@ private const val TEST_ROWS = 8
 // Stable component identifiers; retired checks 2, 3, 7, 8, 12, 13 are not selectable.
 internal val PHONE_CHECK_IDS = listOf(0, 1, 4, 5, 6, 9, 10, 11, 14, 15, 16, 17)
 internal val PHONE_CHECK_COUNT = PHONE_CHECK_IDS.size
+
+// Stable component IDs, independent of list order or language.
+// Battery, Wi-Fi, storage and smartphone reuse the educational library's symbols.
+internal fun phoneCheckIcon(id: Int): ImageVector = when (id) {
+    0 -> Icons.Filled.TouchApp
+    1 -> Icons.Filled.Smartphone
+    4 -> Icons.Filled.Sensors
+    5 -> Icons.Filled.Gesture
+    6 -> Icons.Filled.BatteryChargingFull
+    9 -> Icons.Filled.Wifi
+    10 -> Icons.Filled.Bluetooth
+    11 -> Icons.Filled.Mic
+    14 -> Icons.Filled.GpsFixed
+    15 -> Icons.Filled.SignalCellularAlt
+    16 -> Icons.Filled.Speed
+    17 -> Icons.Filled.Storage
+    else -> Icons.Filled.Checklist
+}
 
 internal fun phoneTestCell(x: Float, y: Float, width: Float, height: Float): Int? {
     if (!x.isFinite() || !y.isFinite() || !width.isFinite() || !height.isFinite() ||
@@ -709,8 +739,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Box(Modifier.size(44.dp).background(testGreen, CircleShape), contentAlignment = Alignment.Center) {
-                                Icon(if (PHONE_CHECK_IDS[index] in listOf(0, 1, 5)) Icons.Filled.Smartphone else Icons.Filled.Checklist,
-                                    contentDescription = null, tint = Color.White)
+                                Icon(phoneCheckIcon(PHONE_CHECK_IDS[index]),
+                                    contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(title, fontWeight = FontWeight.Bold, color = testNavy)
