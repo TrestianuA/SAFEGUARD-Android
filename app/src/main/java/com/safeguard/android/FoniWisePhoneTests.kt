@@ -759,7 +759,8 @@ private fun GraphicCheckLayout(
 @Composable
 private fun TouchCheck(en: Boolean, onCount: (Int) -> Unit) {
     var touched by remember { mutableStateOf(emptySet<Int>()) }
-    SideEffect { onCount(touched.size) }
+    // Publish from the same event that changes the grid, not a parent recomposition.
+    val publishCount by rememberUpdatedState(onCount)
     GraphicCheckLayout(en, before = {
         Text(tr(en, "Atinge sau glisează peste fiecare pătrat.", "Tap or drag across each square."), color = testNavy)
         Text(tr(en, "Zone detectate: ", "Areas detected: ") + touched.size + " / 48",
@@ -774,7 +775,13 @@ private fun TouchCheck(en: Boolean, onCount: (Int) -> Unit) {
                         val hits = event.changes.filter { it.pressed }.mapNotNull {
                             phoneTestCell(it.position.x, it.position.y, size.width.toFloat(), size.height.toFloat())
                         }
-                        if (hits.isNotEmpty()) touched = touched + hits
+                        if (hits.isNotEmpty()) {
+                            val next = touched + hits
+                            if (next != touched) {
+                                touched = next
+                                publishCount(next.size)
+                            }
+                        }
                         event.changes.forEach { if (it.pressed) it.consume() }
                     }
                 }
@@ -792,7 +799,7 @@ private fun TouchCheck(en: Boolean, onCount: (Int) -> Unit) {
         Text(tr(en, "Zonele neatinse nu înseamnă automat defect. Se verifică numai suprafața de test; TalkBack și gesturile sistemului pot intercepta atingerile.",
             "Untouched areas do not automatically mean a fault. Only the test area is checked; TalkBack and system gestures may intercept touches."),
             style = MaterialTheme.typography.bodySmall, color = testNavy)
-        OutlinedButton(onClick = { touched = emptySet() }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
+        OutlinedButton(onClick = { touched = emptySet(); publishCount(0) }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
     })
 }
 
@@ -802,7 +809,7 @@ private fun DisplayCheck(en: Boolean, onCount: (Int) -> Unit) {
     val names = if (en) listOf("White", "Black", "Red", "Green", "Blue") else listOf("Alb", "Negru", "Roșu", "Verde", "Albastru")
     var index by remember { mutableIntStateOf(0) }
     var visited by remember { mutableStateOf(emptySet<Int>()) }
-    SideEffect { onCount(visited.size) }
+    val publishCount by rememberUpdatedState(onCount)
     GraphicCheckLayout(en, before = {
         Text(tr(en, "Privește suprafața colorată. Caută puncte, pete sau zone neuniforme. Schimbă culoarea manual.",
             "Look at the colored area for dots, spots or uneven patches. Change color manually."), color = testNavy)
@@ -811,7 +818,13 @@ private fun DisplayCheck(en: Boolean, onCount: (Int) -> Unit) {
         Box(modifier.background(colors[index]).border(1.dp, testNavy)
             .onSizeChanged { measured = it.width > 0 && it.height > 0 }
             .semantics { contentDescription = names[index] })
-        SideEffect { if (measured) visited = visited + index }
+        SideEffect {
+            if (measured && index !in visited) {
+                val next = visited + index
+                visited = next
+                publishCount(next.size)
+            }
+        }
     }, after = {
         Text(names[index] + " · " + (index + 1) + "/5", fontWeight = FontWeight.Bold, color = testNavy)
         if (LocalConfiguration.current.fontScale >= 1.3f || LocalConfiguration.current.screenWidthDp < 360) {
@@ -942,7 +955,11 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
     var attempted by remember { mutableStateOf(false) }
     var readings by remember { mutableStateOf<Map<Int, List<Float>>>(emptyMap()) }
     var registered by remember { mutableStateOf(emptySet<Int>()) }
-    SideEffect { onReading(readings.keys.count { it in types }, sensors.count { it != null }, attempted) }
+    val publishReading by rememberUpdatedState(onReading)
+    val availableCount = sensors.count { it != null }
+    fun publishSensorCount() {
+        publishReading(readings.keys.count { it in types }, availableCount, attempted)
+    }
     DisposableEffect(active, manager, lifecycle) {
         var accepting = false
         val listener = object : SensorEventListener {
@@ -951,7 +968,9 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
                     val expected = if (event.sensor.type == Sensor.TYPE_ACCELEROMETER || event.sensor.type == Sensor.TYPE_GYROSCOPE) 3 else 1
                     val values = event.values.take(expected)
                     if (values.size == expected && values.all { it.isFinite() }) {
+                        val firstReading = event.sensor.type !in readings
                         readings = readings + (event.sensor.type to values)
+                        if (firstReading) publishSensorCount()
                     }
                 }
             }
@@ -983,7 +1002,13 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr(en, "Pornește citirea. Mișcă ușor telefonul, schimbă lumina din jur sau apropie mâna de senzor. Observă dacă valorile se modifică.",
             "Start reading. Move the phone gently, change surrounding light or move a hand near the sensor. Observe whether readings change."))
-        Button(onClick = { if (!active) { readings = emptyMap(); attempted = true }; active = !active },
+        Button(onClick = {
+            if (!active) {
+                readings = emptyMap(); attempted = true
+                publishSensorCount()
+            }
+            active = !active
+        },
             enabled = lifecycle != null, modifier = Modifier.fillMaxWidth()) {
             Text(if (active) tr(en, "Oprește citirea", "Stop reading") else tr(en, "Pornește citirea", "Start reading"))
         }
@@ -1013,7 +1038,7 @@ private fun SensorCheck(en: Boolean, onReading: (Int, Int, Boolean) -> Unit) {
 private fun MultiTouchCheck(en: Boolean, onCount: (Int) -> Unit) {
     var points by remember { mutableStateOf(emptyList<Offset>()) }
     var maximum by remember { mutableIntStateOf(0) }
-    SideEffect { onCount(maximum) }
+    val publishCount by rememberUpdatedState(onCount)
     GraphicCheckLayout(en, before = {
         Text(tr(en, "Atinge suprafața cu mai multe degete simultan.", "Touch the area with several fingers at once."))
         Text(tr(en, "Acum: ", "Now: ") + points.size + "  ·  " + tr(en, "Maxim observat: ", "Observed maximum: ") + maximum,
@@ -1028,7 +1053,11 @@ private fun MultiTouchCheck(en: Boolean, onCount: (Int) -> Unit) {
                         val event = awaitPointerEvent()
                         points = event.changes.filter { it.pressed && it.position.x >= 0f && it.position.y >= 0f &&
                             it.position.x < size.width && it.position.y < size.height }.map { it.position }
-                        maximum = maxOf(maximum, points.size)
+                        val next = maxOf(maximum, points.size)
+                        if (next != maximum) {
+                            maximum = next
+                            publishCount(next)
+                        }
                         event.changes.forEach { if (it.pressed) it.consume() }
                     }
                 }
@@ -1040,7 +1069,7 @@ private fun MultiTouchCheck(en: Boolean, onCount: (Int) -> Unit) {
             }
         }
     }, after = {
-        OutlinedButton(onClick = { maximum = points.size }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
+        OutlinedButton(onClick = { maximum = points.size; publishCount(maximum) }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
         Text(tr(en, "Maximul observat nu este limita tehnică certificată. Gesturile sistemului și TalkBack pot influența rezultatul.",
             "The observed maximum is not a certified hardware limit. System gestures and TalkBack may affect the result."), style = MaterialTheme.typography.bodySmall)
     })

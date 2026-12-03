@@ -411,4 +411,26 @@ class FoniWisePhoneTestsTest {
         session.record(0, PhoneCheckEvidence(count = 48))
         assertNull(session.results[0])
     }
+    @Test fun recordedTouchProgressClassifiesAndSuggestsNextCheck() {
+        val session = PhoneCheckSession()
+        session.beginAttempt()
+        session.record(0, PhoneCheckEvidence(count = 48))
+        val statuses = phoneReportStatuses(session.results)
+        assertEquals(PhoneCheckStatus.OBSERVED, statuses[0])
+        assertEquals(1, statuses.count { it == PhoneCheckStatus.OBSERVED })
+        assertEquals(14, statuses.count { it == PhoneCheckStatus.NOT_DONE })
+        assertEquals(1, phoneReportNext(statuses))
+    }
+
+    @Test fun replacingTouchResultUsesCurrentAttemptCountNotOldSuccess() {
+        val session = PhoneCheckSession()
+        session.beginAttempt()
+        session.record(0, PhoneCheckEvidence(count = 48))
+        session.beginAttempt()
+        session.record(0, PhoneCheckEvidence(count = 47))
+        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(0, session.results[0]))
+        session.beginAttempt()
+        session.record(0, PhoneCheckEvidence(count = 0))
+        assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(0, session.results[0]))
+    }
 }
