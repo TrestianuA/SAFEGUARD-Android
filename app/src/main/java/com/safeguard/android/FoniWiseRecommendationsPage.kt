@@ -49,6 +49,7 @@ private fun recAction(en: Boolean, a: RecommendationAction): String = when (a) {
     RecommendationAction.WIFI_SETTINGS -> rt(en, "Deschide setările Wi-Fi", "Open Wi-Fi settings")
     RecommendationAction.BATTERY_SETTINGS -> rt(en, "Deschide setările bateriei", "Open battery settings")
     RecommendationAction.BATTERY_LESSON -> rt(en, "Înțelege bateria", "Understand the battery")
+    RecommendationAction.RAM_LESSON -> rt(en, "Înțelege memoria RAM", "Understand RAM")
     RecommendationAction.SCAN -> rt(en, "Consultă scanarea de securitate", "Review the security scan")
     RecommendationAction.TESTS -> rt(en, "Mergi la verificările telefonului", "Go to phone checks")
 }
@@ -64,6 +65,7 @@ private fun recCategoryIcon(c: RecommendationCategory): ImageVector = when (c) {
 private fun recActionIcon(a: RecommendationAction): ImageVector = when (a) {
     RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS, RecommendationAction.BATTERY_LESSON -> Icons.Filled.BatteryChargingFull
     RecommendationAction.PERFORMANCE -> Icons.Filled.Assessment
+    RecommendationAction.RAM_LESSON -> Icons.Filled.Storage
     RecommendationAction.CACHE, RecommendationAction.STORAGE_SETTINGS -> Icons.Filled.Storage
     RecommendationAction.BACKUP -> Icons.Filled.CloudUpload
     RecommendationAction.SECURITY_STEPS, RecommendationAction.SCAN -> Icons.Filled.Security
@@ -78,6 +80,8 @@ private fun recGuideSubtitle(en: Boolean, a: RecommendationAction): String = whe
     RecommendationAction.BATTERY_LESSON -> rt(en, "Lecția existentă: înțelege funcționarea bateriei fără a repeta măsurătorile.", "Existing lesson: understand how the battery works without repeating measurements.")
     RecommendationAction.BATTERY_SETTINGS -> rt(en, "Consultă opțiunile Android; alegi tu dacă modifici ceva.", "Review Android options; you decide whether to change anything.")
     RecommendationAction.PERFORMANCE -> rt(en, "RAM · Stocare · Baterie · Android", "RAM · Storage · Battery · Android")
+    RecommendationAction.RAM_LESSON -> rt(en, "Lecția existentă despre memoria de lucru și rolul Android.", "Existing lesson on working memory and Android\u0027s role.")
+    RecommendationAction.STORAGE_SETTINGS -> rt(en, "Verifică spațiul disponibil și conținutul înainte de ștergere.", "Review available space and content before deleting.")
     RecommendationAction.BACKUP -> rt(en, "Alege o metodă de backup și verifică datele salvate înainte de resetare.", "Choose a backup method and review saved data before resetting.")
     RecommendationAction.SECURITY_STEPS -> rt(en, "Trei verificări manuale: blocarea ecranului, actualizările Android și accesările speciale. FoniWise nu pretinde că citește setări inaccesibile.", "Three manual checks: screen lock, Android updates and special access. FoniWise does not claim to read inaccessible settings.")
     RecommendationAction.CACHE -> rt(en, "Verificarea cache-ului poate ajuta când o aplicație ocupă prea mult spațiu. Ștergerea cache-ului diferă de ștergerea datelor aplicației.", "Checking an app's cache may help when it uses too much storage. Clearing cache differs from clearing app data.")
@@ -181,11 +185,16 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
             }
         }
     }
-    if (category == RecommendationCategory.BATTERY) {
+    val practicalPaths = when (category) {
+        RecommendationCategory.BATTERY -> batteryPracticalPaths(en)
+        RecommendationCategory.PERFORMANCE -> performancePracticalPaths(en)
+        else -> emptyList()
+    }
+    if (practicalPaths.isNotEmpty()) {
         Text(rt(en, "Situații frecvente", "Common situations"), fontWeight = FontWeight.Bold, color = recNavy)
         Text(rt(en, "Alege situația care te interesează. Aceste trasee sunt opționale, nu constatări despre telefonul tău.",
             "Choose the situation that interests you. These routes are optional, not findings about your phone."), style = MaterialTheme.typography.bodySmall, color = recNavy)
-        batteryPracticalPaths(en).forEach { path ->
+        practicalPaths.forEach { path ->
             Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(path.title, fontWeight = FontWeight.Bold, color = recNavy)
@@ -206,7 +215,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
     Text(rt(en, "Disponibile și fără măsurători. Nu reprezintă constatări despre telefon.", "Available even without measurements. These are not findings about the phone."), style = MaterialTheme.typography.bodySmall, color = recNavy)
     val actions = when (category) {
         RecommendationCategory.BATTERY -> listOf(RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS, RecommendationAction.BATTERY_LESSON)
-        RecommendationCategory.PERFORMANCE -> listOf(RecommendationAction.PERFORMANCE, RecommendationAction.CACHE)
+        RecommendationCategory.PERFORMANCE -> listOf(RecommendationAction.PERFORMANCE, RecommendationAction.CACHE, RecommendationAction.RAM_LESSON, RecommendationAction.STORAGE_SETTINGS, RecommendationAction.BACKUP)
         RecommendationCategory.CONNECTIVITY -> listOf(RecommendationAction.WIFI_SETTINGS)
         RecommendationCategory.SECURITY -> listOf(RecommendationAction.SECURITY_STEPS, RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS, RecommendationAction.SCAN)
         RecommendationCategory.BACKUP -> listOf(RecommendationAction.BACKUP)

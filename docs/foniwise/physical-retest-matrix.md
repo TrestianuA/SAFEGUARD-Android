@@ -585,3 +585,14 @@ Mapare ID stabilă distinctă pentru toate cele 12 teste: 0 TouchApp (ecran tact
 | R12-20e | A13, RO/EN, font mărit, contrast, TalkBack, derulare și feedback neon 4 dp la acțiuni; informațiile rămân lizibile și nu se colorează ca verdict. R12-19 rămâne deschis | NE |
 
 **Reconciliere salvare Baterie și autonomie — 03.12.2026:** candidatul f23c1cb3a40d0d496a70ffc6a9f0fff89baa3bf8, tree d9be05d4752c8c4a47565d45e3eac874eebbfaec, părinte 984961306c689a854ce4a351935eddaa6a057455. Compare exact 8 fișiere (5 Kotlin inclusiv test, 3 documente); toate recitite identic atât în candidat cât și după actualizarea ramurii. MainActivity comparat integral: exclusiv ramura BATTERY_LESSON nouă, 57 DetailedLesson păstrate. Patru metode JUnit noi, 9 în fișierul de recomandări; numărul efectiv al testelor executate și rezultatul noii compilări nu se presupun. CI #772/run 47201202737: in_progress/NE, job 144593011710 avea pasul Run unit tests and build debug APK in_progress la verificarea jobului. R12-19/20, randare, accesibilitate, test fizic A13 și audit APK independent rămân NE. Urmează confirmarea CI și remedierea eventualelor erori, verificările categoriei și apoi Performanță și stocare, fără a declara categoria validată fizic. 
+
+**Confirmare CI Baterie și autonomie — 03.12.2026:** candidatul f23c1cb3a40d0d496a70ffc6a9f0fff89baa3bf8, FoniWise #772/run 47201202737/job 144593011710 completed/success, confirmate pașii Run unit tests and build debug APK, Verify APK output și Upload test APK direct în job. Numărul efectiv de teste nu a fost verificat; R12-19/20, randare, accesibilitate, test fizic A13 și audit APK independent rămân NE. Continuarea dezvoltării software este solicitată de titular; categoria nu se declară validată fizic.
+
+#### Retest R12-21 — Recomandări: Performanță și stocare
+| ID | Criteriu | Stare |
+|---|---|---|
+| R12-21a | Fără date sau date omise/șterse, nicio constatare inventată; patru trasee opționale, ghiduri și legături spre citiri, setări, cache, backup și lecția RAM; revenire corectă | NE |
+| R12-21b | RAM pressure true/false/lipsă; spațiu sub/egal/peste rezerva 260 MiB, date invalide, oprire anterioară din lipsă de spațiu și citire nouă; fără verdict universal; actualizare și repartajare | NE |
+| R12-21c | Performanță/stocare: garduri termic, alimentare, spațiu indisponibil, întreruperi, limită de timp, serie invalidă, ocupat; limitare explicată fără verdict; termic și spațiu deduplicate; simulare/unitar, nu provocare de condiții nesigure | NE |
+| R12-21d | MISMATCH/ERROR/CLEANUP_ERROR diferențiate; acces la backup, fără scrieri repetate, fără reset recomandat ca prim pas; rezultat valid fără verdict de sănătate; cache diferit de datele aplicației | NE |
+| R12-21e | RO/EN, A13, font mărit, contrast, TalkBack, derulare, neon 4 dp; fără suprapuneri și regresii. R12-19/20 rămân deschise | NE |

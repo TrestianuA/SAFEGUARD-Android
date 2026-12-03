@@ -122,6 +122,76 @@ class FoniWiseRecommendationsTest {
         assertTrue(en.last().verification.contains("Only after cooling"))
     }
 
+    @Test fun performanceGuardsDoNotBecomeFaultsOrScores() {
+        val states = listOf(PerformanceState.THERMAL_UNAVAILABLE, PerformanceState.BATTERY_UNAVAILABLE,
+            PerformanceState.BATTERY_STOP, PerformanceState.INTERRUPTED)
+        for (state in states) {
+            val item = buildRecommendations(true, results(16 to PhoneCheckEvidence(attempted = true,
+                performance = PerformanceResult(state)))).single()
+            assertEquals("performance-incomplete", item.id)
+            assertEquals(RecommendationPriority.LIMITED, item.priority)
+            assertNotNull(item.verification)
+        }
+        val invalid = PhoneCheckEvidence(attempted = true, performance = PerformanceResult(PerformanceState.COMPLETE,
+            listOf(10.0, Double.NaN, 30.0)))
+        assertEquals("performance-incomplete", buildRecommendations(true, results(16 to invalid)).single().id)
+        assertTrue(buildRecommendations(true, results(16 to invalid.copy(skipped = true))).isEmpty())
+        assertTrue(buildRecommendations(true, results(16 to invalid.copy(attempted = false))).isEmpty())
+        val stopped = invalid.copy(performance = PerformanceResult(PerformanceState.THERMAL_STOP))
+        assertEquals("thermal", buildRecommendations(true, results(16 to stopped)).single().id)
+    }
+
+    @Test fun storageGuardsAreDistinctFromOperationErrors() {
+        val states = listOf(StorageProbeState.THERMAL_UNAVAILABLE, StorageProbeState.BATTERY_UNAVAILABLE,
+            StorageProbeState.BATTERY_STOP, StorageProbeState.SPACE_UNAVAILABLE, StorageProbeState.TIME_LIMIT,
+            StorageProbeState.INTERRUPTED, StorageProbeState.BUSY)
+        for (state in states) {
+            val evidence = PhoneCheckEvidence(attempted = true, storageProbe = StorageProbeResult(state))
+            val item = buildRecommendations(true, results(17 to evidence)).single()
+            assertEquals("storage-incomplete", item.id)
+            assertEquals(RecommendationPriority.LIMITED, item.priority)
+            assertNotNull(item.verification)
+        }
+        val invalid = PhoneCheckEvidence(attempted = true, storageProbe = StorageProbeResult(StorageProbeState.COMPLETE, 0, 100000000))
+        assertEquals("storage-incomplete", buildRecommendations(true, results(17 to invalid)).single().id)
+        val errors = listOf(StorageProbeState.MISMATCH, StorageProbeState.ERROR, StorageProbeState.CLEANUP_ERROR).map { state ->
+            buildRecommendations(true, results(17 to invalid.copy(storageProbe = StorageProbeResult(state)))).single()
+        }
+        assertTrue(errors.all { it.id == "storage-error" && it.action == RecommendationAction.BACKUP })
+        assertEquals(3, errors.map { it.finding }.distinct().size)
+        val stopped = invalid.copy(storageProbe = StorageProbeResult(StorageProbeState.THERMAL_STOP))
+        assertEquals("thermal", buildRecommendations(true, results(17 to stopped)).single().id)
+    }
+
+    @Test fun reserveBoundaryAndRamUseExistingAndroidEvidence() {
+        val reserve = STORAGE_RESERVE_BYTES + STORAGE_PROBE_BYTES
+        val total = reserve * 4
+        val below = buildRecommendations(true, emptyList(), RecommendationDeviceReadings(true, total, reserve - 1))
+        assertEquals(setOf("space", "ram"), below.map { it.id }.toSet())
+        assertTrue(below.all { it.verification != null })
+        assertTrue(below.first { it.id == "space" }.meaning.contains("260 MiB"))
+        val equal = buildRecommendations(true, emptyList(), RecommendationDeviceReadings(false, total, reserve)).single()
+        assertEquals("space-info", equal.id)
+        assertEquals(RecommendationPriority.INFORMATION, equal.priority)
+        assertTrue(buildRecommendations(true, emptyList(), RecommendationDeviceReadings(null, 0, -1)).isEmpty())
+        val attempt = PhoneCheckEvidence(attempted = true, storageProbe = StorageProbeResult(StorageProbeState.SPACE_LOW))
+        val historical = buildRecommendations(true, results(17 to attempt),
+            RecommendationDeviceReadings(false, total, reserve * 2)).single()
+        assertEquals("space", historical.id)
+        assertTrue(historical.finding.contains("attempt stopped"))
+    }
+
+    @Test fun performancePathsAreOptionalLocalizedAndUseExistingActions() {
+        val en = performancePracticalPaths(true)
+        val ro = performancePracticalPaths(false)
+        assertEquals(listOf(RecommendationAction.PERFORMANCE, RecommendationAction.STORAGE_SETTINGS,
+            RecommendationAction.CACHE, RecommendationAction.BACKUP), en.map { it.action })
+        assertEquals(en.map { it.action }, ro.map { it.action })
+        assertTrue(en.zip(ro).all { (a, b) -> a.title != b.title && a.explanation != b.explanation &&
+            a.advice != b.advice && a.verification != b.verification })
+        assertTrue(buildRecommendations(true, emptyList()).isEmpty())
+    }
+
     @Test fun explicitSharingResetAndNewReadingInvalidateSharedData() {
         val session = PhoneCheckSession()
         session.beginAttempt()

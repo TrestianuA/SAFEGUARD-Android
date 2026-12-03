@@ -456,6 +456,9 @@ private fun SafeguardScreen(
                                 RecommendationAction.BATTERY_LESSON -> {
                                     selectedTab = 1; libraryCategory = 3; libraryTopic = 0
                                 }
+                                RecommendationAction.RAM_LESSON -> {
+                                    selectedTab = 1; libraryCategory = 4; libraryTopic = 0
+                                }
                                 RecommendationAction.SCAN -> selectedTab = 3
                                 RecommendationAction.TESTS -> showPhoneTests = true
                             }

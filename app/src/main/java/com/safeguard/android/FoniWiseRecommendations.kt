@@ -3,7 +3,7 @@ package com.safeguard.android
 import java.util.Locale
 
 internal enum class RecommendationCategory { BATTERY, PERFORMANCE, CONNECTIVITY, SECURITY, BACKUP }
-internal enum class RecommendationAction { AUTONOMY, PERFORMANCE, BACKUP, SECURITY_STEPS, CACHE, PERMISSIONS_LESSON, APPS_SETTINGS, STORAGE_SETTINGS, WIFI_SETTINGS, BATTERY_SETTINGS, SCAN, TESTS, BATTERY_LESSON }
+internal enum class RecommendationAction { AUTONOMY, PERFORMANCE, BACKUP, SECURITY_STEPS, CACHE, PERMISSIONS_LESSON, APPS_SETTINGS, STORAGE_SETTINGS, WIFI_SETTINGS, BATTERY_SETTINGS, SCAN, TESTS, BATTERY_LESSON, RAM_LESSON }
 internal enum class RecommendationPriority { SAFETY, REVIEW, INFORMATION, LIMITED }
 internal data class RecommendationDeviceReadings(val lowMemory: Boolean?, val totalBytes: Long?, val availableBytes: Long?)
 internal data class RecommendationItem(
@@ -106,34 +106,82 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
     val total = device?.totalBytes
     val free = device?.availableBytes
     val validSpace = total != null && free != null && total > 0 && free in 0..total
-    // Use the existing probe guard, not a generic device-health score or arbitrary speed threshold.
+    // Existing probe reserve, not a generic low-space or device-health threshold.
     val lowSpace = storage?.state == StorageProbeState.SPACE_LOW || (validSpace && storageSpaceGuard(free) == StorageProbeState.SPACE_LOW)
     if (lowSpace) add("space", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Analiza stocării / citiri Android", "Storage analysis / Android readings"),
-        if (validSpace) rr(en, "Ultima citire partajată: ", "Last shared reading: ") + rn(en, free!! / 1073741824.0) + " GiB " + rr(en, "liberi.", "free.")
+        if (validSpace) rr(en, "Ultima citire partajată: ", "Last shared reading: ") + rn(en, free!! / 1048576.0) + " MiB " + rr(en, "liberi.", "free.")
             + if (storage?.state == StorageProbeState.SPACE_LOW) rr(en, " O încercare de stocare a fost oprită din lipsa rezervei necesare.", " A storage attempt stopped because the required reserve was unavailable.") else ""
         else rr(en, "Testul nu a avut spațiul liber necesar pentru rezerva sa de siguranță.", "The test lacked free space for its safety reserve."),
-        rr(en, "Pragul este cel al testului temporar, nu o certificare a stocării. Citirile pot proveni din momente diferite.", "This is the temporary test's threshold, not a storage-health certification. Readings may come from different times."),
-        rr(en, "Verifică spațiul în Setări. Identifică fișierele mari sau aplicațiile nefolosite și confirmă copiile de siguranță înainte de orice ștergere.", "Review free space in Settings. Identify large files or unused apps and confirm backups before deleting anything."), RecommendationAction.STORAGE_SETTINGS)
+        rr(en, "Rezerva de ", "The reserve of ") + ((STORAGE_RESERVE_BYTES + STORAGE_PROBE_BYTES) / 1048576L) +
+            rr(en, " MiB este condiția testului temporar, nu un prag universal de stocare sănătoasă. Citirile pot proveni din momente diferite.", " MiB is the temporary check's requirement, not a universal healthy-storage threshold. Readings may come from different times."),
+        rr(en, "Verifică spațiul în Setări. Identifică fișierele mari sau aplicațiile nefolosite și confirmă copiile de siguranță înainte de orice ștergere.", "Review free space in Settings. Identify large files or unused apps and confirm backups before deleting anything."), RecommendationAction.STORAGE_SETTINGS,
+        rr(en, "După o modificare aleasă de tine, actualizează citirile RAM și stocare, apoi partajează-le din nou. Nu repeta testul doar pentru a obține un rezultat favorabil.", "After one change you choose, refresh RAM and storage readings and share them again. Do not repeat the check just to obtain a favorable result."))
     else if (validSpace) add("space-info", RecommendationCategory.PERFORMANCE, RecommendationPriority.INFORMATION,
         rr(en, "Citiri Android partajate", "Shared Android readings"),
         rn(en, free!! / 1073741824.0) + " / " + rn(en, total!! / 1073741824.0) + " GiB " + rr(en, "liberi / total.", "free / total."),
-        rr(en, "Citirea nu identifică fișierele sau aplicațiile care ocupă spațiu.", "This reading does not identify which files or apps use space."),
-        rr(en, "Nu șterge date doar pe baza acestui număr. Dacă ai nevoie de spațiu, verifică mai întâi conținutul și copiile de siguranță.", "Do not delete data solely because of this number. If you need space, review the content and backups first."), RecommendationAction.STORAGE_SETTINGS)
+        rr(en, "Citirea nu identifică fișierele sau aplicațiile care ocupă spațiu și nu garantează că spațiul ajunge pentru orice operație.", "This reading does not identify which files or apps use space or guarantee enough space for every operation."),
+        rr(en, "Nu șterge date doar pe baza acestui număr. Dacă ai nevoie de spațiu, verifică mai întâi conținutul și copiile de siguranță.", "Do not delete data solely because of this number. If you need space, review the content and backups first."), RecommendationAction.STORAGE_SETTINGS,
+        rr(en, "Compară spațiul disponibil după o modificare voluntară, prin actualizarea și partajarea citirilor. Spațiul eliberat nu garantează creșterea vitezei.", "Compare available space after a voluntary change by refreshing and sharing readings. Freed space does not guarantee faster performance."))
     if (device?.lowMemory == true) add("ram", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Citiri RAM Android", "Android RAM readings"), rr(en, "Android a raportat presiune asupra memoriei.", "Android reported memory pressure."),
-        rr(en, "Activitatea aplicațiilor poate contribui; nu identificăm automat aplicația responsabilă.", "App activity may contribute; we do not automatically identify the responsible app."),
-        rr(en, "Închide normal aplicațiile nefolosite; dacă problema persistă, verifică aplicațiile solicitante sau repornește telefonul după salvarea lucrului. Nu forța închiderea sistematică.", "Close unused apps normally; if the issue persists, review demanding apps or restart after saving your work. Do not routinely force-stop apps."), RecommendationAction.APPS_SETTINGS)
+        rr(en, "Activitatea aplicațiilor poate contribui; nu identificăm automat aplicația responsabilă. Memoria RAM folosită pentru cache nu este automat o problemă.", "App activity may contribute; we do not automatically identify the responsible app. RAM used for caching is not automatically a problem."),
+        rr(en, "Salvează lucrul și închide normal o aplicație nefolosită. Dacă problema persistă, verifică aplicațiile solicitante sau repornește telefonul după salvarea lucrului. Nu forța închiderea sistematică și nu instala aplicații de curățare RAM doar pe baza citirii.", "Save your work and close one unused app normally. If the issue persists, review demanding apps or restart after saving your work. Do not routinely force-stop apps or install RAM cleaners solely on this reading."), RecommendationAction.APPS_SETTINGS,
+        rr(en, "Revino la citirile RAM, actualizează și partajează rezultatul. Observă și dacă aceeași activitate obișnuită răspunde mai bine; dispariția presiunii nu garantează viteză mai mare.", "Return to RAM readings, refresh and share the result. Also observe whether the same ordinary activity responds better; absence of pressure does not guarantee greater speed."))
     if (storage?.state in listOf(StorageProbeState.MISMATCH, StorageProbeState.ERROR, StorageProbeState.CLEANUP_ERROR))
         add("storage-error", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
-            rr(en, "Analiza stocării", "Storage analysis"), rr(en, "Testul fișierului temporar nu s-a încheiat cu succes.", "The temporary-file check did not finish successfully."),
-            rr(en, "Eroarea este limitată la operația efectuată; nu dovedește deteriorarea întregii stocări.", "The error is limited to the attempted operation; it does not prove damage to the entire storage."),
-            rr(en, "Protejează datele importante prin copii de siguranță. Nu repeta insistent testul; dacă erorile persistă și în utilizarea obișnuită, solicită service.", "Protect important data with backups. Do not repeatedly run the check; if errors persist in ordinary use, seek service."), RecommendationAction.BACKUP)
+            rr(en, "Analiza stocării", "Storage analysis"),
+            when (storage?.state) {
+                StorageProbeState.MISMATCH -> rr(en, "Conținutul citit nu a corespuns fișierului temporar de test.", "The read content did not match the temporary test file.")
+                StorageProbeState.CLEANUP_ERROR -> rr(en, "Gestionarea sau eliminarea fișierului temporar de test nu a reușit.", "Handling or removing the temporary test file failed.")
+                else -> rr(en, "Operația cu fișierul temporar nu s-a încheiat cu succes.", "The temporary-file operation did not finish successfully.")
+            },
+            rr(en, "Eroarea este limitată la operația efectuată în spațiul propriu al aplicației; nu dovedește deteriorarea întregii stocări sau pierderea fișierelor personale.", "The error concerns the operation in the app's own storage; it does not prove damage to the entire storage or loss of personal files."),
+            rr(en, "Protejează datele importante prin copii de siguranță. Nu repeta insistent testul; dacă erorile persistă și în utilizarea obișnuită, solicită service.", "Protect important data with backups. Do not repeatedly run the check; if errors persist in ordinary use, seek service."), RecommendationAction.BACKUP,
+            rr(en, "Verifică accesul la copiile de siguranță. Observă dacă erorile apar și la deschiderea sau salvarea obișnuită a fișierelor; nu provoca alte scrieri pentru a testa o posibilă defecțiune.", "Check access to your backups. Observe whether errors also occur during ordinary file opening or saving; do not generate additional writes to test a possible fault."))
     if (perf?.state in listOf(PerformanceState.TIME_LIMIT, PerformanceState.ERROR))
         add("performance-limit", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
-            rr(en, "Performanță controlată", "Controlled performance"), rr(en, "Sarcina scurtă nu a produs o serie validă.", "The short task did not produce a valid series."),
+            rr(en, "Performanță controlată", "Controlled performance"),
+            if (perf?.state == PerformanceState.TIME_LIMIT) rr(en, "Sarcina scurtă a atins limita de timp.", "The short task reached its time limit.")
+            else rr(en, "Sarcina scurtă nu a produs o serie validă.", "The short task did not produce a valid series."),
             rr(en, "Planificarea Android și activitatea concomitentă pot influența timpul; nu există verdict de performanță generală.", "Android scheduling and concurrent activity may affect timing; there is no overall performance verdict."),
-            rr(en, "Dacă telefonul pare lent, salvează lucrul, închide normal aplicațiile nefolosite și verifică presiunea RAM și spațiul. Nu forța teste repetate.", "If the phone feels slow, save your work, close unused apps normally and review RAM pressure and free space. Do not force repeated tests."), RecommendationAction.PERFORMANCE)
+            rr(en, "Dacă telefonul pare lent, salvează lucrul, închide normal aplicațiile nefolosite și verifică presiunea RAM și spațiul. Nu forța teste repetate.", "If the phone feels slow, save your work, close unused apps normally and review RAM pressure and free space. Do not force repeated tests."), RecommendationAction.PERFORMANCE,
+            rr(en, "Verifică dacă aceeași activitate obișnuită răspunde mai bine după o singură modificare. Compară serii valide doar în condiții similare, dacă este util și sigur; nu porni testul cât timp telefonul este cald.", "Check whether the same ordinary activity responds better after one change. Compare valid series only under similar conditions if useful and safe; do not start the check while the phone is hot."))
+    // Explain preventive guards and incomplete attempts without treating them as faults.
+    // Thermal stops and the storage reserve have dedicated, deduplicated rules above.
+    if (perf != null && (perf.state in listOf(PerformanceState.THERMAL_UNAVAILABLE, PerformanceState.BATTERY_UNAVAILABLE,
+            PerformanceState.BATTERY_STOP, PerformanceState.INTERRUPTED) ||
+            (perf.state == PerformanceState.COMPLETE && performanceMedian(perf.timesMs) == null)))
+        add("performance-incomplete", RecommendationCategory.PERFORMANCE, RecommendationPriority.LIMITED,
+            rr(en, "Performanță controlată", "Controlled performance"),
+            when (perf.state) {
+                PerformanceState.THERMAL_UNAVAILABLE -> rr(en, "Starea termică nu a fost disponibilă.", "Thermal status was unavailable.")
+                PerformanceState.BATTERY_UNAVAILABLE -> rr(en, "Nivelul bateriei sau alimentarea nu au fost disponibile.", "Battery level or power source was unavailable.")
+                PerformanceState.BATTERY_STOP -> rr(en, "Condiția de alimentare nu a fost îndeplinită (minimum 20%, fără încărcător).", "The power condition was not met (at least 20%, unplugged).")
+                PerformanceState.INTERRUPTED -> rr(en, "Măsurarea a fost întreruptă.", "Measurement was interrupted.")
+                else -> rr(en, "Cele trei runde nu formează o serie validă.", "The three rounds do not form a valid series.")
+            },
+            rr(en, "Protecțiile și validarea seriei împiedică folosirea unui rezultat neconcludent. Lipsa unui rezultat nu arată cât de rapid sau lent este telefonul.", "Safety guards and series validation prevent use of an inconclusive result. A missing result does not show how fast or slow the phone is."),
+            rr(en, "Consultă condițiile testului existent. Nu ocoli protecțiile și nu încerca să obții date termice prin încălzirea telefonului.", "Review the existing check conditions. Do not bypass safeguards or try to obtain thermal data by heating the phone."), RecommendationAction.TESTS,
+            rr(en, "Poți continua utilizarea obișnuită fără test. Repetă doar dacă este util, condițiile de protecție sunt îndeplinite și telefonul nu este cald.", "You can continue normal use without the check. Repeat only if useful, the safety conditions are met and the phone is not hot."))
+    if (storage != null && (storage.state in listOf(StorageProbeState.THERMAL_UNAVAILABLE, StorageProbeState.BATTERY_UNAVAILABLE,
+            StorageProbeState.BATTERY_STOP, StorageProbeState.SPACE_UNAVAILABLE, StorageProbeState.TIME_LIMIT, StorageProbeState.INTERRUPTED, StorageProbeState.BUSY) ||
+            (storage.state == StorageProbeState.COMPLETE && !storageProbeValid(storage))))
+        add("storage-incomplete", RecommendationCategory.PERFORMANCE, RecommendationPriority.LIMITED,
+            rr(en, "Analiza stocării", "Storage analysis"),
+            when (storage.state) {
+                StorageProbeState.THERMAL_UNAVAILABLE -> rr(en, "Starea termică nu a fost disponibilă.", "Thermal status was unavailable.")
+                StorageProbeState.BATTERY_UNAVAILABLE -> rr(en, "Nivelul bateriei sau alimentarea nu au fost disponibile.", "Battery level or power source was unavailable.")
+                StorageProbeState.BATTERY_STOP -> rr(en, "Condiția de alimentare nu a fost îndeplinită (minimum 20%, fără încărcător).", "The power condition was not met (at least 20%, unplugged).")
+                StorageProbeState.SPACE_UNAVAILABLE -> rr(en, "Spațiul liber nu a putut fi verificat.", "Free space could not be verified.")
+                StorageProbeState.TIME_LIMIT -> rr(en, "Operația a atins limita de timp.", "The operation reached its time limit.")
+                StorageProbeState.INTERRUPTED -> rr(en, "Operația a fost întreruptă.", "The operation was interrupted.")
+                StorageProbeState.BUSY -> rr(en, "O altă încercare ocupa testul.", "Another attempt was using the check.")
+                else -> rr(en, "Duratele disponibile nu formează un rezultat valid.", "The available durations do not form a valid result.")
+            },
+            rr(en, "Nu există o măsurare validă a operației temporare. Nu putem estima viteza generală, starea memoriei flash sau cauza unei eventuale încetiniri.", "There is no valid measurement of the temporary operation. We cannot estimate overall speed, flash health or the cause of any slowdown."),
+            rr(en, "Nu ocoli condițiile de protecție și nu repeta insistent scrieri. Dacă ai nevoie de spațiu, verifică citirile Android și protejează datele importante înainte de ștergere.", "Do not bypass safeguards or repeatedly write data. If you need space, review Android readings and protect important data before deleting anything."), RecommendationAction.PERFORMANCE,
+            rr(en, "Actualizează citirile dacă ai modificat spațiul disponibil. Nu este necesar să repeți testul de scriere pentru a confirma spațiul eliberat.", "Refresh readings if available space has changed. Repeating the write check is not required to confirm freed space."))
     val wifi = e(9)?.takeIf { it.attempted }
     val wifiSignal = wifi?.wifiRssi?.let(::wifiRssiOrNull)
     val wifiWeak = wifi?.wifiState in listOf(PhoneWifiState.WIFI_VALIDATED, PhoneWifiState.WIFI_UNVALIDATED, PhoneWifiState.WIFI_CAPTIVE_PORTAL) &&
@@ -233,24 +281,48 @@ internal fun recommendationTitle(en: Boolean, c: RecommendationCategory): String
 
 // Optional routes chosen by the user, independent of available evidence.
 // They do not create findings, new measurements, automatic actions or a diagnosis.
-internal data class BatteryPracticalPath(
+internal data class RecommendationPracticalPath(
     val title: String, val explanation: String, val advice: String, val verification: String,
     val action: RecommendationAction
 )
-internal fun batteryPracticalPaths(en: Boolean): List<BatteryPracticalPath> = listOf(
-    BatteryPracticalPath(
+internal fun batteryPracticalPaths(en: Boolean): List<RecommendationPracticalPath> = listOf(
+    RecommendationPracticalPath(
         rr(en, "Telefonul se descarcă repede", "The phone discharges quickly"),
         rr(en, "Consumul depinde de ecran, aplicații, conectivitate și activitate. Un singur curent instantaneu nu arată cât va dura bateria într-o zi.", "Discharge depends on the display, apps, connectivity and activity. A single instantaneous current reading does not show how long the battery will last in a day."),
         rr(en, "Când telefonul nu este cald, alege o singură modificare: luminozitate confortabilă, economisirea energiei sau o opțiune pentru o aplicație neesențială. Nu restricționa aplicațiile necesare apelurilor, alarmelor sau securității.", "When the phone is not hot, choose one change: comfortable brightness, battery saver or an option for a nonessential app. Do not restrict apps needed for calls, alarms or security."),
         rr(en, "Folosește Asistent pentru autonomie pentru o măsurare înainte și după, fără încărcător și în condiții comparabile. Păstrează schimbarea numai dacă te ajută.", "Use the battery life assistant for a before-and-after measurement while unplugged and under comparable conditions. Keep the change only if it helps."), RecommendationAction.AUTONOMY),
-    BatteryPracticalPath(
+    RecommendationPracticalPath(
         rr(en, "Încărcarea pare lentă sau se întrerupe", "Charging seems slow or interrupted"),
         rr(en, "Telefonul poate limita încărcarea aproape de nivelul stabilit, din cauza temperaturii sau a condițiilor de alimentare. Puterea netă măsurată la baterie diferă de puterea adaptorului.", "The phone may limit charging near its configured level or due to temperature or power conditions. Net power measured at the battery differs from adapter power."),
         rr(en, "Verifică limitele de încărcare în setări. Când telefonul nu este cald, încearcă un singur cablu sau adaptor compatibil, în stare bună. Nu forța conectorul.", "Review charging limits in settings. When the phone is not hot, try one compatible cable or adapter in good condition. Do not force the connector."),
         rr(en, "În Baterie și încărcare, verifică starea și o serie cu sursa neschimbată, apoi observă nivelul în timp. Partajează noul rezultat din raport dacă vrei o interpretare actualizată.", "In Battery and charging, review status and a series with the power source unchanged, then observe the level over time. Share the new report result if you want an updated interpretation."), RecommendationAction.TESTS),
-    BatteryPracticalPath(
+    RecommendationPracticalPath(
         rr(en, "Telefonul se încălzește", "The phone gets hot"),
         rr(en, "Temperatura bateriei și limitarea termică Android sunt informații diferite. Nicio limitare raportată nu garantează că telefonul este rece.", "Battery temperature and Android thermal throttling are different information. No reported throttling does not guarantee that the phone is cool."),
         rr(en, "Dacă telefonul este neobișnuit de fierbinte, oprește activitățile solicitante și întrerupe încărcarea dacă poți face acest lucru în siguranță. Lasă-l să se răcească natural; nu provoca încălzirea pentru test.", "If the phone is unusually hot, stop demanding activity and disconnect charging if it is safe to do so. Let it cool naturally; do not deliberately heat it for a check."),
         rr(en, "Numai după răcire, urmărește dacă problema reapare în utilizarea normală. Nu porni teste de performanță sau stocare cât timp telefonul este cald; dacă încălzirea neobișnuită persistă, solicită service.", "Only after cooling, observe whether the issue recurs in normal use. Do not start performance or storage checks while the phone is hot; if unusual heating persists, seek service."), RecommendationAction.BATTERY_LESSON)
+)
+
+
+internal fun performancePracticalPaths(en: Boolean): List<RecommendationPracticalPath> = listOf(
+    RecommendationPracticalPath(
+        rr(en, "Telefonul răspunde lent", "The phone responds slowly"),
+        rr(en, "Încetinirea poate ține de aplicații, memorie, stocare, temperatură sau chiar conexiune. Testul controlat măsoară o sarcină scurtă, nu viteza tuturor aplicațiilor.", "Slow response can involve apps, memory, storage, temperature or even connectivity. The controlled check measures a short task, not the speed of every app."),
+        rr(en, "Salvează lucrul și verifică dacă problema apare într-o singură aplicație sau în mai multe. Consultă citirile RAM și stocare; schimbă un singur lucru. Nu utiliza acceleratoare RAM și nu forța închiderea serviciilor esențiale.", "Save your work and check whether the issue occurs in one app or several. Review RAM and storage readings; change one thing. Do not use RAM boosters or force-stop essential services."),
+        rr(en, "Repetă aceeași activitate obișnuită în condiții similare. Dacă ai actualizat citirile, partajează-le din nou. Nu porni teste solicitante cât timp telefonul este cald.", "Repeat the same ordinary activity under similar conditions. If you refreshed readings, share them again. Do not start demanding checks while the phone is hot."), RecommendationAction.PERFORMANCE),
+    RecommendationPracticalPath(
+        rr(en, "Nu mai am suficient spațiu", "I am running out of space"),
+        rr(en, "Stocarea păstrează fișiere și aplicații; RAM este memoria de lucru. Mai mult spațiu liber nu înseamnă automat mai multă RAM sau performanță crescută.", "Storage holds files and apps; RAM is working memory. More free storage does not automatically mean more RAM or better performance."),
+        rr(en, "Consultă stocarea Android și identifică personal ce ocupă spațiu. Verifică dacă ai copii de siguranță accesibile înainte de a elimina conținut; nu șterge automat datele aplicațiilor.", "Review Android storage and identify what occupies space yourself. Check that backups are accessible before removing content; do not automatically clear app data."),
+        rr(en, "Actualizează spațiul liber din citirile Android, apoi partajează rezultatul dacă vrei o interpretare nouă. Nu trebuie să pornești testul de scriere.", "Refresh free space in Android readings, then share the result if you want an updated interpretation. You do not need to start the write check."), RecommendationAction.STORAGE_SETTINGS),
+    RecommendationPracticalPath(
+        rr(en, "O aplicație ocupă prea mult spațiu", "An app uses too much space"),
+        rr(en, "Cache-ul conține copii temporare refolosibile; datele aplicației pot include autentificări, setări sau conținut local. Nu sunt același lucru.", "Cache contains reusable temporary copies; app data may include sign-ins, settings or local content. They are not the same."),
+        rr(en, "Urmează ghidul de cache și verifică exact opțiunea Android. Curăță cache-ul doar dacă este util; nu apăsa Șterge date fără să înțelegi consecințele și să protejezi datele.", "Follow the cache guide and check the exact Android option. Clear cache only if useful; do not select Clear data without understanding the consequences and protecting your data."),
+        rr(en, "Verifică spațiul după schimbare și dacă aplicația funcționează normal. Cache-ul se poate reface, iar prima deschidere poate dura mai mult; nu îl curăța repetat fără motiv.", "Check space after the change and whether the app works normally. Cache may rebuild and the first opening may take longer; do not repeatedly clear it without a reason."), RecommendationAction.CACHE),
+    RecommendationPracticalPath(
+        rr(en, "Apar erori la salvarea fișierelor", "File saving errors occur"),
+        rr(en, "O eroare poate ține de aplicație, acces, spațiu sau operația efectuată. O eroare de test temporar nu identifică singură cauza.", "An error may involve the app, access, space or the attempted operation. A temporary-check error alone does not identify the cause."),
+        rr(en, "Protejează întâi fișierele importante, printr-o copie separată pe care o poți accesa. Evită scrieri repetate pentru test și nu reseta telefonul ca prim pas.", "Protect important files first with a separate backup you can access. Avoid repeated test writes and do not reset the phone as a first step."),
+        rr(en, "Verifică dacă datele copiate pot fi deschise. Dacă erorile persistă în utilizarea normală, solicită service; nu considera un test ulterior reușit o garanție a integrității tuturor datelor.", "Check whether copied data can be opened. If errors persist during ordinary use, seek service; do not treat a later successful check as a guarantee of all data integrity."), RecommendationAction.BACKUP)
 )
