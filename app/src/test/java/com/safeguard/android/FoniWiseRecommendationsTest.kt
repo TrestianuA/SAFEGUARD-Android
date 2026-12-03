@@ -192,6 +192,66 @@ class FoniWiseRecommendationsTest {
         assertTrue(buildRecommendations(true, emptyList()).isEmpty())
     }
 
+
+    @Test fun wifiLimitsAndExistingBoundaryDoNotEquateSignalWithSpeed() {
+        val strong = PhoneCheckEvidence(attempted = true, wifiState = PhoneWifiState.WIFI_VALIDATED, wifiRssi = -67)
+        assertTrue(buildRecommendations(true, results(9 to strong)).isEmpty())
+        val weak = buildRecommendations(true, results(9 to strong.copy(wifiRssi = -68))).single()
+        assertEquals("wifi", weak.id)
+        assertTrue(weak.meaning.contains("does not measure internet speed"))
+        assertNotNull(weak.verification)
+        val missing = buildRecommendations(true, results(9 to strong.copy(wifiRssi = -127))).single()
+        assertEquals("wifi-limited", missing.id)
+        assertEquals(RecommendationPriority.LIMITED, missing.priority)
+        val portal = buildRecommendations(true, results(9 to strong.copy(wifiState = PhoneWifiState.WIFI_CAPTIVE_PORTAL))).single()
+        assertEquals("wifi-portal", portal.id)
+        assertNotNull(portal.verification)
+        assertTrue(buildRecommendations(true, results(9 to strong.copy(attempted = false))).isEmpty())
+    }
+
+    @Test fun mobileRegistrationAndPartialSeriesAreNotFaults() {
+        val noCell = PhoneCheckEvidence(attempted = true, mobileReport = MobileReport(MobileSnapshot(MobileState.NO_REGISTERED)))
+        val item = buildRecommendations(true, results(15 to noCell)).single()
+        assertEquals("mobile-no-registration", item.id)
+        assertEquals(RecommendationPriority.LIMITED, item.priority)
+        assertNotNull(item.verification)
+        val partial = MobileSeries(12, 0, null, null, null, false)
+        val unavailable = noCell.copy(mobileReport = MobileReport(MobileSnapshot(MobileState.UNAVAILABLE), partial))
+        assertEquals(setOf("mobile-limited", "mobile-series-limited"), buildRecommendations(true, results(15 to unavailable)).map { it.id }.toSet())
+        val refused = noCell.copy(mobileReport = MobileReport(MobileSnapshot(MobileState.PERMISSION)))
+        assertTrue(buildRecommendations(true, results(15 to refused)).isEmpty())
+        assertTrue(buildRecommendations(true, results(15 to noCell.copy(skipped = true))).isEmpty())
+    }
+
+    @Test fun gpsAndBluetoothDistinguishIncompleteFromObservedProblems() {
+        val gps = PhoneCheckEvidence(attempted = true, gpsState = PhoneGpsState.TIMEOUT)
+        assertEquals("gps-timeout", buildRecommendations(true, results(14 to gps)).single().id)
+        for (state in listOf(PhoneGpsState.DISABLED, PhoneGpsState.STOPPED, PhoneGpsState.MOCK_ONLY, PhoneGpsState.ERROR)) {
+            val item = buildRecommendations(true, results(14 to gps.copy(gpsState = state))).single()
+            assertEquals("gps-limited", item.id)
+            assertEquals(RecommendationPriority.LIMITED, item.priority)
+            assertNotNull(item.verification)
+        }
+        assertTrue(buildRecommendations(true, results(14 to gps.copy(gpsState = PhoneGpsState.DENIED))).isEmpty())
+        val bt = PhoneCheckEvidence(attempted = true, bluetoothState = PhoneBluetoothState.AUDIO_PROFILE_CONNECTED, observation = 2)
+        assertEquals("bluetooth-limited", buildRecommendations(true, results(10 to bt)).single().id)
+        assertEquals("bluetooth", buildRecommendations(true, results(10 to bt.copy(observation = 1))).single().id)
+        assertTrue(buildRecommendations(true, results(10 to bt.copy(observation = 0))).isEmpty())
+        assertTrue(buildRecommendations(true, results(10 to bt.copy(permissionDenied = true))).isEmpty())
+    }
+
+    @Test fun connectivityPathsRemainOptionalBilingualAndUseExistingFlows() {
+        val ro = connectivityPracticalPaths(false)
+        val en = connectivityPracticalPaths(true)
+        assertEquals(5, en.size)
+        assertEquals(listOf(RecommendationAction.WIFI_SETTINGS, RecommendationAction.WIFI_SETTINGS,
+            RecommendationAction.TESTS, RecommendationAction.TESTS, RecommendationAction.TESTS), en.map { it.action })
+        assertEquals(en.map { it.action }, ro.map { it.action })
+        assertTrue(en.zip(ro).all { (a, b) -> a.title != b.title && a.explanation != b.explanation &&
+            a.advice != b.advice && a.verification != b.verification })
+        assertTrue(buildRecommendations(true, emptyList()).isEmpty())
+    }
+
     @Test fun explicitSharingResetAndNewReadingInvalidateSharedData() {
         val session = PhoneCheckSession()
         session.beginAttempt()

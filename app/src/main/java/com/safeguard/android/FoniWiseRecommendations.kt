@@ -201,11 +201,11 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
             rr(en, "Compară funcționarea aproape de router și pe alt dispozitiv conectat la aceeași rețea. Verifică dacă problema este locală sau comună; nu schimba setări la întâmplare.", "Compare operation near the router and on another device on the same network. Check if the problem is local or shared; do not change settings at random."), RecommendationAction.WIFI_SETTINGS)
     val mobile = e(15)?.takeIf { it.attempted }?.mobileReport
     val delta = mobilePointDelta(mobile?.pointA, mobile?.pointB)
-    if (delta != null && delta != 0) add("mobile-compare", RecommendationCategory.CONNECTIVITY, RecommendationPriority.INFORMATION,
+    if (delta != null) add("mobile-compare", RecommendationCategory.CONNECTIVITY, RecommendationPriority.INFORMATION,
         rr(en, "Analizor rețea mobilă", "Mobile network analyzer"),
         rr(en, "Diferență RSRP B−A în punctele comparabile: ", "RSRP difference B−A in comparable points: ") + (if (delta > 0) "+" else "") + delta + " dB.",
-        rr(en, "O valoare pozitivă înseamnă semnal mai puternic la punctul B; aceasta nu certifică viteza sau acoperirea.", "A positive value means stronger signal at point B; this does not certify speed or coverage."),
-        rr(en, "Dacă ai probleme de conectivitate, încearcă punctul cu semnal mai puternic, într-un loc sigur, și observă dacă utilizarea reală se îmbunătățește.", "If you have connectivity problems, try the point with stronger signal in a safe place and observe whether actual use improves."))
+        rr(en, "Pozitiv: semnal mai puternic la B; negativ: la A; zero: aceeași valoare. Nu confirmă aceeași celulă sau același SIM și nu certifică viteza ori acoperirea.", "Positive: stronger signal at B; negative: at A; zero: the same reading. This does not confirm the same cell or SIM and does not certify speed or coverage."),
+        rr(en, "Dacă ai probleme de conectivitate, încearcă punctul cu semnal mai puternic, dacă există, într-un loc sigur, și observă dacă utilizarea reală se îmbunătățește.", "If you have connectivity problems, try the point with stronger signal, if any, in a safe place and observe whether actual use improves."))
     if (mobile?.snapshot?.state == MobileState.NO_REGISTERED) add("mobile-no-registration", RecommendationCategory.CONNECTIVITY, RecommendationPriority.LIMITED,
         rr(en, "Analizor rețea mobilă", "Mobile network analyzer"),
         rr(en, "Nu a fost disponibilă o celulă înregistrată pentru analiză.", "No registered cell was available for analysis."),
@@ -216,11 +216,84 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
         "GPS", rr(en, "Nu s-a obținut o poziție GPS în intervalul testului.", "No GPS fix was obtained within the check window."),
         rr(en, "Clădirile și vizibilitatea cerului pot afecta recepția; lipsa unei poziții nu stabilește un defect.", "Buildings and sky visibility may affect reception; lack of a fix does not establish a fault."),
         rr(en, "Dacă navigația este afectată, verifică localizarea și încearcă în aer liber, într-un loc sigur, fără a folosi telefonul în mers.", "If navigation is affected, review location settings and try outdoors in a safe place, without using the phone while moving."))
-    val bt = e(10)?.takeIf { it.attempted }
+    val bt = e(10)?.takeIf { it.attempted && !it.permissionDenied && it.bluetoothState != PhoneBluetoothState.PERMISSION_DENIED }
     if (bt != null && bluetoothCheckStatus(bt) == PhoneCheckStatus.REVIEW) add("bluetooth", RecommendationCategory.CONNECTIVITY, RecommendationPriority.REVIEW,
-        "Bluetooth", rr(en, "A fost înregistrată o observație neclară sau negativă privind accesoriul.", "An unclear or negative accessory observation was recorded."),
+        "Bluetooth", rr(en, "A fost înregistrată o posibilă problemă privind accesoriul.", "A possible accessory issue was recorded."),
         rr(en, "Accesoriul, profilul audio și conexiunea pot influența rezultatul.", "The accessory, audio profile and connection may affect the result."),
         rr(en, "Verifică încărcarea accesoriului și încearcă un accesoriu audio cunoscut. Evită resetarea tuturor conexiunilor fără motiv.", "Check the accessory charge and try a known audio accessory. Avoid resetting all connections without reason."))
+
+    fun limited(id: String, source: String, finding: String, meaning: String, advice: String,
+        action: RecommendationAction = RecommendationAction.TESTS) {
+        add(id, RecommendationCategory.CONNECTIVITY, RecommendationPriority.LIMITED, source, finding, meaning, advice, action)
+    }
+    val wifiSource = rr(en, "Analizor Wi-Fi", "Wi-Fi analyzer")
+    if (wifi != null && !wifiWeak && !wifiInterrupted && wifi.wifiState != PhoneWifiState.WIFI_UNVALIDATED && wifi.wifiState != PhoneWifiState.WIFI_CAPTIVE_PORTAL) {
+        val reason = when (wifi.wifiState) {
+            PhoneWifiState.NO_ACTIVE_NETWORK -> rr(en, "Android nu a raportat o rețea activă.", "Android reported no active network.")
+            PhoneWifiState.OTHER_TRANSPORT -> rr(en, "Conexiunea activă nu era Wi-Fi.", "The active connection was not Wi-Fi.")
+            PhoneWifiState.UNKNOWN, null -> rr(en, "Starea Wi-Fi nu a fost disponibilă.", "Wi-Fi status was unavailable.")
+            PhoneWifiState.WIFI_VALIDATED -> if (wifiSignal == null) rr(en, "Semnalul nu a fost disponibil, deși conexiunea era validată.", "Signal strength was unavailable despite a validated connection.") else null
+            else -> null
+        }
+        if (reason != null) limited("wifi-limited", wifiSource, reason,
+            rr(en, "Datele nu stabilesc viteza internetului sau o defecțiune.", "The data establish neither internet speed nor a fault."),
+            rr(en, "Consultă rețeaua selectată dacă dorești să verifici Wi-Fi. Nu schimba conexiunea dacă folosești intenționat alt transport.", "Review the selected network if you want to check Wi-Fi. Do not change connections if you intentionally use another transport."), RecommendationAction.WIFI_SETTINGS)
+    }
+    val mobileSource = rr(en, "Analizor rețea mobilă", "Mobile network analyzer")
+    if (delta == null && (mobile?.pointA != null || mobile?.pointB != null)) limited("mobile-compare-limited", mobileSource,
+        rr(en, "Punctele A/B nu permit o comparație validă.", "Points A/B do not permit a valid comparison."),
+        rr(en, "O citire poate lipsi, poate fi veche, repetată sau din altă tehnologie. Nu se calculează diferența.", "A reading may be missing, stale, repeated or from a different technology. No difference is calculated."),
+        rr(en, "Repetă comparația numai dacă te interesează două puncte, în condiții sigure.", "Repeat the comparison only if you want to compare two locations, under safe conditions."))
+    if (e(15)?.attempted == true) {
+        val reason = when (mobile?.snapshot?.state) {
+            MobileState.NO_RADIO -> rr(en, "Radio mobil indisponibil.", "Mobile radio unavailable.")
+            MobileState.LOCATION_OFF -> rr(en, "Localizarea Android era oprită.", "Android location was off.")
+            MobileState.UNSUPPORTED -> rr(en, "Nu s-a raportat o celulă LTE/NR înregistrată.", "No registered LTE/NR cell was reported.")
+            MobileState.UNAVAILABLE, null -> rr(en, "Citirile radio nu au fost disponibile.", "Radio readings were unavailable.")
+            MobileState.READ -> if (mobile?.snapshot?.cells?.any(::mobileFresh) != true) rr(en, "Nicio citire RSRP recentă utilizabilă.", "No recent usable RSRP reading.") else null
+            else -> null
+        }
+        if (reason != null) limited("mobile-limited", mobileSource, reason,
+            rr(en, "Accesul Android și tehnologia limitează analiza; nu este dovada unui defect al telefonului, SIM-ului sau operatorului.", "Android access and technology limit the review; this does not establish a phone, SIM or carrier fault."),
+            rr(en, "Dacă serviciul funcționează, nu este necesară o schimbare. Dacă ai dificultăți, verifică serviciul în mod obișnuit; alegi tu dacă repeți citirea.", "If service works, no change is needed. If you have difficulty, check ordinary service; you decide whether to repeat the reading."))
+    }
+    val series = mobile?.series
+    if (series != null && (!series.complete || series.valid != series.slots || series.slots != 30 || series.rat == null || series.min == null || series.max == null || series.min > series.max))
+        limited("mobile-series-limited", mobileSource,
+            rr(en, "Citiri utilizabile în serie: ", "Usable readings in series: ") + series.valid + "/" + series.slots + ".",
+            rr(en, "Seria este parțială sau are goluri. Citirile vechi, repetate ori ambigue nu sunt eșantioane noi. Nu măsurăm întreruperile de internet.", "The series is partial or has gaps. Stale, repeated or ambiguous readings are not new samples. This does not measure internet outages."),
+            rr(en, "Nu interpreta golurile ca pierderi de semnal sau defecte.", "Do not interpret gaps as signal loss or faults."))
+    if (gps != null && gps.gpsState in listOf(PhoneGpsState.NO_FEATURE, PhoneGpsState.APPROXIMATE_ONLY, PhoneGpsState.DISABLED, PhoneGpsState.STOPPED, PhoneGpsState.ERROR, PhoneGpsState.MOCK_ONLY))
+        limited("gps-limited", "GPS", gpsStateLabel(en, gps.gpsState),
+            rr(en, "Încercarea nu confirmă o poziție GPS reală. Nu dovedește o defecțiune sau urmărirea.", "The attempt does not confirm a real GPS fix. It does not prove a fault or tracking."),
+            rr(en, "Dacă ai nevoie de navigație, consultă setările de localizare. Nu acorda permisiuni doar pentru test.", "If you need navigation, review location settings. Do not grant permissions merely for the check."))
+    if (bt != null && bluetoothCheckStatus(bt) != PhoneCheckStatus.REVIEW) {
+        val reason = when (bt.bluetoothState) {
+            PhoneBluetoothState.NO_FEATURE -> rr(en, "Bluetooth indisponibil conform Android.", "Bluetooth unavailable according to Android.")
+            PhoneBluetoothState.OFF -> rr(en, "Bluetooth era oprit.", "Bluetooth was off.")
+            PhoneBluetoothState.TRANSITION -> rr(en, "Bluetooth era în curs de pornire sau oprire.", "Bluetooth was turning on or off.")
+            PhoneBluetoothState.ON_NO_AUDIO_PROFILE -> rr(en, "Niciun profil audio conectat raportat.", "No connected audio profile reported.")
+            PhoneBluetoothState.UNKNOWN, null -> rr(en, "Starea Bluetooth era indisponibilă.", "Bluetooth status was unavailable.")
+            PhoneBluetoothState.AUDIO_PROFILE_CONNECTED -> if (bt.observation == 2) rr(en, "Observația audio a fost neconcludentă.", "The audio observation was inconclusive.") else null
+            else -> null
+        }
+        if (reason != null) limited("bluetooth-limited", "Bluetooth", reason,
+            rr(en, "Verificarea privește profilurile audio accesibile Android, nu toate accesoriile sau raza Bluetooth. Nu confirmă o defecțiune.", "The check concerns audio profiles accessible to Android, not all accessories or Bluetooth range. It does not establish a fault."),
+            rr(en, "Dacă nu folosești Bluetooth, nu trebuie să îl activezi. Pentru o problemă audio, verifică accesoriul și ieșirea selectată.", "If you do not use Bluetooth, you do not need to turn it on. For an audio issue, check the accessory and selected output."))
+    }
+    // Only enrich connectivity items; retain all other categories and priority ordering.
+    for (i in items.indices) {
+        val item = items[i]
+        if (item.category != RecommendationCategory.CONNECTIVITY) continue
+        val verification = when {
+            item.id == "wifi-portal" -> rr(en, "După autentificarea legitimă, verifică validarea Android și accesul la o pagină obișnuită. Nu ignora avertismentele de securitate.", "After legitimate sign-in, check Android validation and access to an ordinary page. Do not ignore security warnings.")
+            item.id.startsWith("wifi") -> rr(en, "Repetă verificarea în același loc și pe aceeași rețea și compară aceeași activitate obișnuită. Partajează noul rezultat dacă dorești.", "Repeat the check in the same place and on the same network and compare the same ordinary activity. Share the new result if desired.")
+            item.id.startsWith("mobile") -> rr(en, "Repetă citirea în condiții similare, în siguranță. Pentru A/B păstrează configurația și folosește citiri distincte, proaspete, cu aceeași tehnologie. Partajează rezultatul nou.", "Repeat the reading under similar conditions, safely. For A/B keep the configuration and use distinct, fresh readings with the same technology. Share the new result.")
+            item.id.startsWith("gps") -> rr(en, "Dacă este util, repetă verificarea staționar, în aer liber, cu cerul vizibil. Precizia afișată este estimată, nu eroarea reală. Partajează rezultatul nou.", "If useful, repeat the check while stationary outdoors with a clear view of the sky. Displayed accuracy is estimated, not actual error. Share the new result.")
+            else -> rr(en, "Verifică același accesoriu și aceeași funcție audio, apoi partajează observația nouă. Nu testa la volum ridicat.", "Check the same accessory and audio function, then share the new observation. Do not test at high volume.")
+        }
+        items[i] = item.copy(action = item.action ?: RecommendationAction.TESTS, verification = verification)
+    }
     val touch = e(0)
     if (touch != null && (touch.count in 1..47 || (touch.touchTrace?.gaps ?: 0) > 0)) add("touch", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Ecran tactil", "Touchscreen"),
@@ -325,4 +398,32 @@ internal fun performancePracticalPaths(en: Boolean): List<RecommendationPractica
         rr(en, "O eroare poate ține de aplicație, acces, spațiu sau operația efectuată. O eroare de test temporar nu identifică singură cauza.", "An error may involve the app, access, space or the attempted operation. A temporary-check error alone does not identify the cause."),
         rr(en, "Protejează întâi fișierele importante, printr-o copie separată pe care o poți accesa. Evită scrieri repetate pentru test și nu reseta telefonul ca prim pas.", "Protect important files first with a separate backup you can access. Avoid repeated test writes and do not reset the phone as a first step."),
         rr(en, "Verifică dacă datele copiate pot fi deschise. Dacă erorile persistă în utilizarea normală, solicită service; nu considera un test ulterior reușit o garanție a integrității tuturor datelor.", "Check whether copied data can be opened. If errors persist during ordinary use, seek service; do not treat a later successful check as a guarantee of all data integrity."), RecommendationAction.BACKUP)
+)
+
+internal fun connectivityPracticalPaths(en: Boolean): List<RecommendationPracticalPath> = listOf(
+    RecommendationPracticalPath(
+        rr(en, "Wi-Fi lent sau instabil", "Slow or unstable Wi-Fi"),
+        rr(en, "Puterea semnalului, viteza legăturii Wi-Fi și accesul la internet descriu lucruri diferite. Un semnal puternic nu garantează internet rapid.", "Signal strength, Wi-Fi link speed and internet access describe different things. A strong signal does not guarantee fast internet."),
+        rr(en, "Încearcă aceeași activitate aproape de router și, dacă ai acces, pe alt dispozitiv din aceeași rețea. Schimbă o singură condiție; nu reseta routerul sau setările ca prim pas.", "Try the same activity near the router and, if available, on another device on the same network. Change one condition; do not reset the router or settings as a first step."),
+        rr(en, "Repetă Analizor Wi-Fi în aceleași condiții și partajează rezultatul. Compară utilizarea reală; viteza legăturii nu este viteza internetului.", "Repeat the Wi-Fi analyzer under the same conditions and share the result. Compare real use; link speed is not internet speed."), RecommendationAction.WIFI_SETTINGS),
+    RecommendationPracticalPath(
+        rr(en, "Wi-Fi conectat, dar fără internet", "Wi-Fi connected but no internet"),
+        rr(en, "Telefonul poate fi conectat la router fără internet validat; o rețea publică poate solicita autentificare.", "The phone can be connected to a router without validated internet; a public network may require sign-in."),
+        rr(en, "Verifică rețeaua aleasă și dacă alte dispozitive au acces. Autentifică-te doar dacă recunoști rețeaua și pagina. Nu ignora avertismentele de securitate.", "Check the selected network and whether other devices have access. Sign in only if you recognize the network and page. Do not ignore security warnings."),
+        rr(en, "Verifică din nou validarea Android și accesul la o pagină obișnuită. Dacă problema este comună, consultă administratorul sau furnizorul.", "Check Android validation and access to an ordinary page again. If the issue is shared, consult the administrator or provider."), RecommendationAction.WIFI_SETTINGS),
+    RecommendationPracticalPath(
+        rr(en, "Date mobile slabe sau indisponibile", "Weak or unavailable mobile data"),
+        rr(en, "RSRP descrie puterea semnalului de referință LTE/5G, nu viteza internetului. Android poate furniza citiri vechi sau din mai multe celule.", "RSRP describes LTE/5G reference signal power, not internet speed. Android may supply cached readings or readings from several cells."),
+        rr(en, "Consultă modul avion, datele mobile, SIM-ul ales și acoperirea operatorului. Nu modifica APN, nu reseta rețeaua și nu comuta tehnologia la întâmplare. Ține cont de roaming.", "Review airplane mode, mobile data, the selected SIM and carrier coverage. Do not change APN, reset the network or switch technology at random. Consider roaming."),
+        rr(en, "Într-un loc sigur, folosește citirea existentă și comparația A/B doar dacă ai puncte comparabile. Încearcă aceeași activitate și partajează rezultatul; nu porni trafic costisitor.", "In a safe place, use the existing reading and A/B comparison only with comparable points. Try the same activity and share the result; do not initiate costly data traffic."), RecommendationAction.TESTS),
+    RecommendationPracticalPath(
+        rr(en, "Localizarea GPS întârzie", "GPS location is delayed"),
+        rr(en, "Clădirile și vizibilitatea cerului influențează recepția. Precizia raportată este estimată, nu eroarea reală.", "Buildings and sky visibility affect reception. Reported accuracy is estimated, not actual error."),
+        rr(en, "Dacă dorești navigație, consultă localizarea și permisiunea aplicației. Încearcă staționar în aer liber, într-un loc sigur; nu acorda permisiuni doar pentru test.", "If you want navigation, review location and app permission. Try outdoors while stationary in a safe place; do not grant permissions merely for the check."),
+        rr(en, "Repetă verificarea GPS în condiții similare și observă dacă obții poziția. Partajează rezultatul; o singură citire nu certifică precizia.", "Repeat the GPS check under similar conditions and observe whether a fix is obtained. Share the result; one reading does not certify accuracy."), RecommendationAction.TESTS),
+    RecommendationPracticalPath(
+        rr(en, "Accesoriul Bluetooth nu funcționează", "Bluetooth accessory does not work"),
+        rr(en, "Asocierea, profilul audio și ieșirea selectată sunt distincte. Un accesoriu non-audio poate funcționa fără un profil audio raportat.", "Pairing, the audio profile and selected output are distinct. A non-audio accessory can work without a reported audio profile."),
+        rr(en, "Verifică încărcarea și dacă accesoriul este conectat la alt dispozitiv. Alege ieșirea audio potrivită și încearcă la volum confortabil; evită resetarea conexiunilor.", "Check charge and whether the accessory is connected to another device. Select the appropriate audio output and try at comfortable volume; avoid resetting connections."),
+        rr(en, "Repetă aceeași funcție audio cu același accesoriu și partajează observația. Dacă este posibil, compară cu un accesoriu cunoscut, fără a testa la volum ridicat.", "Repeat the same audio function with the same accessory and share the observation. If possible, compare with a known accessory, without testing at high volume."), RecommendationAction.TESTS)
 )

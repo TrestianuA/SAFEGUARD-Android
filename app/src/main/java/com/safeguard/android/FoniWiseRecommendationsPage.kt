@@ -188,6 +188,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
     val practicalPaths = when (category) {
         RecommendationCategory.BATTERY -> batteryPracticalPaths(en)
         RecommendationCategory.PERFORMANCE -> performancePracticalPaths(en)
+        RecommendationCategory.CONNECTIVITY -> connectivityPracticalPaths(en)
         else -> emptyList()
     }
     if (practicalPaths.isNotEmpty()) {
@@ -216,7 +217,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
     val actions = when (category) {
         RecommendationCategory.BATTERY -> listOf(RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS, RecommendationAction.BATTERY_LESSON)
         RecommendationCategory.PERFORMANCE -> listOf(RecommendationAction.PERFORMANCE, RecommendationAction.CACHE, RecommendationAction.RAM_LESSON, RecommendationAction.STORAGE_SETTINGS, RecommendationAction.BACKUP)
-        RecommendationCategory.CONNECTIVITY -> listOf(RecommendationAction.WIFI_SETTINGS)
+        RecommendationCategory.CONNECTIVITY -> listOf(RecommendationAction.WIFI_SETTINGS, RecommendationAction.TESTS)
         RecommendationCategory.SECURITY -> listOf(RecommendationAction.SECURITY_STEPS, RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS, RecommendationAction.SCAN)
         RecommendationCategory.BACKUP -> listOf(RecommendationAction.BACKUP)
     }

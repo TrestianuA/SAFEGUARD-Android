@@ -598,3 +598,15 @@ Mapare ID stabilă distinctă pentru toate cele 12 teste: 0 TouchApp (ecran tact
 | R12-21e | RO/EN, A13, font mărit, contrast, TalkBack, derulare, neon 4 dp; fără suprapuneri și regresii. R12-19/20 rămân deschise | NE |
 
 **Reconciliere salvare Performanță și stocare — 03.12.2026:** candidatul 7d94bca34289559bd94be4bd1fb837373ae6ad74, tree ce7dd1a4b0369f98b03ca51ee328ae0f86ea0929, părinte cbcbeb5e39c8839f6e4b6c7afc5919ffef1a48fb. Compare exact 7 fișiere (4 Kotlin inclusiv test, 3 documente); toate recitite identic în candidat și după actualizarea ramurii. MainActivity comparat integral: exclusiv navigarea RAM_LESSON nouă, 57 DetailedLesson păstrate. Regulile categoriilor conectivitate/securitate și traseele bateriei comparate identic (exceptând redenumirea internă a tipului comun). Patru metode JUnit noi, 13 în fișierul de recomandări; numărul efectiv de teste executate nu a fost verificat. CI #774/run 47204158804: in_progress/NE, job 144603608424 avea Run unit tests and build debug APK in_progress la verificarea jobului. R12-19/20/21, randare, accesibilitate, test fizic A13 și audit APK independent rămân NE. Urmează confirmarea CI și remedierea eventualelor erori, verificările categoriei și apoi Internet și conectivitate, fără declararea validării fizice.
+
+
+**Confirmare CI Performanță și stocare — 03.12.2026:** candidatul 7d94bca34289559bd94be4bd1fb837373ae6ad74, FoniWise #774/run 47204158804/job 144603608424 completed/success, pașii Run unit tests and build debug APK, Verify APK output și Upload test APK confirmați direct. Numărul efectiv de teste executate nu a fost verificat. R12-19/20/21, randare, accesibilitate, test fizic A13 și audit APK independent rămân NE; titularul a aprobat continuarea software fără închiderea fizică a categoriei.
+
+#### Retest R12-22 — Recomandări: Internet și conectivitate
+| ID | Criteriu | Stare |
+|---|---|---|
+| R12-22a | Fără rezultate/omise/șterse, refuz permisiuni: fără constatări adverse; cinci trasee RO/EN disponibile, navigare către setări Wi-Fi și lista verificărilor; revenire corectă | NE |
+| R12-22b | Wi-Fi validat -67/-68 dBm, RSSI lipsă, nevalidat, portal, serie întreruptă, alt transport; fără verdict de viteză; reverificare/repartajare | NE |
+| R12-22c | Mobil puncte A/B pozitive, negative, zero și necomparabile (vechi, duplicate, tehnologii diferite), serii complete/parțiale/goluri, lipsă celule/radio; fără verdict SIM/operator | NE |
+| R12-22d | GPS timeout, localizare dezactivată, simulări ignorate, oprire, refuz; Bluetooth profil conectat/absent, observație pozitivă/negativă/incertă; fără defect presupus, volum sigur, fără teste în mers | NE |
+| R12-22e | A13, RO/EN, contrast, TalkBack, font mărit, derulare, neon 4 dp; fără suprapuneri, trafic nou sau modificări automate; R12-19/20/21 rămân deschise | NE |
