@@ -801,27 +801,48 @@ internal fun sensorReadingText(en: Boolean, value: List<Float>, axes: Boolean): 
     }
 }
 
+internal const val PHONE_SENSOR_COUNT = 5
+internal fun phoneSensorAxisCount(index: Int): Int = when (index) {
+    0, 1, 4 -> 3
+    2, 3 -> 1
+    else -> 0
+}
+internal data class PhoneSensorSample(val timeNs: Long, val values: List<Float>)
+// Keep only a bounded, recent history. Actual event timestamps drive the time axis.
+internal fun appendPhoneSensorSample(previous: List<PhoneSensorSample>, sample: PhoneSensorSample, axes: Int): List<PhoneSensorSample> {
+    if (axes !in listOf(1, 3) || sample.timeNs <= 0L || sample.values.size != axes ||
+        sample.values.any { !it.isFinite() }) return previous
+    val last = previous.lastOrNull()
+    if (last != null && (sample.timeNs <= last.timeNs || sample.timeNs - last.timeNs < 200_000_000L)) return previous
+    return (previous.filter { sample.timeNs - it.timeNs <= 12_000_000_000L } + sample).takeLast(60)
+}
+internal fun phoneSensorMagnitude(values: List<Float>): Double? =
+    values.takeIf { it.size == 3 && it.all(Float::isFinite) }?.let {
+        kotlin.math.sqrt(it.sumOf { v -> v.toDouble() * v.toDouble() })
+    }
+
 // Indicative changes from the first valid reading, not calibrated response thresholds.
 internal fun sensorReactionObserved(index: Int, first: List<Float>, current: List<Float>): Boolean {
-    val expected = if (index in 0..1) 3 else 1
-    if (index !in 0..3 || first.size != expected || current.size != expected ||
+    val expected = phoneSensorAxisCount(index)
+    if (expected == 0 || first.size != expected || current.size != expected ||
         first.any { !it.isFinite() } || current.any { !it.isFinite() }) return false
     val threshold = when (index) {
         0 -> 0.3f
         1 -> 0.1f
         2 -> 1f
+        4 -> 2f
         else -> 0.1f
     }
     return first.indices.any { kotlin.math.abs(current[it].toDouble() - first[it].toDouble()) >= threshold.toDouble() }
 }
 internal fun sensorEvidenceSummary(en: Boolean, e: PhoneCheckEvidence): String {
-    val names = if (en) listOf("Accelerometer", "Gyroscope", "Light", "Proximity")
-        else listOf("Accelerometru", "Giroscop", "Lumină", "Proximitate")
-    val reactions = Integer.bitCount(e.sensorReactionMask and e.sensorReadingMask and e.sensorAvailableMask and 15)
-    return tr(en, "Senzori disponibili: ", "Available sensors: ") + e.available + "/4. " +
+    val names = if (en) listOf("Accelerometer", "Gyroscope", "Light", "Proximity", "Magnetometer")
+        else listOf("Accelerometru", "Giroscop", "Lumină", "Proximitate", "Magnetometru")
+    val reactions = Integer.bitCount(e.sensorReactionMask and e.sensorReadingMask and e.sensorAvailableMask and ((1 shl PHONE_SENSOR_COUNT) - 1))
+    return tr(en, "Senzori disponibili: ", "Available sensors: ") + e.available + "/" + PHONE_SENSOR_COUNT + ". " +
         tr(en, "Citiri primite: ", "Readings received: ") + e.count + "/" + e.available + ". " +
         tr(en, "Variație detectată: ", "Change detected: ") + reactions + "/" + e.count + ". " +
-        tr(en, "Neraportați de Android: ", "Not reported by Android: ") + (4 - e.available) + ".\n" +
+        tr(en, "Neraportați de Android: ", "Not reported by Android: ") + (PHONE_SENSOR_COUNT - e.available) + ".\n" +
         names.mapIndexed { i, name ->
             val bit = 1 shl i
             name + ": " + when {
@@ -836,40 +857,102 @@ internal fun sensorEvidenceSummary(en: Boolean, e: PhoneCheckEvidence): String {
 }
 
 @Composable
+private fun PhoneSensorGraph(en: Boolean, samples: List<PhoneSensorSample>, axes: Int, unit: String) {
+    if (samples.isEmpty()) {
+        Text(tr(en, "Nu există încă puncte pentru grafic.", "No graph samples yet."), color = testNavy)
+        return
+    }
+    val values = samples.flatMap { it.values }.map { it.toDouble() }
+    val low = values.minOrNull() ?: return
+    val high = values.maxOrNull() ?: return
+    val span = (high - low).coerceAtLeast(0.1)
+    val graphLow = low - (span - (high - low)) / 2.0
+    val origin = samples.first().timeNs
+    val elapsed = (samples.last().timeNs - origin) / 1e9
+    val timeSpan = elapsed.coerceAtLeast(1.0)
+    val colors = listOf(Color(0xFF087C26), Color(0xFF174E9B), Color(0xFF8A4700))
+    val locale = if (en) Locale.US else Locale.forLanguageTag("ro-RO")
+    fun fmt(v: Double) = String.format(locale, "%.2f", v)
+    Text(tr(en, "Ultimele citiri · ", "Recent readings · ") + samples.size + " · " + fmt(elapsed) + " s", color = testNavy, fontWeight = FontWeight.Bold)
+    Canvas(Modifier.fillMaxWidth().height(132.dp).background(Color.White).semantics {
+        contentDescription = tr(en, "Grafic cu scară comună. Minim ", "Common-scale graph. Minimum ") +
+            fmt(low) + " " + unit + tr(en, ", maxim ", ", maximum ") + fmt(high) + " " + unit
+    }) {
+        val pad = 8.dp.toPx()
+        val w = (size.width - 2 * pad).coerceAtLeast(1f)
+        val h = (size.height - 2 * pad).coerceAtLeast(1f)
+        repeat(5) { i ->
+            val y = pad + h * i / 4
+            drawLine(Color(0xFFD4DED3), Offset(pad, y), Offset(pad+w, y), 1.dp.toPx())
+        }
+        fun point(sample: PhoneSensorSample, axis: Int): Offset {
+            val x = ((sample.timeNs - origin) / 1e9 / timeSpan).toFloat().coerceIn(0f,1f)
+            val y = ((sample.values[axis].toDouble() - graphLow) / span).toFloat().coerceIn(0f,1f)
+            return Offset(pad + w*x, pad + h*(1f-y))
+        }
+        for (axis in 0 until axes) {
+            samples.forEachIndexed { index, sample ->
+                val xy = point(sample, axis)
+                val previous = samples.getOrNull(index-1)
+                if (previous != null && sample.timeNs - previous.timeNs <= 1_000_000_000L)
+                    drawLine(colors[axis], point(previous, axis), xy, 2.dp.toPx())
+                drawCircle(colors[axis], 2.dp.toPx(), xy)
+            }
+        }
+    }
+    for (axis in 0 until axes) {
+        val series = samples.map { it.values[axis].toDouble() }
+        val label = if (axes == 3) listOf("X","Y","Z")[axis] else tr(en, "Valoare", "Value")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(12.dp).background(colors[axis], CircleShape))
+            Text(label + ": " + fmt(series.minOrNull()!!) + " … " + fmt(series.maxOrNull()!!) + " " + unit, color = testNavy)
+        }
+    }
+    Text(tr(en, "Scară verticală comună, adaptată valorilor; timpul provine din evenimentele Android. Păstrăm maximum 60 puncte dintr-o fereastră de până la 12 s raportată la ultima citire. Pauzele de peste 1 s nu sunt unite prin linii. Pentru senzori cu evenimente la schimbare pot exista puține puncte; lipsa lor nu înseamnă defect.",
+        "Common vertical scale adapted to readings; time comes from Android events. Up to 60 points in a window of up to 12 s relative to the latest reading. Gaps over 1 s are not joined. On-change sensors may have few points; missing points do not indicate a fault."), color = testNavy, style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
 private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager }
     val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
-    val types = listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_LIGHT, Sensor.TYPE_PROXIMITY)
-    val names = if (en) listOf("Accelerometer (m/s²)", "Gyroscope (rad/s)", "Light (lx)", "Proximity (cm)")
-        else listOf("Accelerometru (m/s²)", "Giroscop (rad/s)", "Lumină (lx)", "Proximitate (cm)")
+    val types = listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_LIGHT, Sensor.TYPE_PROXIMITY, Sensor.TYPE_MAGNETIC_FIELD)
+    val names = if (en) listOf("Accelerometer (m/s²)", "Gyroscope (rad/s)", "Light (lx)", "Proximity (cm)", "Magnetometer (µT)")
+        else listOf("Accelerometru (m/s²)", "Giroscop (rad/s)", "Lumină (lx)", "Proximitate (cm)", "Magnetometru (µT)")
     val explanations = if (en) listOf(
         "m/s² means metres per second squared: acceleration along three device axes (X, Y, Z). Gravity contributes even when the phone is still.",
         "rad/s means radians per second: how fast the phone rotates around each device axis. One full turn is about 6.28 radians.",
         "lx means lux: illuminance at the sensor. A higher reading generally means more light reaches it.",
-        "cm means centimetres: proximity reported by Android. Some sensors report only near/far values, not an exact distance."
+        "cm means centimetres: proximity reported by Android. Some sensors report only near/far values, not an exact distance.",
+        "µT means microtesla: magnetic field components on the X, Y and Z device axes. Their combined magnitude describes the local magnetic field, including nearby interference."
     ) else listOf(
         "m/s² înseamnă metri pe secundă la pătrat: accelerația pe cele trei axe ale telefonului (X, Y, Z). Gravitația contribuie chiar dacă telefonul stă pe loc.",
         "rad/s înseamnă radiani pe secundă: cât de repede se rotește telefonul în jurul fiecărei axe. O rotație completă are aproximativ 6,28 radiani.",
         "lx înseamnă lux: iluminarea la senzor. O valoare mai mare înseamnă, în general, că mai multă lumină ajunge la senzor.",
-        "cm înseamnă centimetri: proximitatea raportată de Android. Unii senzori indică doar aproape/departe, nu o distanță exactă."
+        "cm înseamnă centimetri: proximitatea raportată de Android. Unii senzori indică doar aproape/departe, nu o distanță exactă.",
+        "µT înseamnă microtesla: componentele câmpului magnetic pe axele X, Y și Z ale telefonului. Modulul lor descrie câmpul magnetic local, inclusiv interferențele din apropiere."
     )
     val instructions = if (en) listOf(
         "Tilt the phone gently in different directions. At least one of X, Y and Z should change.",
         "Rotate the phone slowly, then stop. Values should change during rotation and generally decrease when still.",
         "Move the phone between light and shade. A higher reading usually means more light; virtual light sensing may not expose a standard reading.",
-        "Bring your palm near the upper front of the phone, then move it away. Near/far readings may change, for example from 5 to 0 and back. Some virtual proximity sensors respond differently, especially during calls."
+        "Bring your palm near the upper front of the phone, then move it away. Near/far readings may change, for example from 5 to 0 and back. Some virtual proximity sensors respond differently, especially during calls.",
+        "Turn the phone gently while holding it in the same location, away from metal and magnets. The axis values may change even if the combined magnitude stays similar. Do not bring a strong magnet near the phone."
     ) else listOf(
         "Înclină ușor telefonul în direcții diferite. Cel puțin una dintre valorile X, Y și Z ar trebui să se modifice.",
         "Rotește încet telefonul, apoi oprește-l. Valorile ar trebui să varieze în timpul rotirii și, în general, să scadă când telefonul stă pe loc.",
         "Mută telefonul de la lumină la umbră. O valoare mai mare înseamnă de obicei mai multă lumină; funcția virtuală de lumină poate să nu ofere o citire standard.",
-        "Apropie palma de partea superioară a ecranului, apoi îndepărteaz-o. Valorile aproape/departe se pot schimba, de exemplu de la 5 la 0 și înapoi. Unii senzori virtuali răspund diferit, mai ales în timpul convorbirilor."
+        "Apropie palma de partea superioară a ecranului, apoi îndepărteaz-o. Valorile aproape/departe se pot schimba, de exemplu de la 5 la 0 și înapoi. Unii senzori virtuali răspund diferit, mai ales în timpul convorbirilor.",
+        "Rotește ușor telefonul în același loc, departe de metal și magneți. Valorile axelor se pot schimba chiar dacă modulul rămâne asemănător. Nu apropia un magnet puternic de telefon."
     )
     val sensors = remember(manager) { types.map { manager?.getDefaultSensor(it) } }
     var active by remember { mutableStateOf(false) }
     var attempted by remember { mutableStateOf(false) }
     var readings by remember { mutableStateOf<Map<Int, List<Float>>>(emptyMap()) }
     var firstReadings by remember { mutableStateOf<Map<Int, List<Float>>>(emptyMap()) }
+    var histories by remember { mutableStateOf<Map<Int, List<PhoneSensorSample>>>(emptyMap()) }
+    var expandedGraph by remember { mutableIntStateOf(-1) }
     var reactionMask by remember { mutableIntStateOf(0) }
     var registered by remember { mutableStateOf(emptySet<Int>()) }
     val publishReading by rememberUpdatedState(onReading)
@@ -888,7 +971,7 @@ private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 if (accepting && active && event.sensor.type in registered) {
-                    val expected = if (event.sensor.type == Sensor.TYPE_ACCELEROMETER || event.sensor.type == Sensor.TYPE_GYROSCOPE) 3 else 1
+                    val expected = phoneSensorAxisCount(types.indexOf(event.sensor.type))
                     val values = event.values.take(expected)
                     if (values.size == expected && values.all { it.isFinite() }) {
                         val type = event.sensor.type
@@ -899,7 +982,10 @@ private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
                         if (first == null) firstReadings = firstReadings + (type to values)
                         else if (reactionMask and bit == 0 && sensorReactionObserved(index, first, values))
                             reactionMask = reactionMask or bit
-                        readings = readings + (type to values)
+                        val history = histories[type].orEmpty()
+                        val next = appendPhoneSensorSample(history, PhoneSensorSample(event.timestamp, values), expected)
+                        if (next !== history) histories = histories + (type to next)
+                        if (next !== history || first == null || reactionMask != oldMask) readings = readings + (type to values)
                         if (first == null || reactionMask != oldMask) publishSensorCount()
                     }
                 }
@@ -914,7 +1000,7 @@ private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
         fun start() {
             if (active && !accepting && lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
                 registered = sensors.filterNotNull().filter {
-                    runCatching { manager?.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI) == true }.getOrDefault(false)
+                    runCatching { manager?.registerListener(listener, it, 200_000) == true }.getOrDefault(false)
                 }.map { it.type }.toSet()
                 accepting = registered.isNotEmpty()
             }
@@ -934,7 +1020,7 @@ private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
             "Start reading. Move the phone gently, change surrounding light or move a hand near the sensor. Observe whether readings change."))
         Button(onClick = {
             if (!active) {
-                readings = emptyMap(); firstReadings = emptyMap(); reactionMask = 0; attempted = true
+                readings = emptyMap(); firstReadings = emptyMap(); histories = emptyMap(); reactionMask = 0; attempted = true
                 publishSensorCount()
             }
             active = !active
@@ -944,9 +1030,9 @@ private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
         }
         if (attempted) {
             val summary = currentSensorEvidence()
-            Text(tr(en, "Disponibili: ", "Available: ") + summary.available + "/4 · " +
+            Text(tr(en, "Disponibili: ", "Available: ") + summary.available + "/" + PHONE_SENSOR_COUNT + " · " +
                 tr(en, "Citiri: ", "Readings: ") + summary.count + "/" + summary.available + " · " +
-                tr(en, "Neraportați: ", "Not reported: ") + (4 - summary.available),
+                tr(en, "Neraportați: ", "Not reported: ") + (PHONE_SENSOR_COUNT - summary.available),
                 color = testNavy, fontWeight = FontWeight.Bold)
             Text(tr(en, "Variație detectată: ", "Change detected: ") + Integer.bitCount(reactionMask) + "/" + summary.count,
                 color = testNavy, fontWeight = FontWeight.Bold)
@@ -958,22 +1044,29 @@ private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
                     val value = readings[type]
                     Text(when {
                         sensors[i] == null -> tr(en, "Neraportat de Android", "Not reported by Android")
-                        !active && value != null -> tr(en, "Ultima citire: ", "Last reading: ") + sensorReadingText(en, value, i < 2)
+                        !active && value != null -> tr(en, "Ultima citire: ", "Last reading: ") + sensorReadingText(en, value, phoneSensorAxisCount(i) == 3)
                         !active -> tr(en, "Citire oprită", "Reading stopped")
                         type !in registered -> tr(en, "Citire indisponibilă", "Reading unavailable")
                         value == null -> tr(en, "Se așteaptă valori", "Waiting for readings")
-                        else -> sensorReadingText(en, value, i < 2)
+                        else -> sensorReadingText(en, value, phoneSensorAxisCount(i) == 3)
                     }, color = testNavy)
                     Text(explanations[i], color = testNavy, style = MaterialTheme.typography.bodySmall)
                     if (sensors[i] != null) {
                         Text(tr(en, "Cum verifici?", "How to check?"), color = testNavy, fontWeight = FontWeight.Bold)
                         Text(instructions[i], color = testNavy, style = MaterialTheme.typography.bodyMedium)
+                        if (i == 4 && value != null) phoneSensorMagnitude(value)?.let { magnitude ->
+                            Text(tr(en, "Modulul câmpului: ", "Field magnitude: ") + String.format(if (en) Locale.US else Locale.forLanguageTag("ro-RO"), "%.2f µT", magnitude), color = testNavy)
+                        }
                         if (value != null) {
                             val changed = reactionMask and (1 shl i) != 0
                             Text(tr(en, "Citire primită", "Reading received"), color = testGreen, fontWeight = FontWeight.Bold)
                             Text(if (changed) tr(en, "Variație detectată", "Change detected")
                                 else tr(en, "Reacție neconfirmată", "Response not confirmed"),
                                 color = if (changed) testGreen else Color(0xFF795000), fontWeight = FontWeight.Bold)
+                            OutlinedButton(onClick = { expandedGraph = if (expandedGraph == i) -1 else i }, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (expandedGraph == i) tr(en, "Ascunde graficul", "Hide graph") else tr(en, "Vezi evoluția valorilor", "Show reading trend"))
+                            }
+                            if (expandedGraph == i) PhoneSensorGraph(en, histories[type].orEmpty(), phoneSensorAxisCount(i), listOf("m/s²", "rad/s", "lx", "cm", "µT")[i])
                         }
                     } else Text(tr(en, "Telefonul poate să nu includă acest senzor sau să utilizeze o funcție virtuală fără citire standard. Nu este un defect confirmat.",
                         "The phone may not include this sensor or may use a virtual feature without a standard reading. This is not a confirmed fault."),
@@ -981,8 +1074,8 @@ private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
                 }
             }
         }
-        Text(tr(en, "Variația este orientativă: comparăm cu prima citire, folosind praguri de 0,3 m/s², 0,1 rad/s, 1 lx și 0,1 cm. Mișcarea sau zgomotul citirilor pot influența rezultatul. O valoare constantă nu dovedește un defect. Starea din raport se bazează pe citirile primite.",
-            "Change is indicative: we compare with the first reading using thresholds of 0.3 m/s², 0.1 rad/s, 1 lx and 0.1 cm. Motion or measurement noise may affect the result. A constant value does not prove a fault. Report status is based on readings received."), style = MaterialTheme.typography.bodySmall)
+        Text(tr(en, "Variația este orientativă: comparăm cu prima citire, folosind praguri de 0,3 m/s², 0,1 rad/s, 1 lx, 0,1 cm și 2 µT. Mișcarea sau zgomotul citirilor pot influența rezultatul. O valoare constantă nu dovedește un defect. Starea din raport se bazează pe citirile primite.",
+            "Change is indicative: we compare with the first reading using thresholds of 0.3 m/s², 0.1 rad/s, 1 lx, 0.1 cm and 2 µT. Motion or measurement noise may affect the result. A constant value does not prove a fault. Report status is based on readings received."), style = MaterialTheme.typography.bodySmall)
         Text(tr(en, "Citirea se oprește când părăsești pagina sau aplicația trece în fundal. Pentru o nouă citire, apasă din nou Pornește citirea. Sunt valori raportate de Android, nu o calibrare sau o evaluare a preciziei. Un senzor absent nu reprezintă automat o problemă.",
             "Reading stops when you leave the page or the app moves into the background. To read again, tap Start reading. These are Android-reported readings, not calibration or an accuracy assessment. An absent sensor does not automatically indicate a problem."), style = MaterialTheme.typography.bodySmall)
     }

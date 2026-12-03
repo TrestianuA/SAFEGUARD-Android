@@ -388,6 +388,37 @@ class FoniWisePhoneTestsTest {
         assertTrue(sensorEvidenceSummary(true, evidence).contains("Accelerometer: reading received; change detected"))
     }
 
+    @Test fun magnetometerUsesThreeAxesAndReportsMagnitudeWithoutCalibrationClaim() {
+        assertEquals(5, PHONE_SENSOR_COUNT)
+        assertEquals(3, phoneSensorAxisCount(4))
+        assertEquals(5.0, phoneSensorMagnitude(listOf(3f, 4f, 0f))!!, 0.001)
+        assertNull(phoneSensorMagnitude(listOf(1f, 2f)))
+        assertNull(phoneSensorMagnitude(listOf(1f, Float.NaN, 0f)))
+        assertFalse(sensorReactionObserved(4, listOf(10f, 20f, 30f), listOf(11f, 20f, 30f)))
+        assertTrue(sensorReactionObserved(4, listOf(10f, 20f, 30f), listOf(12f, 20f, 30f)))
+        assertFalse(sensorReactionObserved(4, listOf(1f), listOf(5f)))
+        val evidence = PhoneCheckEvidence(attempted = true, available = 1, count = 1,
+            sensorAvailableMask = 16, sensorReadingMask = 16, sensorReactionMask = 16)
+        assertTrue(sensorEvidenceSummary(true, evidence).contains("Available sensors: 1/5"))
+        assertTrue(sensorEvidenceSummary(true, evidence).contains("Magnetometer: reading received; change detected"))
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(4, evidence))
+    }
+
+    @Test fun sensorHistoryUsesEventTimeAndBoundsMemoryWithoutInventedPoints() {
+        val first = PhoneSensorSample(1_000_000_000L, listOf(1f))
+        val history = appendPhoneSensorSample(emptyList(), first, 1)
+        assertEquals(listOf(first), history)
+        assertEquals(history, appendPhoneSensorSample(history, first.copy(timeNs = 1_100_000_000L), 1))
+        assertEquals(history, appendPhoneSensorSample(history, first.copy(timeNs = 900_000_000L), 1))
+        assertEquals(history, appendPhoneSensorSample(history, first.copy(timeNs = 2_000_000_000L, values = listOf(Float.NaN)), 1))
+        var recent = history
+        for (i in 1..100) recent = appendPhoneSensorSample(recent, first.copy(timeNs = first.timeNs + i*200_000_000L), 1)
+        assertEquals(60, recent.size)
+        assertTrue(recent.last().timeNs - recent.first().timeNs <= 12_000_000_000L)
+        val late = first.copy(timeNs = recent.last().timeNs + 13_000_000_000L)
+        assertEquals(listOf(late), appendPhoneSensorSample(recent, late, 1))
+    }
+
     @Test fun sensorReadingsUseSelectedLanguageAndLabelAxes() {
         val readings = listOf(1.25f, -2.5f, 9.81f)
         assertEquals("X: 1,25 · Y: -2,50 · Z: 9,81", sensorReadingText(false, readings, true))
