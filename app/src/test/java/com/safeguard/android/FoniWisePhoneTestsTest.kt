@@ -397,8 +397,8 @@ class FoniWisePhoneTestsTest {
     }
 
     @Test fun retiredChecksAreExcludedAndRemainingResultsKeepTheirComponentIdentity() {
-        assertEquals(listOf(0, 1, 4, 5, 6, 9, 10, 11, 14, 15, 16), PHONE_CHECK_IDS)
-        assertEquals(11, PHONE_CHECK_COUNT)
+        assertEquals(listOf(0, 1, 4, 5, 6, 9, 10, 11, 14, 15, 16, 17), PHONE_CHECK_IDS)
+        assertEquals(12, PHONE_CHECK_COUNT)
         val entries = MutableList<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null }
         entries[2] = PhoneCheckEvidence(attempted = true, available = 2, count = 2)
         entries[3] = PhoneCheckEvidence(count = 5)
