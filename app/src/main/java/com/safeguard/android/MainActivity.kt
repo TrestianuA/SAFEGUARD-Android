@@ -237,6 +237,7 @@ private fun SafeguardScreen(
     var scanPhase by rememberSaveable { mutableStateOf(FoniWiseScanPhase.NONE.name) }
     val pageStateHolder = rememberSaveableStateHolder()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var recommendationCategory by rememberSaveable { mutableStateOf<RecommendationCategory?>(null) }
     LaunchedEffect(selectedTab) {
         if (selectedTab == 4) onRefreshNotifications()
     }
@@ -285,6 +286,7 @@ private fun SafeguardScreen(
     }
 
     fun backFromPage() {
+        if (selectedTab == 2 && recommendationCategory != null) { recommendationCategory = null; return }
         val parent = foniWiseParentTab(selectedTab)
         if (parent != null) selectedTab = parent
         else if (selectedTab == 1 && libraryCategory >= 0) {
@@ -292,7 +294,7 @@ private fun SafeguardScreen(
         }
     }
     androidx.activity.compose.BackHandler(enabled = !guideOpen &&
-        (foniWiseParentTab(selectedTab) != null || (selectedTab == 1 && libraryCategory >= 0)),
+        (foniWiseParentTab(selectedTab) != null || (selectedTab == 1 && libraryCategory >= 0) || (selectedTab == 2 && recommendationCategory != null)),
         onBack = ::backFromPage)
 
     fun startScan() {
@@ -338,7 +340,7 @@ private fun SafeguardScreen(
                         tabs.forEachIndexed { index, title ->
                             val active = selectedTab == index || (index == 0 && (selectedTab == 3 || selectedTab == 4)) || (index == 1 && selectedTab == 5) || (index == 2 && selectedTab == 6)
                             Surface(
-                                onClick = { selectedTab = index; if (index == 1) { libraryCategory = -1; libraryTopic = -1 } },
+                                onClick = { selectedTab = index; if (index == 1) { libraryCategory = -1; libraryTopic = -1 }; if (index == 2) recommendationCategory = null },
                                 modifier = Modifier.weight(1f).heightIn(min = 78.dp).semantics { selected = active },
                                 shape = RoundedCornerShape(0.dp),
                                 color = Color.Transparent,
@@ -428,70 +430,34 @@ private fun SafeguardScreen(
                         onTopic = { libraryTopic = it })
                 }
                 if (selectedTab == 2) {
-                    Card(onClick = { showAutonomy = true }, modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = paleGreen)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(if (helpEnglish) "Battery life assistant" else "Asistent pentru autonomie", fontWeight = FontWeight.Bold, color = navy)
-                            Text(if (helpEnglish) "Measure, make one change, then compare battery discharge." else "Măsoară, aplică o singură modificare și compară descărcarea bateriei.")
-                        }
-                    }
-                    Card(onClick = { selectedTab = 6 }, colors = CardDefaults.cardColors(containerColor = paleGreen), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(if (helpEnglish) "Phone performance" else "Performanța telefonului", fontWeight = FontWeight.Bold, color = navy)
-                            Text(if (helpEnglish) "RAM · Storage · Battery · Android" else "RAM · Stocare · Baterie · Android", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    Text(if (helpEnglish) "Recommendations & Actions" else "Recomandări și acțiuni",
-                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = navy)
-                    Text(if (helpEnglish) "Practical steps you control. FoniWise does not change Android settings automatically." else
-                        "Pași practici pe care îi controlezi tu. FoniWise nu modifică automat setările Android.")
-                    Card(onClick = { showBackupGuide = true }, modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = paleGreen)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(if (helpEnglish) "Backup assistant" else "Asistent pentru copii de siguranță", fontWeight = FontWeight.Bold, color = navy)
-                            Text(if (helpEnglish) "Choose a backup method and review saved data before resetting." else "Alege o metodă de backup și verifică datele salvate înainte de resetare.")
-                        }
-                    }
-                    Card(colors = CardDefaults.cardColors(containerColor = paleGreen)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(if (helpEnglish) "Step-by-step security assistant" else "Asistent de securitate pas cu pas",
-                                fontWeight = FontWeight.Bold, color = navy)
-                            Text(if (helpEnglish) "Three manual checks: screen lock, Android updates and special access. FoniWise does not claim to read inaccessible settings." else
-                                "Trei verificări manuale: blocarea ecranului, actualizările Android și accesările speciale. FoniWise nu pretinde că citește setări inaccesibile.")
-                            OutlinedButton(onClick = { showSecuritySteps = true }) {
-                                Text(if (helpEnglish) "Start the 3 steps" else "Începe cei 3 pași")
+                    FoniWiseRecommendationsPage(
+                        en = helpEnglish,
+                        category = recommendationCategory,
+                        results = phoneSession.recommendationResults,
+                        device = phoneSession.recommendationDevice,
+                        scan = report,
+                        autonomy = phoneSession.autonomy,
+                        onCategory = { recommendationCategory = it },
+                        onClear = { phoneSession.clearRecommendationInputs() },
+                        onAction = { action ->
+                            when (action) {
+                                RecommendationAction.AUTONOMY -> showAutonomy = true
+                                RecommendationAction.PERFORMANCE -> selectedTab = 6
+                                RecommendationAction.BACKUP -> showBackupGuide = true
+                                RecommendationAction.SECURITY_STEPS -> showSecuritySteps = true
+                                RecommendationAction.CACHE -> showCacheGuide = true
+                                RecommendationAction.PERMISSIONS_LESSON -> {
+                                    selectedTab = 1; libraryCategory = 5; libraryTopic = 0
+                                }
+                                RecommendationAction.APPS_SETTINGS -> launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS))
+                                RecommendationAction.STORAGE_SETTINGS -> launchSettings(context, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
+                                RecommendationAction.WIFI_SETTINGS -> launchSettings(context, Intent(Settings.ACTION_WIFI_SETTINGS))
+                                RecommendationAction.BATTERY_SETTINGS -> launchSettings(context, Intent("android.intent.action.POWER_USAGE_SUMMARY"))
+                                RecommendationAction.SCAN -> selectedTab = 3
+                                RecommendationAction.TESTS -> showPhoneTests = true
                             }
                         }
-                    }
-                    Card(colors = CardDefaults.cardColors(containerColor = paleGreen)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(if (helpEnglish) "Manual cache cleaning" else "Curățare manuală cache",
-                                fontWeight = FontWeight.Bold, color = navy)
-                            Text(if (helpEnglish) "Checking an app's cache may help when it uses too much storage. Clearing cache differs from clearing app data." else
-                                "Verificarea cache-ului poate ajuta când o aplicație ocupă prea mult spațiu. Ștergerea cache-ului diferă de ștergerea datelor aplicației.")
-                            OutlinedButton(onClick = { showCacheGuide = true }) {
-                                Text(if (helpEnglish) "Read steps and warnings" else "Vezi pașii și avertismentele")
-                            }
-                        }
-                    }
-                    Card(colors = CardDefaults.cardColors(containerColor = paleGreen)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(if (helpEnglish) "App permissions" else "Permisiunile aplicațiilor",
-                                fontWeight = FontWeight.Bold, color = navy)
-                            Text(if (helpEnglish) "Review permissions you no longer need. Changing them may affect app features." else
-                                "Verifică permisiunile de care aplicațiile nu mai au nevoie. Modificarea lor poate afecta unele funcții.")
-                            OutlinedButton(onClick = {
-                                selectedTab = 1
-                                libraryCategory = 5
-                                libraryTopic = 0
-                            }) {
-                                Text(if (helpEnglish) "Understand app permissions" else "Înțelege permisiunile aplicațiilor")
-                            }
-                            OutlinedButton(onClick = { launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS)) }) {
-                                Text(if (helpEnglish) "Open Apps settings" else "Deschide Setări aplicații")
-                            }
-                        }
-                    }
+                    )
                 }
                 if (selectedTab == 6) {
                     Text(if (helpEnglish) "Android readings are informational, not a diagnosis." else "Valorile raportate de Android sunt orientative, nu un diagnostic.", color = navy)
@@ -500,7 +466,8 @@ private fun SafeguardScreen(
                         onCacheGuide = { showCacheGuide = true },
                         onUpdateInfo = { showUpdateInfo = true },
                         onRamInfo = { snapshot -> guideRamSnapshot = snapshot; showRamInfo = true },
-                        onBatteryGuide = { showBatteryGuide = true }
+                        onBatteryGuide = { showBatteryGuide = true },
+                        onShareReadings = { readings -> phoneSession.shareDeviceReadings(readings); selectedTab = 2; recommendationCategory = RecommendationCategory.PERFORMANCE }
                     )
                 }
                 if (selectedTab == 3) {
@@ -686,7 +653,8 @@ private fun SafeguardScreen(
             }, onSettings = { launchSettings(context, Intent(it)) })
     } else if (showPhoneTests) {
         FoniWisePhoneTestsPage(english = helpEnglish, session = phoneSession, onBack = { showPhoneTests = false },
-            onAutonomy = { showPhoneTests = false; selectedTab = 2; showAutonomy = true })
+            onAutonomy = { showPhoneTests = false; selectedTab = 2; showAutonomy = true },
+            onAnalyze = { showPhoneTests = false; selectedTab = 2; recommendationCategory = null })
     } else if (showPrivacyGuide) {
         FoniWisePrivacyGuide(en = helpEnglish, scan = report, onBack = { showPrivacyGuide = false },
             onSettings = { launchSettings(context, Intent(it)) }, onApp = { openAppDetails(context, it) })
@@ -1746,7 +1714,8 @@ private fun DeviceHealthCards(
     onCacheGuide: () -> Unit,
     onUpdateInfo: () -> Unit,
     onRamInfo: (ActivityManager.MemoryInfo?) -> Unit,
-    onBatteryGuide: () -> Unit
+    onBatteryGuide: () -> Unit,
+    onShareReadings: (RecommendationDeviceReadings) -> Unit
 ) {
     var memory by remember { mutableStateOf(readDeviceMemory(context)) }
     val memorySnapshot = memory
@@ -1841,6 +1810,17 @@ private fun DeviceHealthCards(
             OutlinedButton(onClick = { storage = readInternalStorage() }) { Text(if (helpEnglish) "Refresh storage" else "Actualizează stocarea") }
             OutlinedButton(onClick = { launchSettings(context, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }) { Text(if (helpEnglish) "Storage settings" else "Setările stocării") }
         }
+    }
+    val validMemory = memorySnapshot?.takeIf { hasValidRamReading(it) }
+    val validStorage = storageSnapshot?.takeIf { hasValidStorageReading(it.first, it.second) }
+    if (validMemory != null || validStorage != null) {
+        Button(onClick = { onShareReadings(RecommendationDeviceReadings(validMemory?.lowMemory, validStorage?.first, validStorage?.second)) },
+            modifier = Modifier.fillMaxWidth()) {
+            Text(if (helpEnglish) "Use these readings in recommendations" else "Folosește citirile în recomandări")
+        }
+        Text(if (helpEnglish) "Shares only memory pressure and storage totals for this session, not app or file names."
+            else "Partajează numai starea presiunii RAM și totalurile stocării pentru această sesiune, nu nume de aplicații sau fișiere.",
+            style = MaterialTheme.typography.bodySmall, color = navy)
     }
 }
 

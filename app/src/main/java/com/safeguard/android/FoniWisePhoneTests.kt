@@ -189,6 +189,14 @@ internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, 
 /** Recorded aggregate results only. Never holds an Activity, hardware resource or active evidence. */
 internal class PhoneCheckSession {
     val autonomy = AutonomySession()
+    // Explicit, temporary sharing of aggregate readings only. Never persisted.
+    var recommendationResults by mutableStateOf<List<PhoneCheckEvidence?>>(emptyList())
+        private set
+    var recommendationDevice by mutableStateOf<RecommendationDeviceReadings?>(null)
+        private set
+    fun shareRecommendations() { recommendationResults = results.toList() }
+    fun shareDeviceReadings(readings: RecommendationDeviceReadings) { recommendationDevice = readings }
+    fun clearRecommendationInputs() { recommendationResults = emptyList(); recommendationDevice = null }
     var results by mutableStateOf(List<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null })
         private set
     var interrupted by mutableStateOf(false)
@@ -204,10 +212,12 @@ internal class PhoneCheckSession {
     fun record(index: Int, evidence: PhoneCheckEvidence) {
         if (!activeAttempt || index !in results.indices) return
         results = recordPhoneCheck(results, index, evidence)
+        recommendationResults = emptyList() // A new reading invalidates the previously shared snapshot.
         endAttempt()
     }
     fun reset() {
         results = List(PHONE_CHECK_COUNT) { null }
+        recommendationResults = emptyList()
         activeAttempt = false
         interrupted = false
     }
@@ -216,7 +226,7 @@ internal class PhoneCheckSession {
 /** Retained only by the Activity ViewModelStore, not saved state or disk. */
 internal class PhoneCheckSessionViewModel : ViewModel() {
     val session = PhoneCheckSession()
-    override fun onCleared() { session.reset(); session.autonomy.clear(); super.onCleared() }
+    override fun onCleared() { session.reset(); session.clearRecommendationInputs(); session.autonomy.clear(); super.onCleared() }
 }
 
 internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStatus {
@@ -429,7 +439,7 @@ private fun reportCheckLimit(en: Boolean, index: Int) = when (index) {
 
 @Composable
 private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<PhoneCheckEvidence?>,
-    onRetest: (Int) -> Unit, onRestart: () -> Unit, onClose: () -> Unit) {
+    onRetest: (Int) -> Unit, onRestart: () -> Unit, onClose: () -> Unit, onAnalyze: () -> Unit) {
     val statuses = phoneReportStatuses(results)
     val next = phoneReportNext(statuses)
     var confirmRestart by remember { mutableStateOf(false) }
@@ -456,6 +466,13 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
                     Text(reportStatusMeaning(en, status), style = MaterialTheme.typography.bodySmall, color = testNavy)
                 }
             }
+        }
+        if (results.any { it != null && !it.skipped }) {
+            Button(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) {
+                Text(tr(en, "Analizează rezultatele", "Analyze results"))
+            }
+            Text(tr(en, "Trimite temporar rezultatele înregistrate către Recomandări și acțiuni. Nu se salvează pe disc. Poți elimina datele partajate.",
+                "Temporarily share recorded results with Recommendations & Actions. Nothing is saved to disk. You can clear the shared data."), style = MaterialTheme.typography.bodySmall, color = testNavy)
         }
         if (next != null) {
             Text(tr(en, "Următoarea verificare sugerată: ", "Suggested next check: ") + titles[next], fontWeight = FontWeight.Bold, color = testNavy)
@@ -507,7 +524,7 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
 }
 
 @Composable
-internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession, onBack: () -> Unit, onAutonomy: () -> Unit) {
+internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession, onBack: () -> Unit, onAutonomy: () -> Unit, onAnalyze: () -> Unit) {
     var test by remember { mutableIntStateOf(-1) }
     var guided by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf(phoneSessionHasRecordedResults(session.results)) }
@@ -608,7 +625,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
         if (report) {
             PhoneCheckReport(english, titles, results,
                 onRetest = { index -> guided = true; retesting = true; openTest(index) },
-                onRestart = { startGuided() }, onClose = { report = false })
+                onRestart = { startGuided() }, onClose = { report = false }, onAnalyze = { session.shareRecommendations(); onAnalyze() })
         } else if (test >= 0) {
             if (guided) Text((if (retesting) tr(english, "Reverificare — testul ", "Recheck — check ")
                 else tr(english, "Verificare ghidată — testul ", "Guided check — check ")) + (test + 1) + "/" + PHONE_CHECK_COUNT,
