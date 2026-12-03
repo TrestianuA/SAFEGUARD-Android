@@ -292,3 +292,6 @@ Commit 02e7a2fd05b521c8d4e4a66340dc2f020dc7dfed: ton continuu 3 secunde, nivel g
 
 ### Vibrații — test dedicat aprobat, 03.12.2026
 Candidat ac56af9bf0f83591f184ba7b6593c2724a018dce: vibrație continuă 3 secunde cu intensitate implicită, permisiune VIBRATE aprobată, oprire la pauză/ieșire, text RO/EN și raport actualizate; aspect și controale existente păstrate. CI #667/#709 in_progress, fizic NE. 57/50/15, Home, Canva, main și arhivele vizuale nemodificate.
+
+### Senzori — îmbunătățire practică aprobată, 03.12.2026
+Candidat 297735bd5d6be84795dba6e6f3b970db598f090f: carduri native existente completate cu instrucțiuni individuale RO/EN, stări de citire și variație orientativă, sumar și raport individual; paleta, explicațiile, controalele și cele patru tipuri păstrate. Criteriul general de primire a citirilor nu se schimbă. CI #678/#717 in_progress, fizic NE. 57/50/15, Home, Canva, main și arhivele vizuale nemodificate.
