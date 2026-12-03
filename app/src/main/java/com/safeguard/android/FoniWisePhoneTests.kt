@@ -148,6 +148,7 @@ internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, 
 
 /** Recorded aggregate results only. Never holds an Activity, hardware resource or active evidence. */
 internal class PhoneCheckSession {
+    val autonomy = AutonomySession()
     var results by mutableStateOf(List<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null })
         private set
     var interrupted by mutableStateOf(false)
@@ -175,7 +176,7 @@ internal class PhoneCheckSession {
 /** Retained only by the Activity ViewModelStore, not saved state or disk. */
 internal class PhoneCheckSessionViewModel : ViewModel() {
     val session = PhoneCheckSession()
-    override fun onCleared() { session.reset(); super.onCleared() }
+    override fun onCleared() { session.reset(); session.autonomy.clear(); super.onCleared() }
 }
 
 internal fun phoneCheckStatus(test: Int, e: PhoneCheckEvidence?): PhoneCheckStatus {
@@ -448,7 +449,7 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
 }
 
 @Composable
-internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession, onBack: () -> Unit) {
+internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession, onBack: () -> Unit, onAutonomy: () -> Unit) {
     var test by remember { mutableIntStateOf(-1) }
     var guided by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf(phoneSessionHasRecordedResults(session.results)) }
@@ -567,7 +568,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                         1 -> DisplayCheck(english) { evidence = evidence.copy(count = it) }
                         4 -> SensorCheck(english) { evidence = it }
                         5 -> MultiTouchCheck(english) { evidence = evidence.copy(count = it) }
-                        6 -> ChargingCheck(english, evidence) { evidence = it }
+                        6 -> ChargingCheck(english, evidence, onAutonomy = { session.endAttempt(); onAutonomy() }) { evidence = it }
                         9 -> WifiCheck(english, evidence) { evidence = it }
                         10 -> BluetoothPhoneCheck(english, evidence) { evidence = it }
                         11 -> MicrophonePhoneCheck(english, evidence) { evidence = it }
@@ -1079,7 +1080,7 @@ internal fun batteryCheckSummary(en: Boolean, e: PhoneCheckEvidence): String {
                 (if (it.powerSourceChanged) "\n" + tr(en, "Sursa de alimentare s-a schimbat în timpul seriei; nu compara direct media cu o serie stabilă.", "Power source changed during the series; do not directly compare its mean with a stable series.") else "")
         } ?: "")
 }
-private fun readBatteryCheck(context: Context): PhoneCheckEvidence {
+internal fun readBatteryCheck(context: Context): PhoneCheckEvidence {
     val intent = runCatching { context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }.getOrNull()
     val plugged = intent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) ?: -1
     val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
@@ -1138,7 +1139,7 @@ private fun BatterySeriesGraph(en: Boolean, values: List<Double?>, title: String
 }
 
 @Composable
-private fun ChargingCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
+private fun ChargingCheck(en: Boolean, evidence: PhoneCheckEvidence, onAutonomy: () -> Unit, onEvidence: (PhoneCheckEvidence) -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
     val publish by rememberUpdatedState(onEvidence)
@@ -1194,6 +1195,10 @@ private fun ChargingCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence:
                 }
             }
         }
+        OutlinedButton(onClick = onAutonomy, enabled = !running, modifier = Modifier.fillMaxWidth()) {
+            Text(tr(en, "Asistent autonomie: compară înainte și după", "Battery life assistant: compare before and after"))
+        }
+        Text(tr(en, "Asistentul efectuează două măsurători separate. Înregistrează mai întâi rezultatul în raport dacă dorești să păstrezi citirea curentă.", "The assistant performs two separate measurements. Record the current result first if you want to retain it in the check report."), style = MaterialTheme.typography.bodySmall)
         BatterySeriesGraph(en, samples.map { it.second.currentMa }, tr(en, "Evoluția curentului net", "Net current trend"), "mA")
         BatterySeriesGraph(en, samples.map { it.second.temperatureC }, tr(en, "Evoluția temperaturii bateriei", "Battery temperature trend"), "°C")
         Text(tr(en, "Pentru comparații, folosește același nivel aproximativ al bateriei, temperatură și condiții de utilizare. Monitorizarea se oprește la ieșire sau în fundal. Nu încălzi intenționat telefonul.",

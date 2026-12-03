@@ -253,10 +253,11 @@ private fun SafeguardScreen(
     var showBatteryGuide by rememberSaveable { mutableStateOf(false) }
     var guideRamSnapshot by remember { mutableStateOf<ActivityManager.MemoryInfo?>(null) }
     var showPhoneTests by rememberSaveable { mutableStateOf(false) }
+    var showAutonomy by rememberSaveable { mutableStateOf(false) }
     var showPrivacyGuide by rememberSaveable { mutableStateOf(false) }
     var showSecondHandGuide by rememberSaveable { mutableStateOf(false) }
     var showBackupGuide by rememberSaveable { mutableStateOf(false) }
-    val guideOpen = showBackupGuide || showPrivacyGuide || showSecondHandGuide || showPhoneTests || showHelp || showCacheGuide || showPermissionsGuide || showFraudGuide ||
+    val guideOpen = showAutonomy || showBackupGuide || showPrivacyGuide || showSecondHandGuide || showPhoneTests || showHelp || showCacheGuide || showPermissionsGuide || showFraudGuide ||
         showSecuritySteps || showDeveloperGuide || showRamInfo || showUpdateInfo || showBatteryGuide
     val languagePreferences = remember(context) {
         context.applicationContext.getSharedPreferences("foniwise_language", Context.MODE_PRIVATE)
@@ -427,6 +428,13 @@ private fun SafeguardScreen(
                         onTopic = { libraryTopic = it })
                 }
                 if (selectedTab == 2) {
+                    Card(onClick = { showAutonomy = true }, modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = paleGreen)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(if (helpEnglish) "Battery life assistant" else "Asistent pentru autonomie", fontWeight = FontWeight.Bold, color = navy)
+                            Text(if (helpEnglish) "Measure, make one change, then compare battery discharge." else "Măsoară, aplică o singură modificare și compară descărcarea bateriei.")
+                        }
+                    }
                     Card(onClick = { selectedTab = 6 }, colors = CardDefaults.cardColors(containerColor = paleGreen), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text(if (helpEnglish) "Phone performance" else "Performanța telefonului", fontWeight = FontWeight.Bold, color = navy)
@@ -671,8 +679,14 @@ private fun SafeguardScreen(
     } else if (showBackupGuide) {
         FoniWiseBackupGuide(en = helpEnglish, onBack = { showBackupGuide = false },
             onSettings = { launchSettings(context, Intent(Settings.ACTION_SETTINGS)) })
+    } else if (showAutonomy) {
+        FoniWiseAutonomyPage(en = helpEnglish, session = phoneSession.autonomy,
+            onBack = { showAutonomy = false }, onLesson = {
+                showAutonomy = false; selectedTab = 1; libraryCategory = 3; libraryTopic = 0
+            }, onSettings = { launchSettings(context, Intent(it)) })
     } else if (showPhoneTests) {
-        FoniWisePhoneTestsPage(english = helpEnglish, session = phoneSession, onBack = { showPhoneTests = false })
+        FoniWisePhoneTestsPage(english = helpEnglish, session = phoneSession, onBack = { showPhoneTests = false },
+            onAutonomy = { showPhoneTests = false; selectedTab = 2; showAutonomy = true })
     } else if (showPrivacyGuide) {
         FoniWisePrivacyGuide(en = helpEnglish, scan = report, onBack = { showPrivacyGuide = false },
             onSettings = { launchSettings(context, Intent(it)) }, onApp = { openAppDetails(context, it) })
