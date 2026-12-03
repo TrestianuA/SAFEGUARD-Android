@@ -48,6 +48,7 @@ private fun recAction(en: Boolean, a: RecommendationAction): String = when (a) {
     RecommendationAction.STORAGE_SETTINGS -> rt(en, "Deschide setările stocării", "Open storage settings")
     RecommendationAction.WIFI_SETTINGS -> rt(en, "Deschide setările Wi-Fi", "Open Wi-Fi settings")
     RecommendationAction.BATTERY_SETTINGS -> rt(en, "Deschide setările bateriei", "Open battery settings")
+    RecommendationAction.BATTERY_LESSON -> rt(en, "Înțelege bateria", "Understand the battery")
     RecommendationAction.SCAN -> rt(en, "Consultă scanarea de securitate", "Review the security scan")
     RecommendationAction.TESTS -> rt(en, "Mergi la verificările telefonului", "Go to phone checks")
 }
@@ -61,7 +62,7 @@ private fun recCategoryIcon(c: RecommendationCategory): ImageVector = when (c) {
 }
 
 private fun recActionIcon(a: RecommendationAction): ImageVector = when (a) {
-    RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS -> Icons.Filled.BatteryChargingFull
+    RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS, RecommendationAction.BATTERY_LESSON -> Icons.Filled.BatteryChargingFull
     RecommendationAction.PERFORMANCE -> Icons.Filled.Assessment
     RecommendationAction.CACHE, RecommendationAction.STORAGE_SETTINGS -> Icons.Filled.Storage
     RecommendationAction.BACKUP -> Icons.Filled.CloudUpload
@@ -74,6 +75,8 @@ private fun recActionIcon(a: RecommendationAction): ImageVector = when (a) {
 // Preserve the earlier approved guide descriptions as entry-point context.
 private fun recGuideSubtitle(en: Boolean, a: RecommendationAction): String = when (a) {
     RecommendationAction.AUTONOMY -> rt(en, "Măsoară, aplică o singură modificare și compară descărcarea bateriei.", "Measure, make one change, then compare battery discharge.")
+    RecommendationAction.BATTERY_LESSON -> rt(en, "Lecția existentă: înțelege funcționarea bateriei fără a repeta măsurătorile.", "Existing lesson: understand how the battery works without repeating measurements.")
+    RecommendationAction.BATTERY_SETTINGS -> rt(en, "Consultă opțiunile Android; alegi tu dacă modifici ceva.", "Review Android options; you decide whether to change anything.")
     RecommendationAction.PERFORMANCE -> rt(en, "RAM · Stocare · Baterie · Android", "RAM · Storage · Battery · Android")
     RecommendationAction.BACKUP -> rt(en, "Alege o metodă de backup și verifică datele salvate înainte de resetare.", "Choose a backup method and review saved data before resetting.")
     RecommendationAction.SECURITY_STEPS -> rt(en, "Trei verificări manuale: blocarea ecranului, actualizările Android și accesările speciale. FoniWise nu pretinde că citește setări inaccesibile.", "Three manual checks: screen lock, Android updates and special access. FoniWise does not claim to read inaccessible settings.")
@@ -168,7 +171,32 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(rt(en, "Ce poți face", "What you can do"), fontWeight = FontWeight.Bold, color = recGreen)
                         Text(item.advice, color = recNavy)
+                        item.verification?.let { verification ->
+                            Text(rt(en, "Cum verifici efectul", "How to check the effect"), fontWeight = FontWeight.Bold, color = recGreen)
+                            Text(verification, color = recNavy)
+                        }
                         item.action?.let { a -> FoniWiseNeonOutlinedButton(onClick = { onAction(a) }, modifier = Modifier.fillMaxWidth()) { Text(recAction(en, a)) } }
+                    }
+                }
+            }
+        }
+    }
+    if (category == RecommendationCategory.BATTERY) {
+        Text(rt(en, "Situații frecvente", "Common situations"), fontWeight = FontWeight.Bold, color = recNavy)
+        Text(rt(en, "Alege situația care te interesează. Aceste trasee sunt opționale, nu constatări despre telefonul tău.",
+            "Choose the situation that interests you. These routes are optional, not findings about your phone."), style = MaterialTheme.typography.bodySmall, color = recNavy)
+        batteryPracticalPaths(en).forEach { path ->
+            Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(path.title, fontWeight = FontWeight.Bold, color = recNavy)
+                    Text(rt(en, "Înțelege", "Understand"), fontWeight = FontWeight.SemiBold, color = recNavy)
+                    Text(path.explanation, color = recNavy)
+                    Text(rt(en, "Acționează în siguranță", "Act safely"), fontWeight = FontWeight.SemiBold, color = recGreen)
+                    Text(path.advice, color = recNavy)
+                    Text(rt(en, "Verifică efectul", "Check the effect"), fontWeight = FontWeight.SemiBold, color = recGreen)
+                    Text(path.verification, color = recNavy)
+                    FoniWiseNeonOutlinedButton(onClick = { onAction(path.action) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(recAction(en, path.action))
                     }
                 }
             }
@@ -177,7 +205,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
     Text(rt(en, "Ghiduri și acțiuni practice", "Practical guides and actions"), fontWeight = FontWeight.Bold, color = recNavy)
     Text(rt(en, "Disponibile și fără măsurători. Nu reprezintă constatări despre telefon.", "Available even without measurements. These are not findings about the phone."), style = MaterialTheme.typography.bodySmall, color = recNavy)
     val actions = when (category) {
-        RecommendationCategory.BATTERY -> listOf(RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS)
+        RecommendationCategory.BATTERY -> listOf(RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS, RecommendationAction.BATTERY_LESSON)
         RecommendationCategory.PERFORMANCE -> listOf(RecommendationAction.PERFORMANCE, RecommendationAction.CACHE)
         RecommendationCategory.CONNECTIVITY -> listOf(RecommendationAction.WIFI_SETTINGS)
         RecommendationCategory.SECURITY -> listOf(RecommendationAction.SECURITY_STEPS, RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS, RecommendationAction.SCAN)

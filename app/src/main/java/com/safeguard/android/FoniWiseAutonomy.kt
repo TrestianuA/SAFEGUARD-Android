@@ -86,7 +86,7 @@ internal class AutonomySession {
     fun saveAfter(run: AutonomyRun) { if (before != null && action != null && confirmed) after = run }
     fun clear() { before = null; after = null; action = null; confirmed = false }
 }
-private fun limitLabel(en: Boolean, limit: AutonomyLimit): String = when (limit) {
+internal fun autonomyLimitLabel(en: Boolean, limit: AutonomyLimit): String = when (limit) {
     AutonomyLimit.INCOMPLETE -> at(en, "Serie incompletă, prea puține citiri valide sau durată necorespunzătoare.", "Incomplete series, too few valid readings or unsuitable duration.")
     AutonomyLimit.POWER -> at(en, "Alimentare externă prezentă sau necunoscută. Deconectează încărcătorul.", "External power present or unknown. Disconnect the charger.")
     AutonomyLimit.CURRENT -> at(en, "Curentul de descărcare este insuficient, neclar sau indisponibil.", "Discharge current is too low, unclear or unavailable.")
@@ -185,7 +185,7 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                 val baselineLimit = autonomyRunLimit(before)
                 Text(at(en, "Înainte: ", "Before: ") + num(en, before.meanMa) + " mA · " + before.valid + "/30",
                     fontWeight = FontWeight.Bold, color = autonomyNavy)
-                if (baselineLimit != null) Text(limitLabel(en, baselineLimit), color = autonomyNavy)
+                if (baselineLimit != null) Text(autonomyLimitLabel(en, baselineLimit), color = autonomyNavy)
                 else {
                     FoniWiseNeonOutlinedButton(onClick = onLesson, modifier = Modifier.fillMaxWidth()) { Text(at(en, "2. Înțelege bateria — deschide lecția", "2. Understand the battery — open lesson")) }
                     Text(at(en, "Revino prin Recomandări și acțiuni; referința rămâne în memoria sesiunii.", "Return via Recommendations and actions; the baseline stays in session memory."), style = MaterialTheme.typography.bodySmall)
@@ -218,7 +218,7 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(at(en, "Comparație orientativă", "Indicative comparison"), fontWeight = FontWeight.Bold, color = autonomyNavy)
                         val limit = comparison.limit
-                        if (limit != null) Text(limitLabel(en, limit), color = autonomyNavy)
+                        if (limit != null) Text(autonomyLimitLabel(en, limit), color = autonomyNavy)
                         else {
                             val difference = comparison.differenceMa!!
                             val scale = maxOf(before.meanMa!!, after.meanMa!!)

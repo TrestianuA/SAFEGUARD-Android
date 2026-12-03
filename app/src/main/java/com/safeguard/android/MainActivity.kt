@@ -453,6 +453,9 @@ private fun SafeguardScreen(
                                 RecommendationAction.STORAGE_SETTINGS -> launchSettings(context, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
                                 RecommendationAction.WIFI_SETTINGS -> launchSettings(context, Intent(Settings.ACTION_WIFI_SETTINGS))
                                 RecommendationAction.BATTERY_SETTINGS -> launchSettings(context, Intent("android.intent.action.POWER_USAGE_SUMMARY"))
+                                RecommendationAction.BATTERY_LESSON -> {
+                                    selectedTab = 1; libraryCategory = 3; libraryTopic = 0
+                                }
                                 RecommendationAction.SCAN -> selectedTab = 3
                                 RecommendationAction.TESTS -> showPhoneTests = true
                             }

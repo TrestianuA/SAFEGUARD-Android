@@ -3,13 +3,13 @@ package com.safeguard.android
 import java.util.Locale
 
 internal enum class RecommendationCategory { BATTERY, PERFORMANCE, CONNECTIVITY, SECURITY, BACKUP }
-internal enum class RecommendationAction { AUTONOMY, PERFORMANCE, BACKUP, SECURITY_STEPS, CACHE, PERMISSIONS_LESSON, APPS_SETTINGS, STORAGE_SETTINGS, WIFI_SETTINGS, BATTERY_SETTINGS, SCAN, TESTS }
+internal enum class RecommendationAction { AUTONOMY, PERFORMANCE, BACKUP, SECURITY_STEPS, CACHE, PERMISSIONS_LESSON, APPS_SETTINGS, STORAGE_SETTINGS, WIFI_SETTINGS, BATTERY_SETTINGS, SCAN, TESTS, BATTERY_LESSON }
 internal enum class RecommendationPriority { SAFETY, REVIEW, INFORMATION, LIMITED }
 internal data class RecommendationDeviceReadings(val lowMemory: Boolean?, val totalBytes: Long?, val availableBytes: Long?)
 internal data class RecommendationItem(
     val id: String, val category: RecommendationCategory, val priority: RecommendationPriority,
     val source: String, val finding: String, val meaning: String, val advice: String,
-    val action: RecommendationAction? = null
+    val action: RecommendationAction? = null, val verification: String? = null
 )
 private fun rr(en: Boolean, ro: String, english: String) = if (en) english else ro
 private fun rn(en: Boolean, value: Double) = String.format(if (en) Locale.US else Locale.forLanguageTag("ro-RO"), "%.1f", value)
@@ -21,8 +21,9 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
     autonomy: AutonomyComparison? = null): List<RecommendationItem> {
     val items = mutableListOf<RecommendationItem>()
     fun add(id: String, c: RecommendationCategory, p: RecommendationPriority,
-        source: String, finding: String, meaning: String, advice: String, action: RecommendationAction? = null) {
-        items += RecommendationItem(id, c, p, source, finding, meaning, advice, action)
+        source: String, finding: String, meaning: String, advice: String, action: RecommendationAction? = null,
+        verification: String? = null) {
+        items += RecommendationItem(id, c, p, source, finding, meaning, advice, action, verification)
     }
     fun e(id: Int): PhoneCheckEvidence? = results.getOrNull(PHONE_CHECK_IDS.indexOf(id))?.takeUnless { it.skipped }
     val battery = e(6)?.takeIf { it.attempted }
@@ -38,23 +39,69 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
         thermalSources.joinToString(" · "),
         rr(en, "A fost raportată o limitare termică sau oprire preventivă a unui test.", "Thermal throttling or a protective test stop was recorded."),
         rr(en, "Este o observație din sesiune, nu temperatura actuală și nu dovada unei defecțiuni. Android poate limita activitatea pentru protecție.", "This is a session observation, not the current temperature or proof of a fault. Android may limit activity for protection."),
-        rr(en, "Oprește activitățile solicitante dacă telefonul este încă cald. Lasă-l să se răcească natural; nu porni teste de performanță sau stocare cât timp este cald.", "If the phone is still hot, stop demanding activity. Let it cool naturally; do not run performance or storage checks while hot."))
+        rr(en, "Oprește activitățile solicitante dacă telefonul este încă cald. Lasă-l să se răcească natural; nu porni teste de performanță sau stocare cât timp este cald.", "If the phone is still hot, stop demanding activity. Let it cool naturally; do not run performance or storage checks while hot."),
+        verification = rr(en, "Numai după răcire, observă dacă încălzirea reapare în utilizarea obișnuită. Poți consulta din nou Baterie și încărcare, fără a provoca încălzirea. Dacă problema persistă, solicită o evaluare de service.", "Only after cooling, observe whether heating recurs in ordinary use. You can revisit Battery and charging without deliberately heating the phone. If the problem persists, seek professional assessment."))
     if (battery?.chargeState == PhoneChargeState.NOT_CHARGING) add("charging", RecommendationCategory.BATTERY, RecommendationPriority.REVIEW,
         rr(en, "Baterie și încărcare", "Battery and charging"),
         rr(en, "Alimentare conectată, dar Android nu a raportat încărcare.", "External power was connected but Android did not report charging."),
         rr(en, "Protecțiile bateriei, cablul, adaptorul sau conectorul pot influența încărcarea; cauza nu este stabilită.", "Battery protection, cable, adapter or connector may affect charging; the cause is not established."),
-        rr(en, "Verifică limitele de încărcare în setări. Încearcă un cablu și un adaptor compatibile în stare bună, numai când telefonul nu este cald. Nu forța conectorul.", "Review charging limits in Settings. Try a compatible cable and adapter in good condition only when the phone is not hot. Do not force the connector."), RecommendationAction.BATTERY_SETTINGS)
+        rr(en, "Verifică limitele de încărcare în setări. Încearcă un cablu și un adaptor compatibile în stare bună, numai când telefonul nu este cald. Nu forța conectorul.", "Review charging limits in Settings. Try a compatible cable and adapter in good condition only when the phone is not hot. Do not force the connector."), RecommendationAction.BATTERY_SETTINGS,
+        rr(en, "După răcire, dacă este cazul, schimbă un singur element (de exemplu cablul). Verifică din nou starea încărcării în condiții similare și dacă nivelul bateriei crește în timp. Nu compara direct puterea netă a bateriei cu puterea nominală a adaptorului.", "After cooling if necessary, change one element (for example the cable). Recheck charging status under similar conditions and whether the battery level rises over time. Do not directly compare net battery power with the adapter's rated power."))
+    // These are interpretations of existing session evidence, not new measurements or health thresholds.
+    if (battery != null) {
+        val source = rr(en, "Baterie și încărcare", "Battery and charging")
+        val current = battery.batteryReading?.currentMa?.takeIf { it.isFinite() }
+        val series = battery.batterySeries
+        if (battery.chargeState == null || battery.chargeState == PhoneChargeState.UNKNOWN)
+            add("battery-state-limited", RecommendationCategory.BATTERY, RecommendationPriority.LIMITED, source,
+                rr(en, "Starea de încărcare nu a putut fi stabilită din citirile partajate.", "Charging status could not be established from the shared readings."),
+                rr(en, "Android poate furniza unele valori fără să furnizeze starea completă. O valoare lipsă nu indică o baterie defectă.", "Android may provide some values without the complete status. Missing values do not indicate a faulty battery."),
+                rr(en, "Dacă ai o problemă de încărcare, verifică indicatorul Android și folosește un accesoriu compatibil, fără a forța conectorul.", "If you have a charging problem, review Android's indicator and use a compatible accessory without forcing the connector."), RecommendationAction.TESTS,
+                rr(en, "Când telefonul nu este cald, poți repeta verificarea Baterie și încărcare și partaja noul rezultat din raport. Dacă starea rămâne indisponibilă, nu trage o concluzie din absența datelor.", "When the phone is not hot, you can repeat Battery and charging and share the new report result. If the status remains unavailable, do not draw a conclusion from missing data."))
+        if (battery.chargeState == PhoneChargeState.FULL && battery.powerSource > 0)
+            add("battery-full", RecommendationCategory.BATTERY, RecommendationPriority.INFORMATION, source,
+                rr(en, "Android a raportat baterie încărcată complet în momentul citirii.", "Android reported a full battery at the time of the reading."),
+                rr(en, "O baterie raportată ca plină poate primi puțin curent net sau deloc. Aceasta nu măsoară capacitatea rămasă, uzura sau sănătatea bateriei.", "A battery reported as full may receive little or no net current. This does not measure remaining capacity, wear or battery health."),
+                rr(en, "Nu încerca să forțezi încărcarea suplimentară. Consultă setările dacă ai întrebări despre limita de încărcare.", "Do not try to force additional charging. Review settings if you have questions about the charging limit."), RecommendationAction.BATTERY_SETTINGS)
+        if (battery.chargeState == PhoneChargeState.CHARGING && battery.powerSource > 0 && current != null && current <= 0.0)
+            add("battery-current", RecommendationCategory.BATTERY, RecommendationPriority.REVIEW, source,
+                rr(en, "Android a raportat încărcare, dar citirea instantanee a curentului net a fost ", "Android reported charging, but the instantaneous net-current reading was ") + rn(en, current) + " mA.",
+                rr(en, "Curentul net la baterie poate varia în funcție de consumul telefonului, limitarea încărcării și momentul citirii. O singură valoare nu identifică o defecțiune sau puterea adaptorului.", "Net battery current may vary with phone activity, charging limits and reading time. One value does not identify a fault or adapter power."),
+                rr(en, "Dacă nivelul bateriei nu crește în utilizarea obișnuită, verifică accesoriul compatibil și limitele de încărcare. Nu efectua teste dacă telefonul este cald.", "If the battery level does not rise in ordinary use, check the compatible accessory and charging limits. Do not run checks while the phone is hot."), RecommendationAction.TESTS,
+                rr(en, "Repetă, dacă este sigur, o serie cu aceeași sursă de alimentare și activitate similară; compară și nivelul bateriei în timp. Nu folosi un singur eșantion pentru a estima timpul de încărcare.", "If safe, repeat a series with the same power source and similar activity; also compare the battery level over time. Do not estimate charging time from a single sample."))
+        if (series != null && !series.stoppedForThermal) {
+            val incomplete = !series.complete || series.samples != 30
+            val noCurrent = series.currentSamples !in 1..series.samples || series.meanCurrentMa?.isFinite() != true
+            val missing = series.currentSamples in 1 until series.samples
+            if (series.powerSourceChanged || incomplete || noCurrent || missing) {
+                val reasons = listOfNotNull(
+                    rr(en, "Sursa de alimentare s-a schimbat în timpul seriei.", "The power source changed during the series.").takeIf { series.powerSourceChanged },
+                    rr(en, "Seria este parțială.", "The series is partial.").takeIf { incomplete },
+                    rr(en, "Nu există o medie de curent utilizabilă.", "No usable current average is available.").takeIf { noCurrent },
+                    (rr(en, "Citiri de curent disponibile: ", "Available current readings: ") + series.currentSamples + "/" + series.samples + ".").takeIf { missing && !noCurrent }
+                )
+                add("battery-series-limited", RecommendationCategory.BATTERY, RecommendationPriority.LIMITED, source,
+                    reasons.joinToString(" "),
+                    rr(en, "O medie din condiții diferite sau citiri incomplete nu reprezintă o comparație controlată. Poate descrie doar observațiile disponibile, fără verdict despre autonomie ori încărcător.", "An average from different conditions or incomplete readings is not a controlled comparison. It can only describe available observations, without a verdict about battery life or the charger."),
+                    rr(en, "Păstrează aceeași sursă și aceeași activitate dacă vrei să compari două măsurări. Dacă Android nu oferă valorile necesare, acceptă limita dispozitivului.", "Keep the same power source and activity if you want to compare two measurements. If Android does not provide the required values, accept the device limitation."), RecommendationAction.TESTS,
+                    rr(en, "Dacă este sigur și util, repetă o singură serie completă și partajează rezultatul nou. Pentru evaluarea unei modificări de consum fără încărcător, folosește Asistent pentru autonomie.", "If safe and useful, repeat one complete series and share the new result. To evaluate a discharge change while unplugged, use the battery life assistant."))
+            }
+        }
+    }
     if (autonomy != null) {
         val percent = autonomy.reductionPercent
         if (autonomy.limit == null && percent != null && percent.isFinite()) add("autonomy", RecommendationCategory.BATTERY, RecommendationPriority.INFORMATION,
             rr(en, "Asistent pentru autonomie", "Battery life assistant"),
             rr(en, "Diferență de consum mediu în comparația validă: ", "Mean discharge change in the valid comparison: ") + rn(en, percent) + "%",
             rr(en, "Un procent pozitiv indică reducerea consumului în fereastra măsurată; unul negativ indică o creștere. Nu prezice autonomia zilnică sau cauzalitatea.", "A positive percentage indicates reduced discharge in the measured window; a negative one indicates an increase. It does not predict daily battery life or causation."),
-            rr(en, "Păstrează modificarea doar dacă îți este utilă și rezultatul se repetă în condiții comparabile; revino la setarea anterioară dacă afectează utilizarea.", "Keep the change only if useful and the result repeats under comparable conditions; restore the previous setting if usability suffers."), RecommendationAction.AUTONOMY)
+            rr(en, "Păstrează modificarea doar dacă îți este utilă și rezultatul se repetă în condiții comparabile; revino la setarea anterioară dacă afectează utilizarea.", "Keep the change only if useful and the result repeats under comparable conditions; restore the previous setting if usability suffers."), RecommendationAction.AUTONOMY,
+            rr(en, "Repetă aceeași comparație numai în condiții similare. Un rezultat mai bun într-o singură fereastră nu garantează un câștig zilnic; o creștere sau lipsa reducerii nu dovedește o baterie uzată.", "Repeat the same comparison only under similar conditions. A better result in one window does not guarantee a daily gain; an increase or lack of reduction does not prove battery wear."))
         else add("autonomy-limited", RecommendationCategory.BATTERY, RecommendationPriority.LIMITED,
             rr(en, "Asistent pentru autonomie", "Battery life assistant"), rr(en, "Comparația nu este concludentă.", "The comparison is inconclusive."),
-            rr(en, "Condițiile sau citirile nu îndeplinesc criteriile existente ale asistentului.", "Conditions or readings do not meet the assistant's existing criteria."),
-            rr(en, "Consultă condițiile comparației înainte de a decide dacă o modificare ajută.", "Review the comparison conditions before deciding whether a change helps."), RecommendationAction.AUTONOMY)
+            rr(en, "Condițiile sau citirile nu îndeplinesc criteriile existente ale asistentului.", "Conditions or readings do not meet the assistant's existing criteria.") +
+                (autonomy.limit?.let { " " + autonomyLimitLabel(en, it) } ?: ""),
+            rr(en, "Consultă condițiile comparației înainte de a decide dacă o modificare ajută.", "Review the comparison conditions before deciding whether a change helps."), RecommendationAction.AUTONOMY,
+            rr(en, "Corectează doar condiția semnalată, dacă este posibil, și reia măsurările înainte și după. Nu estima câștigul de autonomie dintr-o comparație nevalidă.", "Correct the indicated condition if possible and repeat the before-and-after measurements. Do not estimate battery-life gains from an invalid comparison."))
     }
     val total = device?.totalBytes
     val free = device?.availableBytes
@@ -182,3 +229,28 @@ internal fun recommendationTitle(en: Boolean, c: RecommendationCategory): String
     RecommendationCategory.SECURITY -> rr(en, "Securitate și confidențialitate", "Security and privacy")
     RecommendationCategory.BACKUP -> rr(en, "Protejarea datelor", "Data protection")
 }
+
+
+// Optional routes chosen by the user, independent of available evidence.
+// They do not create findings, new measurements, automatic actions or a diagnosis.
+internal data class BatteryPracticalPath(
+    val title: String, val explanation: String, val advice: String, val verification: String,
+    val action: RecommendationAction
+)
+internal fun batteryPracticalPaths(en: Boolean): List<BatteryPracticalPath> = listOf(
+    BatteryPracticalPath(
+        rr(en, "Telefonul se descarcă repede", "The phone discharges quickly"),
+        rr(en, "Consumul depinde de ecran, aplicații, conectivitate și activitate. Un singur curent instantaneu nu arată cât va dura bateria într-o zi.", "Discharge depends on the display, apps, connectivity and activity. A single instantaneous current reading does not show how long the battery will last in a day."),
+        rr(en, "Când telefonul nu este cald, alege o singură modificare: luminozitate confortabilă, economisirea energiei sau o opțiune pentru o aplicație neesențială. Nu restricționa aplicațiile necesare apelurilor, alarmelor sau securității.", "When the phone is not hot, choose one change: comfortable brightness, battery saver or an option for a nonessential app. Do not restrict apps needed for calls, alarms or security."),
+        rr(en, "Folosește Asistent pentru autonomie pentru o măsurare înainte și după, fără încărcător și în condiții comparabile. Păstrează schimbarea numai dacă te ajută.", "Use the battery life assistant for a before-and-after measurement while unplugged and under comparable conditions. Keep the change only if it helps."), RecommendationAction.AUTONOMY),
+    BatteryPracticalPath(
+        rr(en, "Încărcarea pare lentă sau se întrerupe", "Charging seems slow or interrupted"),
+        rr(en, "Telefonul poate limita încărcarea aproape de nivelul stabilit, din cauza temperaturii sau a condițiilor de alimentare. Puterea netă măsurată la baterie diferă de puterea adaptorului.", "The phone may limit charging near its configured level or due to temperature or power conditions. Net power measured at the battery differs from adapter power."),
+        rr(en, "Verifică limitele de încărcare în setări. Când telefonul nu este cald, încearcă un singur cablu sau adaptor compatibil, în stare bună. Nu forța conectorul.", "Review charging limits in settings. When the phone is not hot, try one compatible cable or adapter in good condition. Do not force the connector."),
+        rr(en, "În Baterie și încărcare, verifică starea și o serie cu sursa neschimbată, apoi observă nivelul în timp. Partajează noul rezultat din raport dacă vrei o interpretare actualizată.", "In Battery and charging, review status and a series with the power source unchanged, then observe the level over time. Share the new report result if you want an updated interpretation."), RecommendationAction.TESTS),
+    BatteryPracticalPath(
+        rr(en, "Telefonul se încălzește", "The phone gets hot"),
+        rr(en, "Temperatura bateriei și limitarea termică Android sunt informații diferite. Nicio limitare raportată nu garantează că telefonul este rece.", "Battery temperature and Android thermal throttling are different information. No reported throttling does not guarantee that the phone is cool."),
+        rr(en, "Dacă telefonul este neobișnuit de fierbinte, oprește activitățile solicitante și întrerupe încărcarea dacă poți face acest lucru în siguranță. Lasă-l să se răcească natural; nu provoca încălzirea pentru test.", "If the phone is unusually hot, stop demanding activity and disconnect charging if it is safe to do so. Let it cool naturally; do not deliberately heat it for a check."),
+        rr(en, "Numai după răcire, urmărește dacă problema reapare în utilizarea normală. Nu porni teste de performanță sau stocare cât timp telefonul este cald; dacă încălzirea neobișnuită persistă, solicită service.", "Only after cooling, observe whether the issue recurs in normal use. Do not start performance or storage checks while the phone is hot; if unusual heating persists, seek service."), RecommendationAction.BATTERY_LESSON)
+)
