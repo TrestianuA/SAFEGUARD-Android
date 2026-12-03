@@ -135,6 +135,7 @@ internal data class PhoneCheckEvidence(
     val mediaError: Boolean = false,
     val audioSamples: Int = 0,
     val audioPeak: Int = 0,
+    val audioSummary: MicrophoneSignalSummary? = null,
     val gpsState: PhoneGpsState? = null,
     val gpsAccuracy: Float? = null,
     val gpsSatellites: Int? = null,
@@ -313,6 +314,7 @@ private fun evidenceText(en: Boolean, test: Int, e: PhoneCheckEvidence?): String
                 (if (e.accepted) tr(en, "Redare finalizată conform Android. ", "Playback completed according to Android. ")
                     else tr(en, "Redare neconfirmată. ", "Playback not confirmed. ")) + mediaObservation(en, e.observation) +
                 (if (e.mediaError) tr(en, " Citire sau redare nereușită.", " Capture or playback failed.") else "") +
+                (e.audioSummary?.let { "\n" + microphoneSummaryText(en, it) } ?: "") +
                 tr(en, " Nu este o măsurătoare a nivelului sonor în cameră.", " Not a room sound-level measurement.")
         }
         14 -> gpsEvidenceLabel(en, e)
@@ -498,7 +500,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
         "Observe readings reported by available sensors.", "Check how many simultaneous touches Android reports.",
         "Read battery and charging parameters and observe their variation.",
         "Understand signal strength, link speed and coverage.",
-        "Review Bluetooth state and a connected audio accessory.", "Record and play a short local audio sample.",
+        "Review Bluetooth state and a connected audio accessory.", "Record and play local audio; observe its shape, digital level and possible clipping.",
         "Check satellite reception and estimated positioning accuracy.",
         "Observe available LTE and 5G NR signal metrics and compare locations."
     ) else listOf(
@@ -506,7 +508,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
         "Observă valorile raportate de senzorii disponibili.", "Verifică numărul de atingeri simultane raportate de Android.",
         "Citește parametrii bateriei și încărcării și urmărește variația acestora.",
         "Înțelege puterea semnalului, viteza legăturii și acoperirea.",
-        "Verifică starea Bluetooth și un accesoriu audio conectat.", "Înregistrează și redă local un sunet scurt.",
+        "Verifică starea Bluetooth și un accesoriu audio conectat.", "Înregistrează și redă sunet local; urmărește forma, nivelul digital și posibila saturație.",
         "Verifică recepția sateliților și precizia estimată a localizării.",
         "Observă valorile de semnal LTE și 5G NR disponibile și compară locuri."
     )

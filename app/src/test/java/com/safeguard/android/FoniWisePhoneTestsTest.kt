@@ -243,6 +243,37 @@ class FoniWisePhoneTestsTest {
         assertEquals(0, peakPercent(0))
     }
 
+    @Test fun microphoneSummaryUsesRmsAndCountsBothDigitalExtremes() {
+        assertNull(microphoneSignalSummary(shortArrayOf(1), 0))
+        val quiet = microphoneSignalSummary(shortArrayOf(0, 0), 2)!!
+        assertEquals(0.0, quiet.rmsPercent, 0.0001)
+        assertEquals(0, quiet.fullScaleSamples)
+        val half = microphoneSignalSummary(shortArrayOf(-16384, 16384, 32767), 2)!!
+        assertEquals(50.0, half.rmsPercent, 0.0001)
+        assertEquals(0, half.fullScaleSamples)
+        val limit = microphoneSignalSummary(shortArrayOf(Short.MIN_VALUE, Short.MAX_VALUE, 0), 2)!!
+        assertEquals(2, limit.fullScaleSamples)
+        assertEquals(2, limit.samples)
+        assertTrue(limit.rmsPercent > 99.9)
+        assertTrue(microphoneSummaryText(true, limit).contains("Possible clipping"))
+        assertTrue(microphoneSummaryText(false, half).contains("50,0%"))
+    }
+
+    @Test fun microphoneEnvelopeKeepsActualExtremaAndPartialWindow() {
+        val samples = ShortArray(1603)
+        samples[0] = -250
+        samples[1599] = 100
+        samples[1600] = -10
+        samples[1601] = -5
+        samples[1602] = 300
+        assertEquals(emptyList<MicrophoneEnvelope>(), microphoneEnvelope(samples, 0))
+        assertEquals(listOf(MicrophoneEnvelope(-250, 100), MicrophoneEnvelope(-10, -5)),
+            microphoneEnvelope(samples, 1602))
+        assertEquals(listOf(MicrophoneEnvelope(-250, 100), MicrophoneEnvelope(-10, 300)),
+            microphoneEnvelope(samples, 1603))
+        assertEquals(50, microphoneEnvelope(ShortArray(81000), 81000).size)
+    }
+
     @Test fun gpsRejectsStaleAndFutureSamples() {
         assertFalse(gpsFreshSample(100L, 99L, 200L))
         assertTrue(gpsFreshSample(100L, 100L, 200L))

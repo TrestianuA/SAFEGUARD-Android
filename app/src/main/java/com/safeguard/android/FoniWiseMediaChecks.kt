@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +41,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.sqrt
+import java.util.Locale
 
 private val mediaGreen = Color(0xFF087C26)
 private val mediaNavy = Color(0xFF064D2B)
@@ -74,6 +78,78 @@ internal fun pcmPeak(samples: ShortArray, length: Int): Int {
     return peak
 }
 internal fun peakPercent(peak: Int): Int = (peak.coerceIn(0, 32768) * 100 / 32768)
+
+// Derived digital statistics only: no audio or temporal envelope in the session report.
+internal data class MicrophoneSignalSummary(val rmsPercent: Double, val fullScaleSamples: Int, val samples: Int)
+internal fun microphoneSignalSummary(samples: ShortArray, length: Int): MicrophoneSignalSummary? {
+    val n = length.coerceIn(0, samples.size)
+    if (n == 0) return null
+    var energy = 0.0
+    var extremes = 0
+    for (i in 0 until n) {
+        val v = samples[i].toInt()
+        energy += v.toDouble() * v
+        if (v == -32768 || v == 32767) extremes++
+    }
+    return MicrophoneSignalSummary(sqrt(energy / n) * 100.0 / 32768.0, extremes, n)
+}
+
+internal data class MicrophoneEnvelope(val low: Int, val high: Int)
+// PCM sample time, not UI polling time. Include the final partial window.
+internal fun microphoneEnvelope(samples: ShortArray, length: Int): List<MicrophoneEnvelope> {
+    val n = length.coerceIn(0, minOf(samples.size, MAX_SAMPLES))
+    return (0 until n step 1600).map { start ->
+        var low = 32767
+        var high = -32768
+        for (i in start until minOf(start + 1600, n)) {
+            val v = samples[i].toInt()
+            low = minOf(low, v)
+            high = maxOf(high, v)
+        }
+        MicrophoneEnvelope(low, high)
+    }
+}
+
+internal fun microphoneSummaryText(en: Boolean, summary: MicrophoneSignalSummary): String {
+    val locale = if (en) Locale.US else Locale.forLanguageTag("ro-RO")
+    val rms = String.format(locale, "%.1f", summary.rmsPercent)
+    return m(en, "Nivel efectiv digital (RMS): ", "Digital effective level (RMS): ") + rms + "%\n" +
+        m(en, "Eșantioane la limita digitală: ", "Samples at digital limit: ") + summary.fullScaleSamples + " / " + summary.samples + "\n" +
+        if (summary.fullScaleSamples > 0)
+            m(en, "Posibilă saturație: există valori la limita digitală; sunetul poate fi distorsionat. Repetă vorbind normal, puțin mai departe.",
+                "Possible clipping: samples reach the digital limit; sound may be distorted. Retry speaking normally, slightly farther away.")
+        else m(en, "Nicio valoare la limita digitală în această captură. Aceasta nu exclude distorsiunea.",
+            "No samples at the digital limit in this capture. This does not rule out distortion.")
+}
+
+@Composable
+private fun MicrophoneEnvelopeGraph(en: Boolean, windows: List<MicrophoneEnvelope>, capturedSamples: Int) {
+    if (windows.isEmpty() || capturedSamples <= 0) return
+    Text(m(en, "Forma semnalului — amplitudine minimă și maximă la fiecare 100 ms", "Signal shape — minimum and maximum amplitude every 100 ms"),
+        fontWeight = FontWeight.Bold, color = mediaNavy)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("+100%", color = mediaNavy, style = MaterialTheme.typography.bodySmall)
+        Text(m(en, "Scară digitală fixă", "Fixed digital scale"), color = mediaNavy, style = MaterialTheme.typography.bodySmall)
+    }
+    Canvas(Modifier.fillMaxWidth().height(100.dp)) {
+        fun y(value: Int) = size.height * (1f - (value + 32768) / 65536f)
+        drawLine(mediaNavy.copy(alpha = 0.5f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = 1.dp.toPx())
+        val step = size.width / windows.size
+        windows.forEachIndexed { index, window ->
+            val x = (index + 0.5f) * step
+            val top = y(window.high)
+            val bottom = y(window.low)
+            if (top == bottom) drawCircle(mediaGreen, radius = 1.dp.toPx(), center = Offset(x, top))
+            else drawLine(mediaGreen, Offset(x, top), Offset(x, bottom), strokeWidth = minOf(3.dp.toPx(), step * 0.8f))
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("-100% · 0 ms", color = mediaNavy, style = MaterialTheme.typography.bodySmall)
+        Text((capturedSamples * 1000 / SAMPLE_RATE).toString() + " ms", color = mediaNavy, style = MaterialTheme.typography.bodySmall)
+    }
+    Text(m(en, "Linia centrală este zero. Liniile verticale arată intervalul valorilor citite, nu frecvența sau volumul din cameră.",
+        "The centre line is zero. Vertical lines show the range of recorded samples, not frequency or room sound level."), style = MaterialTheme.typography.bodySmall, color = mediaNavy)
+}
 internal fun bluetoothLabel(en: Boolean, state: PhoneBluetoothState?) = when (state) {
     PhoneBluetoothState.NO_FEATURE -> m(en, "Bluetooth nu este disponibil", "Bluetooth is unavailable")
     PhoneBluetoothState.PERMISSION_DENIED -> m(en, "Permisiunea nu a fost acordată", "Permission was not granted")
@@ -175,12 +251,16 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
     var mode by remember { mutableIntStateOf(0) } // 0 idle, 1 capture, 2 playback
     var clip by remember { mutableStateOf<ShortArray?>(null) }
     var livePeak by remember { mutableIntStateOf(0) }
+    var envelope by remember { mutableStateOf(emptyList<MicrophoneEnvelope>()) }
+    var envelopeSamples by remember { mutableIntStateOf(0) }
     var elapsed by remember { mutableIntStateOf(0) }
     var notice by remember { mutableIntStateOf(0) }
     fun clearClip() {
         clip?.fill(0)
         clip = null
         livePeak = 0
+        envelope = emptyList()
+        envelopeSamples = 0
         elapsed = 0
     }
     fun permissionGranted() = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -243,6 +323,11 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
                         count += n
                         peak = maxOf(peak, chunkPeak)
                         livePeak = chunkPeak
+                        val complete = count / 1600 * 1600
+                        if (complete > envelopeSamples) {
+                            envelope = microphoneEnvelope(samples, complete)
+                            envelopeSamples = complete
+                        }
                     }
                     elapsed = (SystemClock.elapsedRealtime() - start).toInt().coerceIn(0, 5000)
                     delay(20)
@@ -253,7 +338,10 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
                     clip = samples.copyOf(count)
                     livePeak = peak
                     elapsed = count * 1000 / SAMPLE_RATE
-                    currentEvidence(PhoneCheckEvidence(attempted = true, available = 1, audioSamples = count, audioPeak = peak))
+                    envelope = microphoneEnvelope(samples, count)
+                    envelopeSamples = count
+                    currentEvidence(PhoneCheckEvidence(attempted = true, available = 1, audioSamples = count, audioPeak = peak,
+                        audioSummary = microphoneSignalSummary(samples, count)))
                 }
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -360,10 +448,16 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
                 if (mode == 1 || clip != null) {
                     Text(peakPercent(livePeak).toString() + "%", style = MaterialTheme.typography.titleLarge, color = mediaNavy)
                     LinearProgressIndicator(progress = { livePeak / 32768f }, color = mediaGreen, modifier = Modifier.fillMaxWidth())
-                    Text(m(en, "Durată aproximativă: ", "Approximate duration: ") + elapsed + " ms")
-                } else Text(m(en, "Nicio înregistrare disponibilă", "No recording available"))
+                    Text(m(en, "Durată aproximativă: ", "Approximate duration: ") + elapsed + " ms", color = mediaNavy)
+                    MicrophoneEnvelopeGraph(en, envelope, envelopeSamples)
+                    if (mode != 1) evidence.audioSummary?.let {
+                        Text(microphoneSummaryText(en, it), color = mediaNavy)
+                        Text(m(en, "RMS rezumă nivelul efectiv al semnalului digital; nu este media procentelor de vârf. Android poate aplica procesare audio. Valorile nu sunt calibrate în dB SPL și nu măsoară sensibilitatea microfonului.",
+                            "RMS summarises the effective digital signal level; it is not the average of peak percentages. Android may apply audio processing. Values are not calibrated in dB SPL and do not measure microphone sensitivity."), style = MaterialTheme.typography.bodySmall, color = mediaNavy)
+                    }
+                } else Text(m(en, "Nicio înregistrare disponibilă", "No recording available"), color = mediaNavy)
                 Text(m(en, "Procentul arată amplitudinea maximă a valorilor digitale citite, nu volumul în decibeli din cameră. ms înseamnă milisecunde; 1000 ms = o secundă.",
-                    "The percentage indicates the largest digital sample amplitude, not room sound level in decibels. ms means milliseconds; 1000 ms = one second."), style = MaterialTheme.typography.bodySmall)
+                    "The percentage indicates the largest digital sample amplitude, not room sound level in decibels. ms means milliseconds; 1000 ms = one second."), style = MaterialTheme.typography.bodySmall, color = mediaNavy)
             }
         }
         if (clip != null && mode == 0) {
