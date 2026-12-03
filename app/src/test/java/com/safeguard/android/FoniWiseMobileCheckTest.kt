@@ -46,6 +46,7 @@ class FoniWiseMobileCheckTest {
         assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(15, evidence(snap(cell()))))
         val entries = MutableList<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null }
         entries[PHONE_CHECK_IDS.indexOf(15)] = evidence(snap(cell()))
-        assertEquals(PhoneCheckStatus.OBSERVED, phoneReportStatuses(entries).last())
+        assertEquals(PhoneCheckStatus.OBSERVED, phoneReportStatuses(entries)[PHONE_CHECK_IDS.indexOf(15)])
+        assertEquals(PhoneCheckStatus.NOT_DONE, phoneReportStatuses(entries)[PHONE_CHECK_IDS.indexOf(16)])
     }
 }
