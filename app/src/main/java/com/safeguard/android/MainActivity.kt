@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
-import android.view.KeyEvent
 import android.os.Environment
 import android.os.StatFs
 import android.provider.Settings
@@ -76,18 +75,6 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val notificationAccess = mutableStateOf(false)
     private val events = mutableStateOf<List<NotificationEvent>>(emptyList())
-    // Installed only while the user is running the dedicated volume-button check.
-    internal var phoneVolumeObserver: ((Int) -> Unit)? = null
-
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (hasWindowFocus() && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 &&
-            (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
-            phoneVolumeObserver?.invoke(event.keyCode)
-        }
-        // Do not consume the event or override Android volume behavior.
-        return super.dispatchKeyEvent(event)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val phoneSession = ViewModelProvider(this)[PhoneCheckSessionViewModel::class.java].session

@@ -2,7 +2,6 @@ package com.safeguard.android
 
 import android.bluetooth.BluetoothAdapter
 import android.os.BatteryManager
-import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,26 +58,6 @@ class FoniWisePhoneTestsTest {
         assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(1, PhoneCheckEvidence(count = 5, observation = 0)))
     }
 
-    @Test fun vibrationRequiresCommandAndUserConfirmation() {
-        for (index in listOf(3)) {
-            assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(index, PhoneCheckEvidence(observation = 0)))
-            assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(index, PhoneCheckEvidence(attempted = true, observation = 0)))
-            assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(index, PhoneCheckEvidence(attempted = true, accepted = true, observation = 1)))
-            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(index, PhoneCheckEvidence(attempted = true, accepted = true, observation = 2)))
-            assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(index, PhoneCheckEvidence(attempted = true, accepted = true, observation = 0)))
-        }
-    }
-
-    @Test fun unavailableVibrationMotorIsDistinctFromNegativeObservation() {
-        val unavailable = PhoneCheckEvidence(attempted = true, vibrationUnavailable = true)
-        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(3, unavailable))
-        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(3, unavailable.copy(accepted = true, observation = 0)))
-        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(3, PhoneCheckEvidence(attempted = true, accepted = true, observation = 1)))
-        assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(3, PhoneCheckEvidence(attempted = true)))
-        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(3, PhoneCheckEvidence(attempted = true, accepted = true, observation = 0)))
-        assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(3, PhoneCheckEvidence(attempted = true, accepted = true, observation = 2)))
-    }
-
     @Test fun sensorAbsenceIsNotAFailureAndPartialReadingsStayIncomplete() {
         assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(4, PhoneCheckEvidence(attempted = true)))
         assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(4, PhoneCheckEvidence(attempted = true, available = 3)))
@@ -105,20 +84,6 @@ class FoniWisePhoneTestsTest {
         for (state in listOf(PhoneChargeState.CHARGING, PhoneChargeState.FULL)) {
             assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(6, PhoneCheckEvidence(attempted = true, chargeState = state)))
         }
-    }
-
-    @Test fun volumeEventsRequireBothDirectionsWithoutCountingRepeatedKeys() {
-        val up = volumeKeyMask(0, KeyEvent.KEYCODE_VOLUME_UP)
-        assertEquals(1, up)
-        assertEquals(up, volumeKeyMask(up, KeyEvent.KEYCODE_VOLUME_UP))
-        assertEquals(up, volumeKeyMask(up, KeyEvent.KEYCODE_POWER))
-        val down = volumeKeyMask(0, KeyEvent.KEYCODE_VOLUME_DOWN)
-        assertEquals(2, down)
-        assertEquals(3, volumeKeyMask(up, KeyEvent.KEYCODE_VOLUME_DOWN))
-        assertEquals(3, volumeKeyMask(down, KeyEvent.KEYCODE_VOLUME_UP))
-        assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(7, PhoneCheckEvidence(attempted = true)))
-        for (mask in 0..2) assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(7, PhoneCheckEvidence(attempted = true, available = 2, volumeMask = mask)))
-        assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(7, PhoneCheckEvidence(attempted = true, available = 2, volumeMask = 3)))
     }
 
     @Test fun wifiClassificationDistinguishesActiveTransportAndValidation() {
@@ -206,24 +171,6 @@ class FoniWisePhoneTestsTest {
         assertEquals(0, peakPercent(0))
     }
 
-    @Test fun cameraChecksRequirePreviewAndVisualConfirmation() {
-        for (index in 12..13) {
-            val attempt = PhoneCheckEvidence(attempted = true, available = 1)
-            assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(index, null))
-            assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(index, PhoneCheckEvidence()))
-            assertEquals(PhoneCheckStatus.SKIPPED, phoneCheckStatus(index, attempt.copy(skipped = true)))
-            assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(index, attempt.copy(available = 0)))
-            assertEquals(PhoneCheckStatus.UNAVAILABLE, phoneCheckStatus(index, attempt.copy(permissionDenied = true)))
-            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(index, attempt))
-            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(index, attempt.copy(observation = 0)))
-            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(index, attempt.copy(accepted = true)))
-            assertEquals(PhoneCheckStatus.INCOMPLETE, phoneCheckStatus(index, attempt.copy(accepted = true, observation = 2)))
-            assertEquals(PhoneCheckStatus.OBSERVED, phoneCheckStatus(index, attempt.copy(accepted = true, observation = 0)))
-            assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(index, attempt.copy(accepted = true, observation = 1)))
-            assertEquals(PhoneCheckStatus.REVIEW, phoneCheckStatus(index, attempt.copy(accepted = true, observation = 0, mediaError = true)))
-        }
-    }
-
     @Test fun gpsRejectsStaleAndFutureSamples() {
         assertFalse(gpsFreshSample(100L, 99L, 200L))
         assertTrue(gpsFreshSample(100L, 100L, 200L))
@@ -305,28 +252,28 @@ class FoniWisePhoneTestsTest {
         entries[0] = PhoneCheckEvidence(count = 48)
         entries[1] = PhoneCheckEvidence(count = 5, observation = 1)
         entries[2] = PhoneCheckEvidence(skipped = true)
-        entries[3] = PhoneCheckEvidence(attempted = true, available = 2, count = 1)
-        entries[5] = PhoneCheckEvidence(attempted = true)
+        entries[3] = PhoneCheckEvidence(count = 1)
+        entries[4] = PhoneCheckEvidence(attempted = true)
         val statuses = phoneReportStatuses(entries)
         assertEquals(PHONE_CHECK_COUNT, statuses.size)
         assertEquals(6, statuses.toSet().size)
-        assertEquals(listOf(1, 3, 4), phoneReportOrder(statuses).take(3))
+        assertEquals(listOf(1, 3, 5), phoneReportOrder(statuses).take(3))
         assertEquals(1, phoneReportNext(statuses))
         assertEquals(0, phoneReportOrder(statuses).last())
     }
 
     @Test fun retiredChecksAreExcludedAndRemainingResultsKeepTheirComponentIdentity() {
-        assertEquals(listOf(0, 1, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14), PHONE_CHECK_IDS)
-        assertEquals(13, PHONE_CHECK_COUNT)
+        assertEquals(listOf(0, 1, 4, 5, 6, 9, 10, 11, 14), PHONE_CHECK_IDS)
+        assertEquals(9, PHONE_CHECK_COUNT)
         val entries = MutableList<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null }
-        entries[2] = PhoneCheckEvidence(attempted = true, accepted = true, observation = 0)
-        entries[4] = PhoneCheckEvidence(count = 5)
-        entries[6] = PhoneCheckEvidence(attempted = true, available = 2, volumeMask = 3)
-        entries[7] = PhoneCheckEvidence(attempted = true, wifiState = PhoneWifiState.WIFI_VALIDATED)
-        entries[12] = PhoneCheckEvidence(attempted = true, gpsState = PhoneGpsState.RECEIVED, gpsFirstFixMs = 1000)
+        entries[2] = PhoneCheckEvidence(attempted = true, available = 2, count = 2)
+        entries[3] = PhoneCheckEvidence(count = 5)
+        entries[4] = PhoneCheckEvidence(attempted = true, chargeState = PhoneChargeState.CHARGING)
+        entries[5] = PhoneCheckEvidence(attempted = true, wifiState = PhoneWifiState.WIFI_VALIDATED)
+        entries[8] = PhoneCheckEvidence(attempted = true, gpsState = PhoneGpsState.RECEIVED, gpsFirstFixMs = 1000)
         val statuses = phoneReportStatuses(entries)
-        assertEquals(13, statuses.size)
-        assertEquals(listOf(2, 4, 6, 7, 12), statuses.indices.filter { statuses[it] == PhoneCheckStatus.OBSERVED })
+        assertEquals(9, statuses.size)
+        assertEquals(listOf(2, 3, 4, 5, 8), statuses.indices.filter { statuses[it] == PhoneCheckStatus.OBSERVED })
         assertEquals(0, phoneReportNext(statuses))
     }
 
@@ -339,7 +286,7 @@ class FoniWisePhoneTestsTest {
 
     @Test fun recordingIndividualOrRepeatedCheckReplacesOnlySelectedEntry() {
         val first = recordPhoneCheck(List<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null }, 0, PhoneCheckEvidence(count = 48))
-        val second = recordPhoneCheck(first, 6, PhoneCheckEvidence(attempted = true, available = 2, volumeMask = 3))
+        val second = recordPhoneCheck(first, 6, PhoneCheckEvidence(attempted = true, bluetoothState = PhoneBluetoothState.PERMISSION_DENIED))
         assertEquals(2, second.count { it != null })
         assertEquals(first[0], second[0])
         assertNull(first[6])
@@ -390,8 +337,6 @@ class FoniWisePhoneTestsTest {
         val audio = PhoneCheckEvidence(attempted = true, available = 1, audioSamples = 16000,
             audioPeak = 1000, accepted = true, observation = 0, permissionDenied = true)
         assertEquals(PhoneCheckStatus.UNAVAILABLE, microphoneCheckStatus(audio))
-        assertEquals(PhoneCheckStatus.UNAVAILABLE, cameraCheckStatus(audio))
-        assertEquals(PhoneCheckStatus.UNAVAILABLE, cameraCheckStatus(audio.copy(mediaError = true)))
         val bluetooth = PhoneCheckEvidence(attempted = true,
             bluetoothState = PhoneBluetoothState.PERMISSION_DENIED, observation = 0)
         assertEquals(PhoneCheckStatus.UNAVAILABLE, bluetoothCheckStatus(bluetooth))
@@ -444,7 +389,7 @@ class FoniWisePhoneTestsTest {
         val statuses = phoneReportStatuses(session.results)
         assertEquals(PhoneCheckStatus.OBSERVED, statuses[0])
         assertEquals(1, statuses.count { it == PhoneCheckStatus.OBSERVED })
-        assertEquals(12, statuses.count { it == PhoneCheckStatus.NOT_DONE })
+        assertEquals(8, statuses.count { it == PhoneCheckStatus.NOT_DONE })
         assertEquals(1, phoneReportNext(statuses))
     }
 
