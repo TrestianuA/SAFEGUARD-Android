@@ -131,7 +131,7 @@ internal fun FoniWiseBackupGuide(en: Boolean, onBack: () -> Unit, onSettings: ()
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Surface(color = backupNavy, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, b(en, "Înapoi", "Back"), tint = Color.White) }
+                FoniWiseNeonIconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, b(en, "Înapoi", "Back"), tint = Color.White) }
                 Text(if (page == checklistPage) b(en, "Verifică datele salvate", "Review backed-up data")
                     else methods.getOrNull(page)?.title ?: b(en, "Copii de siguranță", "Backups"),
                     Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
@@ -155,17 +155,17 @@ internal fun FoniWiseBackupGuide(en: Boolean, onBack: () -> Unit, onSettings: ()
                     }
                     Text(b(en, "De reținut", "Keep in mind"), fontWeight = FontWeight.Bold, color = backupNavy)
                     Text(method.limit, color = backupNavy)
-                    if (page == 0 || page == 3) OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
+                    if (page == 0 || page == 3) FoniWiseNeonOutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
                         Text(b(en, "Deschide Setări Android", "Open Android Settings"))
                     }
-                    Button(onClick = { page = checklistPage }, modifier = Modifier.fillMaxWidth()) {
+                    FoniWiseNeonButton(onClick = { page = checklistPage }, modifier = Modifier.fillMaxWidth()) {
                         Text(b(en, "Verifică datele salvate", "Review backed-up data"))
                     }
                 } else {
                     Text(b(en, "O copie de siguranță (backup) este o copie a datelor păstrată separat de original. Alege metoda în funcție de telefon și echipamente.",
                         "A backup is a copy of data kept separately from the original. Choose a method based on your phone and equipment."), color = backupNavy)
                     methods.forEachIndexed { index, method ->
-                        Card(onClick = { page = index }, modifier = Modifier.fillMaxWidth(),
+                        FoniWiseNeonCard(onClick = { page = index }, modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = backupPale)) {
                             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -176,7 +176,7 @@ internal fun FoniWiseBackupGuide(en: Boolean, onBack: () -> Unit, onSettings: ()
                             }
                         }
                     }
-                    Button(onClick = { page = checklistPage }, modifier = Modifier.fillMaxWidth()) {
+                    FoniWiseNeonButton(onClick = { page = checklistPage }, modifier = Modifier.fillMaxWidth()) {
                         Text(b(en, "Lista de verificare înainte de resetare", "Pre-reset checklist"))
                     }
                     Text(b(en, "Două copii independente", "Two independent copies"), fontWeight = FontWeight.Bold, color = backupNavy)
@@ -233,7 +233,7 @@ private fun BackupChecklist(en: Boolean, checks: Int, onChecks: (Int) -> Unit) {
         "You have completed the manual checklist. This does not guarantee recovery of all data.")
         else b(en, "Mai sunt verificări neconfirmate. Verifică-le înainte de resetare.", "Some checks remain unconfirmed. Review them before resetting."),
         fontWeight = FontWeight.Bold, color = if (pending == 0) backupNavy else Color(0xFF795000))
-    OutlinedButton(onClick = { onChecks(0) }, modifier = Modifier.fillMaxWidth()) {
+    FoniWiseNeonOutlinedButton(onClick = { onChecks(0) }, modifier = Modifier.fillMaxWidth()) {
         Text(b(en, "Resetează lista", "Reset checklist"))
     }
 }
@@ -252,15 +252,15 @@ internal fun FoniWiseBackupVisual(en: Boolean) {
         Text(b(en, "Copii păstrate separat", "Copies kept separately"), fontWeight = FontWeight.Bold, color = backupNavy)
         BackupIllustrationTile(Icons.Filled.Cloud, b(en, "Copie în cloud", "Cloud copy"),
             if (cloud) b(en, "Copie virtuală creată", "Virtual copy created") else b(en, "Nicio copie", "No copy"), cloud)
-        OutlinedButton(onClick = { cloud = true }, enabled = !lost && !cloud, modifier = Modifier.fillMaxWidth()) {
+        FoniWiseNeonOutlinedButton(onClick = { cloud = true }, enabled = !lost && !cloud, modifier = Modifier.fillMaxWidth()) {
             Text(b(en, "Creează copia în cloud", "Create cloud copy"))
         }
         BackupIllustrationTile(Icons.Filled.Storage, b(en, "Copie pe memorie externă", "External storage copy"),
             if (external) b(en, "Copie virtuală creată", "Virtual copy created") else b(en, "Nicio copie", "No copy"), external)
-        OutlinedButton(onClick = { external = true }, enabled = !lost && !external, modifier = Modifier.fillMaxWidth()) {
+        FoniWiseNeonOutlinedButton(onClick = { external = true }, enabled = !lost && !external, modifier = Modifier.fillMaxWidth()) {
             Text(b(en, "Creează copia externă", "Create external copy"))
         }
-        Button(onClick = { lost = true }, enabled = !lost, modifier = Modifier.fillMaxWidth()) {
+        FoniWiseNeonButton(onClick = { lost = true }, enabled = !lost, modifier = Modifier.fillMaxWidth()) {
             Text(b(en, "Simulează pierderea originalului", "Simulate losing the original"))
         }
         if (lost) {
@@ -268,13 +268,13 @@ internal fun FoniWiseBackupVisual(en: Boolean) {
                 "In this example, the photo can be recovered from an available virtual copy.")
                 else b(en, "În acest exemplu nu există nicio copie pentru recuperare.", "In this example there is no recovery copy."),
                 fontWeight = FontWeight.Bold, color = if (cloud || external) backupNavy else Color(0xFF795000))
-            if (cloud || external) OutlinedButton(onClick = { lost = false }, modifier = Modifier.fillMaxWidth()) {
+            if (cloud || external) FoniWiseNeonOutlinedButton(onClick = { lost = false }, modifier = Modifier.fillMaxWidth()) {
                 Text(b(en, "Recuperează fotografia virtuală", "Recover virtual photo"))
             }
         }
         Text(b(en, "În realitate, accesul la cont, integritatea copiei și compatibilitatea restaurării contează. Sincronizarea nu înlocuiește întotdeauna o copie independentă.",
             "In real life, account access, backup integrity and restore compatibility matter. Sync does not always replace an independent backup."), style = MaterialTheme.typography.bodySmall, color = backupNavy)
-        OutlinedButton(onClick = { cloud = false; external = false; lost = false }, modifier = Modifier.fillMaxWidth()) {
+        FoniWiseNeonOutlinedButton(onClick = { cloud = false; external = false; lost = false }, modifier = Modifier.fillMaxWidth()) {
             Text(b(en, "Resetează simularea", "Reset simulation"))
         }
     }

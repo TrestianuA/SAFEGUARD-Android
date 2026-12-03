@@ -170,7 +170,7 @@ internal fun PerformancePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, on
             "The phone runs the same single-thread calculation three times. We compare elapsed time, not processor clock speed or the performance of all apps."), color = perfNavy)
         Text(p(en, "Pornește numai când telefonul nu este cald, este deconectat de la încărcător și are cel puțin 20% baterie. Dacă Android nu raportează starea termică sau indică limitare moderată ori mai mare, nu continuăm. Oprește dacă telefonul se încălzește.",
             "Start only when the phone is not hot, is unplugged and has at least 20% battery. We do not continue if Android cannot report thermal status or reports moderate or greater throttling. Stop if the phone warms up."), color = perfNavy)
-        Button(onClick = {
+        FoniWiseNeonButton(onClick = {
             if (lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
                 finishedRounds = 0
                 publish(PhoneCheckEvidence(attempted = true, performance = PerformanceResult(PerformanceState.RUNNING)))
@@ -180,7 +180,7 @@ internal fun PerformancePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, on
         if (running) {
             Text(p(en, "Runde finalizate: ", "Rounds completed: ") + finishedRounds + "/3", color = perfNavy)
             LinearProgressIndicator(progress = { finishedRounds / 3f }, modifier = Modifier.fillMaxWidth(), color = perfGreen)
-            OutlinedButton(onClick = { interrupt() }, modifier = Modifier.fillMaxWidth()) { Text(p(en, "Oprește măsurarea", "Stop measurement")) }
+            FoniWiseNeonOutlinedButton(onClick = { interrupt() }, modifier = Modifier.fillMaxWidth()) { Text(p(en, "Oprește măsurarea", "Stop measurement")) }
         }
         evidence.performance?.let { result ->
             Surface(color = perfPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -199,7 +199,7 @@ internal fun PerformancePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, on
                 }
             }
         }
-        if (!running && evidence.attempted) OutlinedButton(onClick = {
+        if (!running && evidence.attempted) FoniWiseNeonOutlinedButton(onClick = {
             finishedRounds = 0
             publish(PhoneCheckEvidence())
         }, modifier = Modifier.fillMaxWidth()) { Text(p(en, "Resetează rezultatul", "Reset result")) }

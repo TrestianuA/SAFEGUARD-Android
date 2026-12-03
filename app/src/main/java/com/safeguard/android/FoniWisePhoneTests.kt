@@ -485,11 +485,11 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
                 Text(tr(en, "Intrări înregistrate: ", "Recorded entries: ") + results.count { it != null } + "/" + PHONE_CHECK_COUNT,
                     fontWeight = FontWeight.Bold, color = testNavy)
                 Text(tr(en, "Alege o stare pentru a vedea numai verificările respective.", "Select a status to see only those checks."), color = testNavy)
-                FilterChip(selected = selectedFilter == null, onClick = { selectedFilter = null },
+                FoniWiseNeonFilterChip(selected = selectedFilter == null, onClick = { selectedFilter = null },
                     label = { Text(tr(en, "Toate verificările", "All checks") + " · " + PHONE_CHECK_COUNT) }, modifier = Modifier.fillMaxWidth())
                 phoneReportPriority.forEach { status ->
                     val count = statuses.count { it == status }
-                    FilterChip(selected = selectedFilter == status, onClick = { selectedFilter = if (selectedFilter == status) null else status },
+                    FoniWiseNeonFilterChip(selected = selectedFilter == status, onClick = { selectedFilter = if (selectedFilter == status) null else status },
                         label = { Text(phoneStatusLabel(en, status) + " · " + count) }, modifier = Modifier.fillMaxWidth(),
                         colors = FilterChipDefaults.filterChipColors(containerColor = Color.White, labelColor = testNavy,
                             selectedContainerColor = testGreen, selectedLabelColor = Color.White))
@@ -498,7 +498,7 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
             }
         }
         if (results.any { it != null && !it.skipped }) {
-            Button(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) {
+            FoniWiseNeonButton(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) {
                 Text(tr(en, "Analizează rezultatele", "Analyze results"))
             }
             Text(tr(en, "Trimite temporar rezultatele înregistrate către Recomandări și acțiuni. Nu se salvează pe disc. Poți elimina datele partajate.",
@@ -506,7 +506,7 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
         }
         if (next != null) {
             Text(tr(en, "Următoarea verificare sugerată: ", "Suggested next check: ") + titles[next], fontWeight = FontWeight.Bold, color = testNavy)
-            Button(onClick = { onRetest(next) }, modifier = Modifier.fillMaxWidth()) {
+            FoniWiseNeonButton(onClick = { onRetest(next) }, modifier = Modifier.fillMaxWidth()) {
                 Text(tr(en, "Deschide verificarea sugerată", "Open suggested check"))
             }
             Text(tr(en, "Începem cu rezultatele care necesită reverificare. Poți alege orice test sau refuza accesul solicitat.",
@@ -532,7 +532,7 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
                         Text(tr(en, "Ce poți verifica în continuare", "What to check next"), fontWeight = FontWeight.SemiBold, color = testNavy)
                         Text(recheckAdvice(en, PHONE_CHECK_IDS[index]), color = testNavy)
                     }
-                    OutlinedButton(onClick = { onRetest(index) }, modifier = Modifier.fillMaxWidth()) {
+                    FoniWiseNeonOutlinedButton(onClick = { onRetest(index) }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (status == PhoneCheckStatus.NOT_DONE || status == PhoneCheckStatus.SKIPPED)
                             tr(en, "Efectuează verificarea", "Perform check") else tr(en, "Repetă verificarea", "Repeat check"))
                     }
@@ -546,10 +546,10 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
             "The report stays only in session memory. Recorded results survive rotation if the process stays alive; confirmed exit from the section or process termination discards them. FoniWise does not save, export or transmit it. The external browser test has its own rules."), style = MaterialTheme.typography.bodySmall, color = testNavy)
         if (confirmRestart) {
             Text(tr(en, "O verificare nouă va șterge toate rezultatele sesiunii curente. Dorești să continui?", "A new check will clear all current session results. Do you want to continue?"), color = testNavy, fontWeight = FontWeight.Bold)
-            Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Șterge rezultatele și începe", "Clear results and start")) }
-            OutlinedButton(onClick = { confirmRestart = false }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Păstrează raportul", "Keep report")) }
-        } else Button(onClick = { confirmRestart = true }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Începe o verificare nouă", "Start a new check")) }
-        TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Înapoi la teste", "Back to checks")) }
+            FoniWiseNeonButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Șterge rezultatele și începe", "Clear results and start")) }
+            FoniWiseNeonOutlinedButton(onClick = { confirmRestart = false }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Păstrează raportul", "Keep report")) }
+        } else FoniWiseNeonButton(onClick = { confirmRestart = true }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Începe o verificare nouă", "Start a new check")) }
+        FoniWiseNeonTextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Înapoi la teste", "Back to checks")) }
     }
 }
 
@@ -628,10 +628,10 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
         title = { Text(tr(english, "Părăsești verificarea?", "Leave the check?")) },
         text = { Text(tr(english, "Ai rezultate înregistrate în această sesiune. Dacă ieși din secțiune, raportul se pierde. Nu este salvat în fișiere sau transmis.",
             "You have recorded results in this session. Leaving this section discards the report. It is not saved to files or transmitted.")) },
-        confirmButton = { TextButton(onClick = { confirmExit = false; session.reset(); onBack() }) {
+        confirmButton = { FoniWiseNeonTextButton(onClick = { confirmExit = false; session.reset(); onBack() }) {
             Text(tr(english, "Ieși și pierde raportul", "Leave and discard report"))
         } },
-        dismissButton = { TextButton(onClick = { confirmExit = false }) {
+        dismissButton = { FoniWiseNeonTextButton(onClick = { confirmExit = false }) {
             Text(tr(english, "Păstrează raportul", "Keep report"))
         } }
     )
@@ -641,7 +641,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
     Column(Modifier.fillMaxSize()) {
         Surface(color = testNavy, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = back) {
+                FoniWiseNeonIconButton(onClick = back) {
                     Icon(Icons.Filled.ArrowBack, contentDescription = tr(english, "Înapoi", "Back"), tint = Color.White)
                 }
                 Text(if (report) tr(english, "Raportul verificării", "Check report") else
@@ -698,7 +698,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                     if (results.getOrNull(test) != null && (test != 1 || reviewingDisplay)) Text(
                         tr(english, "Înregistrarea înlocuiește rezultatul anterior.", "Recording replaces the previous result."),
                         style = MaterialTheme.typography.bodySmall, color = testNavy)
-                    Button(onClick = {
+                    FoniWiseNeonButton(onClick = {
                         if (test == 1 && !reviewingDisplay) reviewingDisplay = true
                         else finish(evidence)
                     }, modifier = Modifier.fillMaxWidth()) {
@@ -707,10 +707,10 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                             else if (retesting || test == results.lastIndex) tr(english, "Înregistrează și vezi raportul", "Record and view report")
                             else tr(english, "Înregistrează și continuă", "Record and continue"))
                     }
-                    if (guided && retesting) TextButton(onClick = {
+                    if (guided && retesting) FoniWiseNeonTextButton(onClick = {
                         session.endAttempt(); test = -1; guided = false; retesting = false; reviewingDisplay = false; report = true
                     }, modifier = Modifier.fillMaxWidth()) { Text(tr(english, "Renunță la această încercare", "Cancel this attempt")) }
-                    else if (guided) TextButton(onClick = { finish(PhoneCheckEvidence(skipped = true)) },
+                    else if (guided) FoniWiseNeonTextButton(onClick = { finish(PhoneCheckEvidence(skipped = true)) },
                         modifier = Modifier.fillMaxWidth()) { Text(tr(english, "Sari peste test", "Skip check")) }
                 }
             }
@@ -719,7 +719,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tr(english, "Alege o componentă și urmează instrucțiunile. Testele sunt orientative, nu un diagnostic de service.",
                     "Choose a component and follow the instructions. These checks are informational, not a professional diagnosis."), color = testNavy)
-                Card(onClick = { if (started) report = true else startGuided() }, modifier = Modifier.fillMaxWidth(),
+                FoniWiseNeonCard(onClick = { if (started) report = true else startGuided() }, modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = testPale)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(if (started) tr(english, "Continuă verificarea telefonului", "Continue phone check")
@@ -734,7 +734,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                 if (phoneSessionHasRecordedResults(results)) Text(tr(english, "Raportul rămâne în această sesiune. Rezultatele înregistrate se păstrează la rotire dacă procesul rămâne activ. Ieșirea din secțiune cere confirmare; închiderea procesului poate pierde datele.",
                     "The report stays in this session. Recorded results survive rotation if the process stays alive. Leaving this section requires confirmation; process termination may discard the data."), style = MaterialTheme.typography.bodySmall, color = testNavy)
                 titles.forEachIndexed { index, title ->
-                    Card(onClick = { guided = false; retesting = false; openTest(index) }, modifier = Modifier.fillMaxWidth(),
+                    FoniWiseNeonCard(onClick = { guided = false; retesting = false; openTest(index) }, modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = testPale)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -775,7 +775,7 @@ private fun GraphicCheckLayout(
         val compact = forceCompact || phoneCompactGraphic(maxHeight.value, LocalConfiguration.current.fontScale)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (compact) {
-                OutlinedButton(onClick = { showSurface = !showSurface }, modifier = Modifier.fillMaxWidth()) {
+                FoniWiseNeonOutlinedButton(onClick = { showSurface = !showSurface }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (showSurface) tr(en, "Instrucțiuni și comenzi", "Instructions and controls")
                         else tr(en, "Arată suprafața de test", "Show test area"))
                 }
@@ -813,7 +813,7 @@ private fun TouchCheck(en: Boolean, onReading: (Int, TouchTraceSummary?) -> Unit
         traceNotice = 0
     }
     GraphicCheckLayout(en, before = {
-        OutlinedButton(onClick = {
+        FoniWiseNeonOutlinedButton(onClick = {
             if (traceNotice == 1) { clearTrace(); publish(touched.size, null) }
             traceMode = !traceMode
         }, modifier = Modifier.fillMaxWidth()) {
@@ -944,7 +944,7 @@ private fun TouchCheck(en: Boolean, onReading: (Int, TouchTraceSummary?) -> Unit
         if (!traceMode) Text(tr(en, "Zonele neatinse nu înseamnă automat defect. Se verifică numai suprafața de test; TalkBack și gesturile sistemului pot intercepta atingerile.",
             "Untouched areas do not automatically mean a fault. Only the test area is checked; TalkBack and system gestures may intercept touches."),
             style = MaterialTheme.typography.bodySmall, color = testNavy)
-        OutlinedButton(onClick = { touched = emptySet(); clearTrace(); publish(0, null) }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează zonele și traseul", "Reset areas and trace")) }
+        FoniWiseNeonOutlinedButton(onClick = { touched = emptySet(); clearTrace(); publish(0, null) }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează zonele și traseul", "Reset areas and trace")) }
     }, forceCompact = traceMode)
 }
 
@@ -973,11 +973,11 @@ private fun DisplayCheck(en: Boolean, onCount: (Int) -> Unit) {
     }, after = {
         Text(names[index] + " · " + (index + 1) + "/5", fontWeight = FontWeight.Bold, color = testNavy)
         if (LocalConfiguration.current.fontScale >= 1.3f || LocalConfiguration.current.screenWidthDp < 360) {
-            OutlinedButton(onClick = { index = (index + 4) % 5 }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Anterior", "Previous")) }
-            Button(onClick = { index = (index + 1) % 5 }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Următor", "Next")) }
+            FoniWiseNeonOutlinedButton(onClick = { index = (index + 4) % 5 }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Anterior", "Previous")) }
+            FoniWiseNeonButton(onClick = { index = (index + 1) % 5 }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Următor", "Next")) }
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { index = (index + 4) % 5 }, modifier = Modifier.weight(1f)) { Text(tr(en, "Anterior", "Previous")) }
-            Button(onClick = { index = (index + 1) % 5 }, modifier = Modifier.weight(1f)) { Text(tr(en, "Următor", "Next")) }
+            FoniWiseNeonOutlinedButton(onClick = { index = (index + 4) % 5 }, modifier = Modifier.weight(1f)) { Text(tr(en, "Anterior", "Previous")) }
+            FoniWiseNeonButton(onClick = { index = (index + 1) % 5 }, modifier = Modifier.weight(1f)) { Text(tr(en, "Următor", "Next")) }
         }
         Text(tr(en, "Culori afișate: ", "Colors displayed: ") + visited.size + "/5", color = testNavy)
         Text(tr(en, "Verificare vizuală manuală; aplicația nu detectează automat pixelii defecți. Barele sistemului și comenzile nu fac parte din test.",
@@ -991,7 +991,7 @@ private fun ManualResult(en: Boolean, positiveRo: String, positiveEn: String, ne
     result: Int, onResult: (Int) -> Unit) {
     Text(tr(en, "Ce ai observat?", "What did you observe?"), fontWeight = FontWeight.Bold, color = testNavy)
     listOf(tr(en, positiveRo, positiveEn), tr(en, negativeRo, negativeEn), tr(en, "Nu sunt sigur", "Not sure")).forEachIndexed { i, label ->
-        OutlinedButton(onClick = { onResult(i) }, modifier = Modifier.fillMaxWidth().semantics { selected = result == i }) {
+        FoniWiseNeonOutlinedButton(active = result == i, onClick = { onResult(i) }, modifier = Modifier.fillMaxWidth().semantics { selected = result == i }) {
             Text((if (result == i) "✓ " else "") + label)
         }
     }
@@ -1226,7 +1226,7 @@ private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr(en, "Pornește citirea. Mișcă ușor telefonul, schimbă lumina din jur sau apropie mâna de senzor. Observă dacă valorile se modifică.",
             "Start reading. Move the phone gently, change surrounding light or move a hand near the sensor. Observe whether readings change."))
-        Button(onClick = {
+        FoniWiseNeonButton(onClick = {
             if (!active) {
                 readings = emptyMap(); firstReadings = emptyMap(); histories = emptyMap(); reactionMask = 0; attempted = true
                 publishSensorCount()
@@ -1271,7 +1271,7 @@ private fun SensorCheck(en: Boolean, onReading: (PhoneCheckEvidence) -> Unit) {
                             Text(if (changed) tr(en, "Variație detectată", "Change detected")
                                 else tr(en, "Reacție neconfirmată", "Response not confirmed"),
                                 color = if (changed) testGreen else Color(0xFF795000), fontWeight = FontWeight.Bold)
-                            OutlinedButton(onClick = { expandedGraph = if (expandedGraph == i) -1 else i }, modifier = Modifier.fillMaxWidth()) {
+                            FoniWiseNeonOutlinedButton(onClick = { expandedGraph = if (expandedGraph == i) -1 else i }, modifier = Modifier.fillMaxWidth()) {
                                 Text(if (expandedGraph == i) tr(en, "Ascunde graficul", "Hide graph") else tr(en, "Vezi evoluția valorilor", "Show reading trend"))
                             }
                             if (expandedGraph == i) PhoneSensorGraph(en, histories[type].orEmpty(), phoneSensorAxisCount(i), listOf("m/s²", "rad/s", "lx", "cm", "µT")[i])
@@ -1324,7 +1324,7 @@ private fun MultiTouchCheck(en: Boolean, onCount: (Int) -> Unit) {
             }
         }
     }, after = {
-        OutlinedButton(onClick = { maximum = points.size; publishCount(maximum) }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
+        FoniWiseNeonOutlinedButton(onClick = { maximum = points.size; publishCount(maximum) }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Resetează", "Reset")) }
         Text(tr(en, "Maximul observat nu este limita tehnică certificată. Gesturile sistemului și TalkBack pot influența rezultatul.",
             "The observed maximum is not a certified hardware limit. System gestures and TalkBack may affect the result."), style = MaterialTheme.typography.bodySmall)
     })
@@ -1521,9 +1521,9 @@ private fun ChargingCheck(en: Boolean, evidence: PhoneCheckEvidence, onAutonomy:
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr(en, "Poți citi bateria fără încărcător. Pentru a verifica încărcarea, conectează un încărcător compatibil și așteaptă să apară starea de încărcare.",
             "You can read battery data without a charger. To check charging, connect a compatible charger and wait for the charging state."))
-        Button(onClick = { samples = emptyList(); publish(readBatteryCheck(context)) }, enabled = !running,
+        FoniWiseNeonButton(onClick = { samples = emptyList(); publish(readBatteryCheck(context)) }, enabled = !running,
             modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Citește starea", "Read status")) }
-        OutlinedButton(onClick = {
+        FoniWiseNeonOutlinedButton(onClick = {
             if (running) running = false else if (lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
                 samples = emptyList()
                 publish(PhoneCheckEvidence(attempted = true))
@@ -1575,7 +1575,7 @@ private fun ChargingCheck(en: Boolean, evidence: PhoneCheckEvidence, onAutonomy:
                 }
             }
         }
-        OutlinedButton(onClick = onAutonomy, enabled = !running && !thermalNeedsStop(evidence.batteryReading?.thermalStatus), modifier = Modifier.fillMaxWidth()) {
+        FoniWiseNeonOutlinedButton(onClick = onAutonomy, enabled = !running && !thermalNeedsStop(evidence.batteryReading?.thermalStatus), modifier = Modifier.fillMaxWidth()) {
             Text(tr(en, "Asistent autonomie: compară înainte și după", "Battery life assistant: compare before and after"))
         }
         Text(tr(en, "Asistentul efectuează două măsurători separate. Înregistrează mai întâi rezultatul în raport dacă dorești să păstrezi citirea curentă.", "The assistant performs two separate measurements. Record the current result first if you want to retain it in the check report."), style = MaterialTheme.typography.bodySmall)
@@ -1693,12 +1693,12 @@ private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (Ph
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(tr(en, "Află cât de puternic este semnalul Wi-Fi și cum se schimbă în diferite locuri. Valorile sunt raportate de Android, nu simulate.",
             "See how strong your Wi-Fi signal is and how it changes between locations. Values are reported by Android, not simulated."), color = testNavy)
-        OutlinedButton(onClick = {
+        FoniWiseNeonOutlinedButton(onClick = {
             live = false
             runCatching { context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Deschide setările Wi-Fi", "Open Wi-Fi settings")) }
-        Button(onClick = { read() }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Citește starea", "Read status")) }
-        OutlinedButton(onClick = { live = !live }, modifier = Modifier.fillMaxWidth(), enabled = lifecycle != null) {
+        FoniWiseNeonButton(onClick = { read() }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Citește starea", "Read status")) }
+        FoniWiseNeonOutlinedButton(onClick = { live = !live }, modifier = Modifier.fillMaxWidth(), enabled = lifecycle != null) {
             Text(if (live) tr(en, "Oprește monitorizarea", "Stop monitoring") else tr(en, "Pornește monitorizarea", "Start monitoring"))
         }
         Text(if (live) tr(en, "Citire aproximativ la fiecare 2 secunde, doar pe această pagină.", "Reading about every 2 seconds, only on this page.")
@@ -1777,7 +1777,7 @@ private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (Ph
                                 WifiSignalQuality.VERY_WEAK -> Color(0xFFF2C2B9)
                                 null -> Color(0xFFF3F4F3)
                             }
-                            Surface(onClick = { chooseSlot(slot) }, color = bg,
+                            FoniWiseNeonSurface(active = selectedSlot == slot, onClick = { chooseSlot(slot) }, color = bg,
                                 shape = RoundedCornerShape(8.dp),
                                 border = androidx.compose.foundation.BorderStroke(if (selectedSlot == slot) 2.dp else 1.dp,
                                     if (selectedSlot == slot) testGreen else Color(0xFFD4DED3)),
@@ -1801,7 +1801,7 @@ private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (Ph
         Text(tr(en, "Punct selectat: ", "Selected point: ") + (selectedSlot + 1), color = testNavy, fontWeight = FontWeight.Bold)
         OutlinedTextField(value = pointName, onValueChange = { pointName = it.take(40) }, singleLine = true,
             label = { Text(tr(en, "Numele locului (ex. dormitor)", "Location label (e.g. bedroom)")) }, modifier = Modifier.fillMaxWidth())
-        OutlinedButton(onClick = {
+        FoniWiseNeonOutlinedButton(onClick = {
             val fresh = readWifiEvidence(context)
             val rssi = fresh.wifiRssi
             if (rssi != null) {
@@ -1830,12 +1830,12 @@ private fun WifiCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (Ph
             }
         }
         if (points.isNotEmpty()) {
-            OutlinedButton(onClick = {
+            FoniWiseNeonOutlinedButton(onClick = {
                 points = points.filter { it.slot != selectedSlot }
                 pointName = ""
                 publish(evidence)
             }, enabled = points.any { it.slot == selectedSlot }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Șterge punctul selectat", "Clear selected point")) }
-            OutlinedButton(onClick = {
+            FoniWiseNeonOutlinedButton(onClick = {
                 points = emptyList()
                 pointName = ""
                 selectedSlot = 0

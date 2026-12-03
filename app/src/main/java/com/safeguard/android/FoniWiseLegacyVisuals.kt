@@ -128,7 +128,7 @@ private fun Diagram(xml:String,desc:String,state:Any=0,edit:(Element)->Unit={}) 
 @Composable
 private fun Choices(label:String,items:List<String>,selected:Int,change:(Int)->Unit){
     Text(label,color=dark,fontWeight=FontWeight.Bold)
-    items.forEachIndexed{i,t->FilterChip(selected=i==selected,onClick={change(i)},label={Text(t,color=dark,fontWeight=FontWeight.SemiBold)},colors=foniWiseSimulationChipColors(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp))}
+    items.forEachIndexed{i,t->FoniWiseNeonFilterChip(selected=i==selected,onClick={change(i)},label={Text(t,color=dark,fontWeight=FontWeight.SemiBold)},colors=foniWiseSimulationChipColors(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp))}
 }
 // Short numeric choices can share a row, but retain the full-width layout
 // at narrow widths or when the user has enlarged system text.
@@ -141,7 +141,7 @@ private fun CompactFrequencyChoices(label:String,items:List<String>,selected:Int
             Text(label,color=dark,fontWeight=FontWeight.Bold)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 items.forEachIndexed{i,t->
-                    FilterChip(selected=i==selected,onClick={change(i)},label={Text(t,color=dark,fontWeight=FontWeight.SemiBold)},
+                    FoniWiseNeonFilterChip(selected=i==selected,onClick={change(i)},label={Text(t,color=dark,fontWeight=FontWeight.SemiBold)},
                         colors=foniWiseSimulationChipColors(),
                         modifier=Modifier.weight(1f).heightIn(min=48.dp))
                 }
@@ -216,7 +216,7 @@ private fun LegacyVisual(s:LegacySpec,en:Boolean){
                 }
                 3->{
                     Diagram(svg[0],title,a){it.attr("v03removed","opacity",if(a) "0.12" else "1")}
-                    Button(onClick={a=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(tr("Simulează dezinstalarea","Simulate uninstalling"))}
+                    FoniWiseNeonButton(onClick={a=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(tr("Simulează dezinstalarea","Simulate uninstalling"))}
                     Result(if(a)tr("200 MB eliberați · 300 MB fotografii rămase","200 MB freed · 300 MB photos remain") else tr("Spațiu ocupat în exemplu: 500 MB.","Used space in example: 500 MB."))
                 }
                 7->{
@@ -260,7 +260,7 @@ private fun LegacyVisual(s:LegacySpec,en:Boolean){
                     }
                     Choices(tr("Componenta telefonului","Phone component"),names,p){p=it;b=false}
                     Row(Modifier.fillMaxWidth().heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically){Checkbox(checked=a,onCheckedChange={a=it;b=false});Text(tr("Permisiune acordată","Permission granted"),color=dark)}
-                    Button(onClick={b=!b},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(b)tr("Oprește solicitarea simulată","Stop simulated request")else tr("Simulează o solicitare de acces","Simulate an access request"))}
+                    FoniWiseNeonButton(onClick={b=!b},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(b)tr("Oprește solicitarea simulată","Stop simulated request")else tr("Simulează o solicitare de acces","Simulate an access request"))}
                     Result(tr("Permisiune: ","Permission: ")+(if(a)tr("acordată","granted")else tr("neacordată","not granted"))+" · "+tr("Acces: ","Access: ")+(if(!b)tr("nu","no")else if(a)tr("da","yes")else tr("refuzat","denied")))
                 }
                 29->{
@@ -290,7 +290,7 @@ private fun LegacyVisual(s:LegacySpec,en:Boolean){
                 }
                 35->{
                     Diagram(svg[0],title,listOf(a,p)){r->r.show("v35contents",a);r.show("v35flaps",a);r.attr("v35lid","fill",if(a)"#064D2B" else "#B5F52C");r.show("v35tape",!a);r.byId("v35contents")?.nodes()?.filter{it.tagName=="rect"}?.forEachIndexed{i,e->e.setAttribute("fill",if(i==p)"#B5F52C" else "#E7F8DB")}}
-                    Button(onClick={a=!a},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(a)tr("Închide pachetul","Close package")else tr("Deschide pachetul","Open package"))}
+                    FoniWiseNeonButton(onClick={a=!a},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(a)tr("Închide pachetul","Close package")else tr("Deschide pachetul","Open package"))}
                     Text(if(a)tr("Explorează componentele pachetului.","Explore package components.")else tr("Pachet de instalare Android.","Android installation package."),color=dark)
                     if(a){Choices(tr("Explorează conținutul","Explore contents"),if(en)listOf("Code","Images","Configuration","Libraries")else listOf("Cod","Imagini","Configurare","Biblioteci"),p){p=it}
                     Result(if(en)listOf("Instructions that allow the app to function.","Icons, images and other visual resources.","Information about app identity, components and requested permissions.","Additional code components, possibly adapted to the phone processor.")[p]else listOf("Instrucțiunile care permit aplicației să funcționeze.","Pictograme, imagini și alte resurse vizuale ale aplicației.","Informații despre identitatea aplicației, componente și permisiunile solicitate.","Componente de cod suplimentare, care pot fi adaptate procesorului telefonului.")[p])}
@@ -309,7 +309,7 @@ private fun LegacyVisual(s:LegacySpec,en:Boolean){
             }
             Text(tr(s.roNote,s.enNote),color=dark,style=MaterialTheme.typography.bodySmall)
             Text(tr("Exemplu informativ","Illustrative example"),color=dark,style=MaterialTheme.typography.labelMedium)
-            if(s.id !in listOf(10,28,30,31,32)) OutlinedButton(onClick={n=n0;p=p0;p2=0;a=s.id==11;b=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(tr("Revino la exemplul inițial","Reset example"),color=dark)}
+            if(s.id !in listOf(10,28,30,31,32)) FoniWiseNeonOutlinedButton(onClick={n=n0;p=p0;p2=0;a=s.id==11;b=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(tr("Revino la exemplul inițial","Reset example"),color=dark)}
         }
     }
 }

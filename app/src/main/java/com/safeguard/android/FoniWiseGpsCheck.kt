@@ -205,11 +205,11 @@ internal fun GpsPhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence
             "Go to a safe outdoor place with an open view of the sky. Stay still. Do not run this check while driving."), color = gpsNavy)
         Text(gt(en, "GPS face parte din GNSS, sistemele de navigație prin satelit. Android poate utiliza și alte constelații. Pentru acest test este necesară permisiunea de localizare precisă. Nu citim coordonatele, nu afișăm o hartă și nu salvăm sau transmitem poziția.",
             "GPS is part of GNSS, global navigation satellite systems. Android may also use other constellations. This check needs precise location permission. We do not read coordinates, show a map, or save or send your position."), color = gpsNavy)
-        OutlinedButton(onClick = {
+        FoniWiseNeonOutlinedButton(onClick = {
             settingsError = runCatching { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }.isFailure
         }, enabled = !active, modifier = Modifier.fillMaxWidth()) { Text(gt(en, "Deschide setările de localizare", "Open location settings")) }
         if (settingsError) Text(gt(en, "Deschide manual Setări > Localizare.", "Open Settings > Location manually."))
-        Button(onClick = {
+        FoniWiseNeonButton(onClick = {
             permissionGrantedNotice = false
             seconds = 0
             publish(PhoneCheckEvidence())
@@ -231,7 +231,7 @@ internal fun GpsPhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence
         if (active) {
             Text(gt(en, "Timp scurs: ", "Elapsed: ") + seconds + "/60 s", color = gpsNavy)
             LinearProgressIndicator(progress = { seconds / 60f }, modifier = Modifier.fillMaxWidth(), color = gpsGreen)
-            OutlinedButton(onClick = { finish() }, modifier = Modifier.fillMaxWidth()) { Text(gt(en, "Oprește testul", "Stop check")) }
+            FoniWiseNeonOutlinedButton(onClick = { finish() }, modifier = Modifier.fillMaxWidth()) { Text(gt(en, "Oprește testul", "Stop check")) }
         }
         if (evidence.attempted) {
             Surface(color = gpsPale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {

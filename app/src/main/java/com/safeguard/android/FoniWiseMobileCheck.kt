@@ -228,8 +228,8 @@ internal fun MobileNetworkCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvi
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(mt(en, "Află cât de puternic și cât de curat este semnalul mobil raportat de telefon. Pentru aceste citiri Android solicită localizarea precisă. FoniWise nu citește coordonate, nu extrage identificatori ai celulelor sau SIM-ului și nu transmite date.",
             "See the strength and quality of the mobile signal reported by your phone. Android requires precise location for these readings. FoniWise does not read coordinates, extract cell or SIM identifiers, or transmit data."))
-        Button(onClick = { start(1) }, enabled = mode == 0 && lifecycle != null, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Citește semnalul", "Read signal")) }
-        OutlinedButton(onClick = { if (mode == 2) mode = 0 else start(2) }, enabled = mode != 1 && lifecycle != null, modifier = Modifier.fillMaxWidth()) {
+        FoniWiseNeonButton(onClick = { start(1) }, enabled = mode == 0 && lifecycle != null, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Citește semnalul", "Read signal")) }
+        FoniWiseNeonOutlinedButton(onClick = { if (mode == 2) mode = 0 else start(2) }, enabled = mode != 1 && lifecycle != null, modifier = Modifier.fillMaxWidth()) {
             Text(if (mode == 2) mt(en, "Oprește monitorizarea", "Stop monitoring") else mt(en, "Monitorizează aproximativ 1 minut", "Monitor for about 1 minute"))
         }
         if (mode == 1) Text(mt(en, "Se citește…", "Reading…"))
@@ -271,22 +271,22 @@ internal fun MobileNetworkCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvi
             "Read signal at location A, save the point, then repeat at B. Keep the same SIM and configuration. Do not compare LTE directly with NR. Move only when safe."))
         val candidate = currentCandidate()
         var expired by remember { mutableStateOf(false) }
-        OutlinedButton(onClick = {
+        FoniWiseNeonOutlinedButton(onClick = {
             val current = currentCandidate()
             expired = current == null
             if (current != null) { a = current; b = null; savePoints() }
         }, enabled = mode == 0 && candidate != null, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Salvează punctul A (înlocuiește comparația)", "Save point A (replaces comparison)")) }
-        OutlinedButton(onClick = {
+        FoniWiseNeonOutlinedButton(onClick = {
             val current = currentCandidate()
             expired = mobilePointDelta(a, current) == null
             if (!expired) { b = current; savePoints() }
         }, enabled = mode == 0 && mobilePointDelta(a, candidate) != null, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Salvează punctul B", "Save point B")) }
         LaunchedEffect(report?.snapshot) { expired = false }
         if (expired) Text(mt(en, "Citirea nu mai este potrivită pentru comparație; citește din nou semnalul.", "The reading is no longer suitable for comparison; read the signal again."), color = mobileNavy)
-        if (a != null) OutlinedButton(onClick = { a = null; b = null; savePoints() }, enabled = mode == 0, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Șterge punctele", "Clear points")) }
+        if (a != null) FoniWiseNeonOutlinedButton(onClick = { a = null; b = null; savePoints() }, enabled = mode == 0, modifier = Modifier.fillMaxWidth()) { Text(mt(en, "Șterge punctele", "Clear points")) }
         Text(mt(en, "Android poate returna citiri din cache. Actualizările nu sunt garantate; citirile repetate cu același marcaj temporal nu sunt numărate ca noi.", "Android may return cached readings. Updates are not guaranteed; repeated timestamps are not counted as new."), style = MaterialTheme.typography.bodySmall)
         Text(mt(en, "Un RSRP mai puțin negativ indică putere recepționată mai mare. Calitatea și interferențele contează și ele; puterea nu garantează viteza internetului.", "A less negative RSRP indicates greater received power. Quality and interference also matter; power does not guarantee internet speed."))
-        TextButton(onClick = { details = !details }) { Text(if (details) mt(en, "Ascunde detaliile", "Hide details") else mt(en, "Află mai multe", "Learn more")) }
+        FoniWiseNeonTextButton(onClick = { details = !details }) { Text(if (details) mt(en, "Ascunde detaliile", "Hide details") else mt(en, "Află mai multe", "Learn more")) }
         if (details) Text(mt(en, "RSRP/SS-RSRP = puterea semnalului de referință; RSRQ/SS-RSRQ = calitatea acestuia; RSSNR/SS-SINR = raportul semnalului față de zgomot, respectiv zgomot și interferențe. Citim celulele înregistrate raportate de Android. Pe dual-SIM pot exista mai multe; nu atribuim o citire unui SIM sau conexiunii de date. Seria acceptă doar câte o celulă înregistrată cu RSRP valid, aceeași tehnologie, vechime la citire de cel mult 15 s și marcaj temporal strict crescător. Punctele lipsă nu sunt interpolate. Aceste reguli nu garantează aceeași celulă sau operator. Android poate furniza valori din cache, fără actualizare garantată. Nu testăm apeluri, viteza internetului ori distanța de acoperire.",
             "RSRP/SS-RSRP = reference signal power; RSRQ/SS-RSRQ = reference signal quality; RSSNR/SS-SINR = signal relative to noise, or noise and interference. We read registered cells reported by Android. Dual-SIM may expose several; we do not assign readings to a SIM or data connection. The series accepts only a single registered cell with valid RSRP, same technology, age at reading at most 15 s and strictly increasing timestamp. Missing points are not interpolated. These rules do not guarantee the same cell or operator. Android may return cached data without guaranteed updates. No call, internet speed or coverage distance test."))
         Text(mt(en, "Citirile sunt locale, orientative și pot lipsi. Monitorizarea se oprește în fundal. Nu schimbăm setările și nu generăm trafic de test.", "Readings are local, indicative and may be missing. Monitoring stops in the background. We do not change settings or generate test traffic."), style = MaterialTheme.typography.bodySmall)

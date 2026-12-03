@@ -196,7 +196,7 @@ internal fun FoniWiseLessonVisual(title: String, english: Boolean, advanced: Boo
                     Text((if (english) "Visible area: " else "Suprafață vizibilă: ") + area + "%", color = visualDark)
                 }
             } else spec.choices.forEachIndexed { index, label ->
-                FilterChip(selected = selected == index, onClick = { selected = index },
+                FoniWiseNeonFilterChip(selected = selected == index, onClick = { selected = index },
                     label = { Text(label, color = visualDark, fontWeight = FontWeight.SemiBold) },
                     colors = foniWiseSimulationChipColors(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
@@ -220,7 +220,7 @@ internal fun FoniWiseLessonVisual(title: String, english: Boolean, advanced: Boo
             if (spec.note.isNotEmpty()) Text(spec.note, color = visualDark, style = MaterialTheme.typography.bodySmall)
             Text(if (english) "Illustrative example" else "Exemplu informativ", color = visualDark,
                 style = MaterialTheme.typography.labelMedium)
-            OutlinedButton(onClick = { selected = initial }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            FoniWiseNeonOutlinedButton(onClick = { selected = initial }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(if (english) "Reset example" else "Revino la exemplul inițial", color = visualDark)
             }
         }

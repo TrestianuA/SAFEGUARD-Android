@@ -382,7 +382,7 @@ private fun SafeguardScreen(
                 } else {
                     Surface(color = navy, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-                            IconButton(onClick = ::backFromPage) {
+                            FoniWiseNeonIconButton(onClick = ::backFromPage) {
                                 Icon(Icons.Filled.ArrowBack, contentDescription = if (helpEnglish) "Back" else "Înapoi", tint = Color.White)
                             }
                             Text(
@@ -471,14 +471,14 @@ private fun SafeguardScreen(
                     )
                 }
                 if (selectedTab == 3) {
-                Card(onClick = { showPrivacyGuide = true }, modifier = Modifier.fillMaxWidth(),
+                FoniWiseNeonCard(onClick = { showPrivacyGuide = true }, modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = paleGreen)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(if (helpEnglish) "Privacy review" else "Verificarea confidențialității", color = navy, fontWeight = FontWeight.Bold)
                         Text(if (helpEnglish) "Review possible access to location, microphone, camera and accounts." else "Verifică accesul posibil la localizare, microfon, cameră și conturi.")
                     }
                 }
-                Card(onClick = { showSecondHandGuide = true }, modifier = Modifier.fillMaxWidth(),
+                FoniWiseNeonCard(onClick = { showSecondHandGuide = true }, modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = paleGreen)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(if (helpEnglish) "Phone check" else "Verificarea telefonului", color = navy, fontWeight = FontWeight.Bold)
@@ -495,7 +495,7 @@ private fun SafeguardScreen(
                         Text(if (helpEnglish) "This is not an antivirus. It does not read messages, photos, files or browsing history, and does not transmit data." else "Nu este antivirus. Nu citește mesaje, fotografii, fișiere sau istoricul browserului și nu transmite date.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Button(
+                FoniWiseNeonButton(
                     onClick = { if (scanConsent) startScan() else showConsent = true },
                     enabled = !scanning,
                     modifier = Modifier.fillMaxWidth()
@@ -554,12 +554,12 @@ private fun SafeguardScreen(
                                 Text(item.appLabel)
                                 Text(item.packageName, style = MaterialTheme.typography.labelSmall)
                                 Text(if (helpEnglish) translateScanLabel(item.explanation) else item.explanation, style = MaterialTheme.typography.bodySmall)
-                                OutlinedButton(onClick = { openSettingsFor(context, item) }) { Text(if (helpEnglish) "Review in Settings" else "Verifică în Setări") }
+                                FoniWiseNeonOutlinedButton(onClick = { openSettingsFor(context, item) }) { Text(if (helpEnglish) "Review in Settings" else "Verifică în Setări") }
                             }
                         }
                     }
                     Section(if (helpEnglish) "Granted sensitive permissions" else "Permisiuni sensibile acordate", if (helpEnglish) "Some permissions are necessary for apps to function normally." else "Unele permisiuni sunt necesare pentru funcționarea normală a aplicațiilor.")
-                    OutlinedButton(onClick = {
+                    FoniWiseNeonOutlinedButton(onClick = {
                         selectedTab = 1
                                 libraryCategory = 5
                                 libraryTopic = 0
@@ -585,7 +585,7 @@ private fun SafeguardScreen(
                                 Text(app.appLabel, fontWeight = FontWeight.Bold)
                                 Text(app.grantedPermissions.joinToString(" • ") { if (helpEnglish) translateScanLabel(it) else it }, style = MaterialTheme.typography.bodySmall)
                                 Text(app.packageName, style = MaterialTheme.typography.labelSmall)
-                                TextButton(onClick = { openAppDetails(context, app.packageName) }) {
+                                FoniWiseNeonTextButton(onClick = { openAppDetails(context, app.packageName) }) {
                                     Text(if (helpEnglish) "App details" else "Detalii aplicație")
                                 }
                             }
@@ -607,11 +607,11 @@ private fun SafeguardScreen(
                         )
                         Text(if (helpEnglish) "With Android access enabled, the inspector can record in the background. Up to 100 local records, no older than 24 hours at the next history access: source package and time only. Expired records are removed when the history is accessed. Detected access revocation clears the history. No notification titles, message text or senders are read." else "Cu accesul Android activ, inspectorul poate înregistra în fundal. Maximum 100 de înregistrări locale, cu vechime de cel mult 24 de ore la următoarea accesare: numai pachetul-sursă și ora. Înregistrările expirate sunt eliminate la accesarea istoricului. Retragerea accesului, când este detectată, șterge istoricul. Nu citim titlul, textul sau expeditorul notificării.", style = MaterialTheme.typography.bodySmall)
                         if (!notificationAccessEnabled) {
-                            Button(onClick = { showNotificationConsent = true }) { Text(if (helpEnglish) "Set up inspector" else "Configurează inspectorul") }
+                            FoniWiseNeonButton(onClick = { showNotificationConsent = true }) { Text(if (helpEnglish) "Set up inspector" else "Configurează inspectorul") }
                         } else {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = onRefreshNotifications) { Text(if (helpEnglish) "Refresh" else "Reîmprospătează") }
-                                TextButton(onClick = {
+                                FoniWiseNeonOutlinedButton(onClick = onRefreshNotifications) { Text(if (helpEnglish) "Refresh" else "Reîmprospătează") }
+                                FoniWiseNeonTextButton(onClick = {
                                     launchSettings(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                                 }) { Text(if (helpEnglish) "Manage access" else "Gestionează accesul") }
                             }
@@ -620,7 +620,7 @@ private fun SafeguardScreen(
                             Text(if (helpEnglish) "No local records." else "Nu există înregistrări locale.")
                         } else {
                             Text(if (helpEnglish) "${notificationEvents.size} local records" else "${notificationEvents.size} înregistrări locale")
-                            TextButton(onClick = { showDeleteConfirmation = true }) { Text(if (helpEnglish) "Clear history" else "Șterge istoricul") }
+                            FoniWiseNeonTextButton(onClick = { showDeleteConfirmation = true }) { Text(if (helpEnglish) "Clear history" else "Șterge istoricul") }
                             val sources = NotificationFrequencyAnalyzer.recentSources(notificationEvents, System.currentTimeMillis())
                             Text(if (helpEnglish) "Recorded sources in the last 15 minutes (at refresh)" else "Surse înregistrate în ultimele 15 minute (la reîmprospătare)", fontWeight = FontWeight.Bold)
                             if (sources.isEmpty()) Text(if (helpEnglish) "No recent events." else "Nu există evenimente recente.")
@@ -632,7 +632,7 @@ private fun SafeguardScreen(
                             notificationEvents.take(20).forEach { event ->
                                 Text("${event.packageName} · ${java.text.SimpleDateFormat(if (helpEnglish) "yyyy-MM-dd HH:mm:ss" else "dd.MM.yyyy HH:mm:ss", Locale.ROOT).format(java.util.Date(event.postedAtMillis))}",
                                     style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { openAppDetails(context, event.packageName) }) { Text(if (helpEnglish) "App details" else "Detalii aplicație") }
+                                FoniWiseNeonTextButton(onClick = { openAppDetails(context, event.packageName) }) { Text(if (helpEnglish) "App details" else "Detalii aplicație") }
                             }
                         }
                     }
@@ -824,9 +824,9 @@ private fun SafeguardScreen(
             title = { Text(if (helpEnglish) "Consent for local scan" else "Acord pentru scanarea locală") },
             text = { Text(if (helpEnglish) "FoniWise will locally check visible apps, granted permissions and certain special access settings. Your app inventory is sensitive. This version does not transmit or save it. Continue?" else "FoniWise va citi local lista aplicațiilor vizibile, permisiunile acordate și unele setări de acces special. Inventarul aplicațiilor este sensibil. În această versiune nu este transmis sau salvat. Continui?") },
             confirmButton = {
-                TextButton(onClick = { scanConsent = true; showConsent = false; startScan() }) { Text(if (helpEnglish) "Accept and scan" else "Accept și scanează") }
+                FoniWiseNeonTextButton(onClick = { scanConsent = true; showConsent = false; startScan() }) { Text(if (helpEnglish) "Accept and scan" else "Accept și scanează") }
             },
-            dismissButton = { TextButton(onClick = { showConsent = false }) { Text(if (helpEnglish) "Cancel" else "Anulează") } }
+            dismissButton = { FoniWiseNeonTextButton(onClick = { showConsent = false }) { Text(if (helpEnglish) "Cancel" else "Anulează") } }
         )
     }
     if (showNotificationConsent) {
@@ -835,12 +835,12 @@ private fun SafeguardScreen(
             title = { Text(if (helpEnglish) "Special notification access" else "Acces special la notificări") },
             text = { Text(if (helpEnglish) "Android warns that notification services may access notification content. With your permission, FoniWise can record in the background even when the app is not open. Only source package and post time are stored locally: up to 100 events, at most 24 hours old at the next history access. Expired records are removed on access. Detected revocation clears history. You can also clear it manually. Enable access only through Android Settings." else "Android avertizează că serviciile de notificări pot vedea conținutul notificărilor. Cu acordul tău, FoniWise poate înregistra în fundal chiar când aplicația nu este deschisă. Păstrăm local numai pachetul-sursă și ora: maximum 100 de evenimente, cu vechime de cel mult 24 de ore la următoarea accesare a istoricului. Înregistrările expirate sunt eliminate la accesare. Retragerea accesului, când este detectată, șterge istoricul. Îl poți șterge și manual. Accesul se activează numai din Setările Android.") },
             confirmButton = {
-                TextButton(onClick = {
+                FoniWiseNeonTextButton(onClick = {
                     showNotificationConsent = false
                     launchSettings(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }) { Text(if (helpEnglish) "Open Settings" else "Deschide Setări") }
             },
-            dismissButton = { TextButton(onClick = { showNotificationConsent = false }) { Text(if (helpEnglish) "Not now" else "Renunță") } }
+            dismissButton = { FoniWiseNeonTextButton(onClick = { showNotificationConsent = false }) { Text(if (helpEnglish) "Not now" else "Renunță") } }
         )
     }
     if (showDeleteConfirmation) {
@@ -849,13 +849,13 @@ private fun SafeguardScreen(
             title = { Text(if (helpEnglish) "Delete local history?" else "Ștergi istoricul local?") },
             text = { Text(if (helpEnglish) "All existing notification records stored by FoniWise will be deleted. New records can appear while notification access is enabled. To stop collection, revoke access in Android Settings." else "Vor fi șterse toate înregistrările existente ale notificărilor păstrate de FoniWise. Pot apărea înregistrări noi cât timp accesul la notificări este activ. Pentru a opri colectarea, retrage accesul din Setările Android.") },
             confirmButton = {
-                TextButton(onClick = {
+                FoniWiseNeonTextButton(onClick = {
                     NotificationLogStore(context).clear()
                     showDeleteConfirmation = false
                     onRefreshNotifications()
                 }) { Text(if (helpEnglish) "Delete" else "Șterge") }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirmation = false }) { Text(if (helpEnglish) "Keep" else "Păstrează") } }
+            dismissButton = { FoniWiseNeonTextButton(onClick = { showDeleteConfirmation = false }) { Text(if (helpEnglish) "Keep" else "Păstrează") } }
         )
     }
 }
@@ -927,7 +927,8 @@ private fun FoniWiseLanguageWelcome(onChooseLanguage: (Boolean) -> Unit) {
             Text(if (english) "You can change your language at any time." else "Poți schimba limba oricând.", color = navy, textAlign = TextAlign.Center)
             Spacer(Modifier.height(22.dp))
             listOf(false to "🇷🇴 Română", true to "🇬🇧 English").forEach { (optionEnglish, label) ->
-                Surface(
+                FoniWiseNeonSurface(
+                    active = english == optionEnglish,
                     onClick = { english = optionEnglish },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
                     shape = RoundedCornerShape(16.dp),
@@ -942,7 +943,7 @@ private fun FoniWiseLanguageWelcome(onChooseLanguage: (Boolean) -> Unit) {
                 }
             }
             Spacer(Modifier.height(22.dp))
-            Button(
+            FoniWiseNeonButton(
                 onClick = { onChooseLanguage(english) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9EEA47), contentColor = navy)
@@ -1032,7 +1033,7 @@ private fun DashboardTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Card(
+    FoniWiseNeonCard(
         onClick = onClick,
         modifier = modifier.heightIn(min = 78.dp),
         shape = RoundedCornerShape(16.dp),
@@ -1081,7 +1082,7 @@ private fun FoniWiseGuidePage(
             Surface(color = navy, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) {
+                    FoniWiseNeonIconButton(onClick = onBack) {
                         Icon(Icons.Filled.ArrowBack,
                             contentDescription = if (english) "Back" else "Înapoi",
                             tint = Color.White)
@@ -1215,7 +1216,7 @@ private fun DeveloperOptionsGuidePage(
             key(selectedGroup, selectedTopic) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (selectedTopic >= 0) {
-                        OutlinedButton(onClick = { selectedTopic = -1 }) {
+                        FoniWiseNeonOutlinedButton(onClick = { selectedTopic = -1 }) {
                             Text(if (english) "Back to topics" else "Înapoi la subiecte")
                         }
                         val activeGroup = groups.getOrNull(selectedGroup)
@@ -1233,7 +1234,7 @@ private fun DeveloperOptionsGuidePage(
                         Text(if (english) "FoniWise cannot check or change this setting for you."
                             else "FoniWise nu poate verifica sau modifica această setare în locul tău.",
                             color = navy, style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { showSettingsInstructions = !showSettingsInstructions }) {
+                        FoniWiseNeonTextButton(onClick = { showSettingsInstructions = !showSettingsInstructions }) {
                             Text(if (english)
                                 (if (showSettingsInstructions) "Hide Android settings steps" else "How to check this on my phone")
                                 else (if (showSettingsInstructions) "Ascunde pașii pentru setările Android" else "Cum verific pe telefon"))
@@ -1253,12 +1254,12 @@ private fun DeveloperOptionsGuidePage(
                         val position = navigationIndices.indexOf(selectedTopic)
                         if (position >= 0) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                OutlinedButton(
+                                FoniWiseNeonOutlinedButton(
                                     onClick = { navigationIndices.getOrNull(position - 1)?.let { selectedTopic = it } },
                                     enabled = position > 0,
                                     modifier = Modifier.weight(1f)
                                 ) { Text(if (english) "Previous" else "Anterior") }
-                                OutlinedButton(
+                                FoniWiseNeonOutlinedButton(
                                     onClick = { navigationIndices.getOrNull(position + 1)?.let { selectedTopic = it } },
                                     enabled = position < navigationIndices.lastIndex,
                                     modifier = Modifier.weight(1f)
@@ -1274,13 +1275,13 @@ private fun DeveloperOptionsGuidePage(
                             modifier = Modifier.fillMaxWidth()
                         )
                         if (searchQuery.isNotBlank()) {
-                            TextButton(onClick = { searchQuery = ""; selectedGroup = -1 }) {
+                            FoniWiseNeonTextButton(onClick = { searchQuery = ""; selectedGroup = -1 }) {
                                 Text(if (english) "Clear search" else "Șterge căutarea")
                             }
                             Text(if (english) "Matching topics: ${searchResults.size}" else "Subiecte găsite: ${searchResults.size}",
                                 color = navy, style = MaterialTheme.typography.bodySmall)
                             searchResults.forEach { index ->
-                                OutlinedButton(onClick = {
+                                FoniWiseNeonOutlinedButton(onClick = {
                                     selectedGroup = groups.indexOfFirst { (_, indices) -> index in indices }
                                     selectedTopic = index
                                 }, modifier = Modifier.fillMaxWidth()) {
@@ -1298,12 +1299,12 @@ private fun DeveloperOptionsGuidePage(
                                     else "Nu am găsit opțiunea. Încearcă alt cuvânt.", color = navy)
                             }
                         } else if (selectedGroup >= 0) {
-                            OutlinedButton(onClick = { selectedGroup = -1 }) {
+                            FoniWiseNeonOutlinedButton(onClick = { selectedGroup = -1 }) {
                                 Text(if (english) "All categories" else "Toate categoriile")
                             }
                             Text(groups[selectedGroup].first, color = green, fontWeight = FontWeight.Bold)
                             categoryIndices.forEach { index ->
-                                OutlinedButton(onClick = { selectedTopic = index }, modifier = Modifier.fillMaxWidth()) {
+                                FoniWiseNeonOutlinedButton(onClick = { selectedTopic = index }, modifier = Modifier.fillMaxWidth()) {
                                     Text(topics[index].first)
                                 }
                             }
@@ -1312,7 +1313,7 @@ private fun DeveloperOptionsGuidePage(
                                 else "Alege o categorie. Unele setări pot lipsi sau pot avea alte denumiri pe telefonul tău.",
                                 color = navy, style = MaterialTheme.typography.bodySmall)
                             groups.forEachIndexed { index, group ->
-                                OutlinedButton(onClick = { selectedGroup = index }, modifier = Modifier.fillMaxWidth()) {
+                                FoniWiseNeonOutlinedButton(onClick = { selectedGroup = index }, modifier = Modifier.fillMaxWidth()) {
                                     Text(group.first + " (" + group.second.size + ")")
                                 }
                             }
@@ -1323,11 +1324,11 @@ private fun DeveloperOptionsGuidePage(
         },
         actions = {
             Column(Modifier.fillMaxWidth()) {
-                Button(onClick = onSettings, modifier = Modifier.fillMaxWidth(),
+                FoniWiseNeonButton(onClick = onSettings, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = green)) {
                     Text(if (english) "Open Android settings" else "Deschide setările Android")
                 }
-                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                FoniWiseNeonTextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                     Text(if (english) "Close" else "Închide")
                 }
             }
@@ -1489,7 +1490,8 @@ private fun SecurityStepsPage(
                 Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                     listOf(false to "RO", true to "EN").forEach { (isEnglish, label) ->
                         val selected = english == isEnglish
-                        Surface(
+                        FoniWiseNeonSurface(
+                            active = selected,
                             onClick = { onLanguageChange(isEnglish) },
                             shape = RoundedCornerShape(20.dp),
                             color = if (selected) green else Color(0xFFF0F7EE),
@@ -1542,16 +1544,16 @@ private fun SecurityStepsPage(
         },
         actions = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = { onSettings(step) }, modifier = Modifier.fillMaxWidth(),
+                FoniWiseNeonButton(onClick = { onSettings(step) }, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = green)) {
                     Text(if (english) (if (step == 0) "Open Security settings" else if (step == 1) "Open system updates" else "Open Apps settings")
                         else (if (step == 0) "Deschide setările de securitate" else if (step == 1) "Deschide actualizările de sistem" else "Deschide setările aplicațiilor"))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { if (step > 0) step-- else onDismiss() }) {
+                    FoniWiseNeonTextButton(onClick = { if (step > 0) step-- else onDismiss() }) {
                         Text(if (step > 0) (if (english) "Previous" else "Înapoi") else (if (english) "Close" else "Închide"))
                     }
-                    TextButton(onClick = { if (step < 2) step++ else onDismiss() }) {
+                    FoniWiseNeonTextButton(onClick = { if (step < 2) step++ else onDismiss() }) {
                         Text(if (step == 2) (if (english) "Finish" else "Finalizează") else (if (english) "Next step" else "Pasul următor"))
                     }
                 }
@@ -1587,7 +1589,8 @@ private fun SafeguardInfoPage(
                 Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                     listOf(false to "RO", true to "EN").forEach { (isEnglish, label) ->
                         val selected = english == isEnglish
-                        Surface(
+                        FoniWiseNeonSurface(
+                            active = selected,
                             onClick = { onLanguageChange(isEnglish) },
                             shape = RoundedCornerShape(20.dp),
                             color = if (selected) green else Color(0xFFF0F7EE),
@@ -1627,20 +1630,20 @@ private fun SafeguardInfoPage(
                     )
                 }
                 if (cacheGuide && onSettings != null) {
-                    Button(onClick = onSettings, modifier = Modifier.fillMaxWidth(),
+                    FoniWiseNeonButton(onClick = onSettings, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = green)) {
                         Text(if (english) "Open app list" else "Deschide lista aplicațiilor")
                     }
-                    TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                    FoniWiseNeonTextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                         Text(if (english) "Close" else "Închide")
                     }
                 } else {
                     if (onSettings != null) {
-                        TextButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
+                        FoniWiseNeonTextButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
                             Text(if (english) "Open Android settings" else "Deschide setările Android")
                         }
                     }
-                    Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth(),
+                    FoniWiseNeonButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = green)) {
                         Text(if (english) "Got it" else "Am înțeles")
                     }
@@ -1668,8 +1671,8 @@ private fun FoniWiseHeader(onHelp: () -> Unit, onLanguage: () -> Unit, helpEngli
                 Text("FoniWise", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(if (helpEnglish) "Know Your Phone" else "Cunoaște-ți telefonul", style = MaterialTheme.typography.labelSmall, color = Color(0xFFD1F5C5))
             }
-            IconButton(onClick = onHelp) { Icon(Icons.Filled.Settings, contentDescription = if (helpEnglish) "About and settings" else "Despre și setări", tint = Color.White, modifier = Modifier.size(30.dp)) }
-            if (showLanguage) TextButton(onClick = onLanguage, contentPadding = PaddingValues(2.dp)) { Text(if (helpEnglish) "EN" else "RO", color = Color.White, fontWeight = FontWeight.Bold) }
+            FoniWiseNeonIconButton(onClick = onHelp) { Icon(Icons.Filled.Settings, contentDescription = if (helpEnglish) "About and settings" else "Despre și setări", tint = Color.White, modifier = Modifier.size(30.dp)) }
+            if (showLanguage) FoniWiseNeonTextButton(onClick = onLanguage, contentPadding = PaddingValues(2.dp)) { Text(if (helpEnglish) "EN" else "RO", color = Color.White, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -1737,7 +1740,7 @@ private fun DeviceHealthCards(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (helpEnglish) "Android and security updates" else "Android și actualizări de securitate",
                     fontWeight = FontWeight.Bold, color = green, modifier = Modifier.weight(1f))
-                IconButton(onClick = onUpdateInfo,
+                FoniWiseNeonIconButton(onClick = onUpdateInfo,
                     modifier = Modifier.semantics {
                         contentDescription = if (helpEnglish) "Information about Android updates" else "Informații despre actualizările Android"
                     }) {
@@ -1749,7 +1752,7 @@ private fun DeviceHealthCards(
             Text((if (helpEnglish) "Security patch: " else "Patch de securitate: ") +
                 (patch?.let { foniWisePatchDate(it, helpEnglish) } ?: if (helpEnglish) "Not reported by Android" else "Neraportat de Android"))
             Text(if (helpEnglish) "These values are reported by Android; they do not by themselves confirm whether the phone is secure." else "Aceste valori sunt raportate de Android; ele nu confirmă singure dacă telefonul este sigur.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = { launchSettings(context, Intent(Settings.ACTION_SETTINGS)) }) {
+            FoniWiseNeonOutlinedButton(onClick = { launchSettings(context, Intent(Settings.ACTION_SETTINGS)) }) {
                 Text(if (helpEnglish) "Check for updates in Android settings" else "Verifică actualizările în setările Android")
             }
         }
@@ -1759,7 +1762,7 @@ private fun DeviceHealthCards(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (helpEnglish) "RAM Monitor" else "Memorie RAM", fontWeight = FontWeight.Bold, color = green, modifier = Modifier.weight(1f))
-                IconButton(onClick = { onRamInfo(memorySnapshot) }, modifier = Modifier.semantics { contentDescription = if (helpEnglish) "RAM Monitor information" else "Informații despre memoria RAM" }) {
+                FoniWiseNeonIconButton(onClick = { onRamInfo(memorySnapshot) }, modifier = Modifier.semantics { contentDescription = if (helpEnglish) "RAM Monitor information" else "Informații despre memoria RAM" }) {
                     Text("ⓘ", color = navy, style = MaterialTheme.typography.titleLarge)
                 }
             }
@@ -1776,8 +1779,8 @@ private fun DeviceHealthCards(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            OutlinedButton(onClick = { memory = readDeviceMemory(context) }) { Text(if (helpEnglish) "Refresh RAM" else "Actualizează RAM") }
-            OutlinedButton(onClick = { launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS)) }) { Text(if (helpEnglish) "Review apps" else "Verifică aplicațiile") }
+            FoniWiseNeonOutlinedButton(onClick = { memory = readDeviceMemory(context) }) { Text(if (helpEnglish) "Refresh RAM" else "Actualizează RAM") }
+            FoniWiseNeonOutlinedButton(onClick = { launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS)) }) { Text(if (helpEnglish) "Review apps" else "Verifică aplicațiile") }
         }
     }
 
@@ -1786,11 +1789,11 @@ private fun DeviceHealthCards(
             Text(if (helpEnglish) "Battery" else "Baterie", fontWeight = FontWeight.Bold, color = green)
             Text(if (battery == null) (if (helpEnglish) "Data unavailable" else "Date indisponibile") else (if (helpEnglish) "Battery level: $battery%" else "Nivel baterie: $battery%"))
             Text(if (helpEnglish) "The percentage shows current charge, not battery health or which app uses the most power." else "Procentul arată încărcarea curentă, nu sănătatea bateriei sau ce aplicație consumă cel mai mult.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = onBatteryGuide) {
+            FoniWiseNeonOutlinedButton(onClick = onBatteryGuide) {
                 Text(if (helpEnglish) "Understand battery usage and power saving" else "Înțelege consumul și economisirea bateriei")
             }
-            OutlinedButton(onClick = { battery = readBatteryLevel() }) { Text(if (helpEnglish) "Refresh battery" else "Actualizează bateria") }
-            OutlinedButton(onClick = { launchSettings(context, Intent("android.intent.action.POWER_USAGE_SUMMARY")) }) { Text(if (helpEnglish) "Battery settings" else "Setările bateriei") }
+            FoniWiseNeonOutlinedButton(onClick = { battery = readBatteryLevel() }) { Text(if (helpEnglish) "Refresh battery" else "Actualizează bateria") }
+            FoniWiseNeonOutlinedButton(onClick = { launchSettings(context, Intent("android.intent.action.POWER_USAGE_SUMMARY")) }) { Text(if (helpEnglish) "Battery settings" else "Setările bateriei") }
         }
     }
 
@@ -1804,17 +1807,17 @@ private fun DeviceHealthCards(
                 ))
             } else Text(if (helpEnglish) "Data unavailable" else "Date indisponibile")
             Text(if (helpEnglish) "Shows used and total internal storage so you can notice when space is running low. The reading does not identify which app or file uses the space." else "Arată spațiul intern utilizat și total, ca să observi când rămâne puțin spațiu liber. Măsurarea nu identifică aplicația sau fișierul care ocupă spațiul.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = onCacheGuide) {
+            FoniWiseNeonOutlinedButton(onClick = onCacheGuide) {
                 Text(if (helpEnglish) "Understand storage and safe cache cleaning" else "Înțelege stocarea și curățarea sigură a cache-ului")
             }
-            OutlinedButton(onClick = { storage = readInternalStorage() }) { Text(if (helpEnglish) "Refresh storage" else "Actualizează stocarea") }
-            OutlinedButton(onClick = { launchSettings(context, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }) { Text(if (helpEnglish) "Storage settings" else "Setările stocării") }
+            FoniWiseNeonOutlinedButton(onClick = { storage = readInternalStorage() }) { Text(if (helpEnglish) "Refresh storage" else "Actualizează stocarea") }
+            FoniWiseNeonOutlinedButton(onClick = { launchSettings(context, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }) { Text(if (helpEnglish) "Storage settings" else "Setările stocării") }
         }
     }
     val validMemory = memorySnapshot?.takeIf { hasValidRamReading(it) }
     val validStorage = storageSnapshot?.takeIf { hasValidStorageReading(it.first, it.second) }
     if (validMemory != null || validStorage != null) {
-        Button(onClick = { onShareReadings(RecommendationDeviceReadings(validMemory?.lowMemory, validStorage?.first, validStorage?.second)) },
+        FoniWiseNeonButton(onClick = { onShareReadings(RecommendationDeviceReadings(validMemory?.lowMemory, validStorage?.first, validStorage?.second)) },
             modifier = Modifier.fillMaxWidth()) {
             Text(if (helpEnglish) "Use these readings in recommendations" else "Folosește citirile în recomandări")
         }
@@ -2066,7 +2069,7 @@ private fun EducationalLibrary(english: Boolean, category: Int, topic: Int, onCa
             }
         }
     } else {
-        TextButton(onClick = { if (topic >= 0) onTopic(-1) else onCategory(-1) }) {
+        FoniWiseNeonTextButton(onClick = { if (topic >= 0) onTopic(-1) else onCategory(-1) }) {
             Icon(Icons.Filled.ArrowBack, contentDescription = null)
             Text(if (english) "Back" else "Înapoi")
         }
@@ -2078,8 +2081,8 @@ private fun EducationalLibrary(english: Boolean, category: Int, topic: Int, onCa
             Icon(educationEntries[lesson.category].icon, contentDescription = null, tint = green, modifier = Modifier.size(48.dp))
             Text(content[0], style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = navy)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text(if (english) "In simple terms" else "Pe înțelesul tuturor", fontWeight = FontWeight.SemiBold) }, colors = FilterChipDefaults.filterChipColors(containerColor = paleGreen, labelColor = navy, selectedContainerColor = green, selectedLabelColor = Color.White), modifier = Modifier.weight(1f).heightIn(min = 48.dp))
-                FilterChip(selected = advanced, onClick = { advanced = true }, label = { Text(if (english) "Learn more" else "Află mai multe", fontWeight = FontWeight.SemiBold) }, colors = FilterChipDefaults.filterChipColors(containerColor = paleGreen, labelColor = navy, selectedContainerColor = green, selectedLabelColor = Color.White), modifier = Modifier.weight(1f).heightIn(min = 48.dp))
+                FoniWiseNeonFilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text(if (english) "In simple terms" else "Pe înțelesul tuturor", fontWeight = FontWeight.SemiBold) }, colors = FilterChipDefaults.filterChipColors(containerColor = paleGreen, labelColor = navy, selectedContainerColor = green, selectedLabelColor = Color.White), modifier = Modifier.weight(1f).heightIn(min = 48.dp))
+                FoniWiseNeonFilterChip(selected = advanced, onClick = { advanced = true }, label = { Text(if (english) "Learn more" else "Află mai multe", fontWeight = FontWeight.SemiBold) }, colors = FilterChipDefaults.filterChipColors(containerColor = paleGreen, labelColor = navy, selectedContainerColor = green, selectedLabelColor = Color.White), modifier = Modifier.weight(1f).heightIn(min = 48.dp))
             }
             Card(colors = CardDefaults.cardColors(containerColor = paleGreen), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2118,7 +2121,7 @@ private fun EducationalLibrary(english: Boolean, category: Int, topic: Int, onCa
 
 @Composable
 internal fun EducationTile(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 78.dp), shape = RoundedCornerShape(16.dp), color = paleGreen, border = BorderStroke(1.dp, Color(0xFFC5E9B6))) {
+    FoniWiseNeonSurface(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 78.dp), shape = RoundedCornerShape(16.dp), color = paleGreen, border = BorderStroke(1.dp, Color(0xFFC5E9B6))) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(48.dp).background(green, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))

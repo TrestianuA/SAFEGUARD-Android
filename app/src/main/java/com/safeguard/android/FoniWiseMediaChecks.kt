@@ -174,7 +174,7 @@ internal fun mediaObservation(en: Boolean, observation: Int) = when (observation
 @Composable
 private fun MediaObservation(en: Boolean, observation: Int, positive: String, negative: String, onChange: (Int) -> Unit) {
     listOf(positive, negative, m(en, "Nu sunt sigur", "Not sure")).forEachIndexed { index, label ->
-        OutlinedButton(onClick = { onChange(index) }, modifier = Modifier.fillMaxWidth().semantics { selected = observation == index }) {
+        FoniWiseNeonOutlinedButton(active = observation == index, onClick = { onChange(index) }, modifier = Modifier.fillMaxWidth().semantics { selected = observation == index }) {
             Text((if (observation == index) "✓ " else "") + label)
         }
     }
@@ -211,12 +211,12 @@ internal fun BluetoothPhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEv
             "Manually connect trusted Bluetooth headphones or a speaker in Android Settings. FoniWise checks adapter state and two classic audio profiles."), color = mediaNavy)
         Text(m(en, "Un profil este un set de reguli pentru o funcție Bluetooth: A2DP transmite sunet media, iar Headset este folosit pentru convorbiri. Alte tipuri de accesorii pot să nu fie detectate aici.",
             "A profile is a set of rules for a Bluetooth function: A2DP carries media audio, while Headset is used for calls. Other accessory types may not be detected here."), color = mediaNavy)
-        OutlinedButton(onClick = {
+        FoniWiseNeonOutlinedButton(onClick = {
             runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
         }, modifier = Modifier.fillMaxWidth()) { Text(m(en, "Deschide setările Bluetooth", "Open Bluetooth settings")) }
         Text(m(en, "Pe Android 12 sau mai nou, accesul la dispozitive din apropiere este necesar pentru această citire. Nu căutăm dispozitive, nu citim numele sau adresele lor și nu asociem automat accesorii.",
             "On Android 12 or later, Nearby devices access is needed for this reading. We do not scan devices, read names or addresses, or pair accessories automatically."), style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = {
+        FoniWiseNeonButton(onClick = {
             permissionNotice = false
             if (feature && Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) request.launch(permission)
             else read()
@@ -417,7 +417,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
         Text(m(en, "Cerem acces la microfon doar când alegi acest test. Sunetul brut rămâne temporar în RAM (memoria de lucru), nu într-un fișier și nu este transmis. La ieșire sau când aplicația trece în fundal îl eliminăm.",
             "Microphone access is requested only when you choose this check. Raw audio stays temporarily in RAM (working memory), not in a file, and is not transmitted. Leaving or backgrounding the app discards it."), color = mediaNavy)
         if (!supported) Text(m(en, "Android nu raportează un microfon disponibil.", "Android does not report a microphone."))
-        Button(onClick = {
+        FoniWiseNeonButton(onClick = {
             notice = 0
             clearClip()
             currentEvidence(PhoneCheckEvidence())
@@ -435,7 +435,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
         }
         if (mode != 0) {
             Text(if (mode == 1) m(en, "Se înregistrează…", "Recording…") else m(en, "Se redă…", "Playing…"), fontWeight = FontWeight.Bold, color = mediaNavy)
-            OutlinedButton(onClick = {
+            FoniWiseNeonOutlinedButton(onClick = {
                 operationJob[0]?.cancel()
                 mode = 0
                 clearClip()
@@ -468,7 +468,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
             }
         }
         if (clip != null && mode == 0) {
-            Button(onClick = {
+            FoniWiseNeonButton(onClick = {
                 currentEvidence(evidence.copy(accepted = false, observation = -1, mediaError = false))
                 mode = 2
             }, modifier = Modifier.fillMaxWidth()) { Text(m(en, "Ascultă înregistrarea", "Play recording")) }
@@ -476,7 +476,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
                 m(en, "Vocea se aude clar", "Voice is clear"), m(en, "Sunet absent sau neclar", "Sound absent or unclear")) {
                 currentEvidence(evidence.copy(observation = it))
             }
-            OutlinedButton(onClick = {
+            FoniWiseNeonOutlinedButton(onClick = {
                 clearClip()
                 currentEvidence(PhoneCheckEvidence(attempted = true, available = 1))
             }, modifier = Modifier.fillMaxWidth()) { Text(m(en, "Elimină înregistrarea", "Discard recording")) }

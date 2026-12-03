@@ -153,7 +153,7 @@ private fun NativeDiagram(xml: String, description: String, expanded: Boolean, s
 @Composable
 private fun Pick(items: List<String>, value: Int, onPick: (Int)->Unit) {
     items.forEachIndexed { index,label ->
-        FilterChip(selected=value==index,onClick={onPick(index)},label={Text(label,color=dark,fontWeight=FontWeight.SemiBold)},
+        FoniWiseNeonFilterChip(selected=value==index,onClick={onPick(index)},label={Text(label,color=dark,fontWeight=FontWeight.SemiBold)},
             colors=foniWiseSimulationChipColors(),
             modifier=Modifier.fillMaxWidth().heightIn(min=48.dp))
     }
@@ -221,7 +221,7 @@ private fun MoreVisual(s: MoreSpec,en:Boolean,advanced:Boolean) {
                         root.classes("v04line").forEachIndexed { i,e->e.setAttribute("fill",if(a) "#B5F52C" else "#064D2B");e.textContent=lines[i] }
                         root.classes("v04part").forEachIndexed { i,e->e.setAttribute("fill",if(i==part) "#B5F52C" else "#E7F8DB") }
                     }
-                    Button(onClick={a=!a},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+                    FoniWiseNeonButton(onClick={a=!a},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
                         Text(if(a) tr("Simulează decriptarea","Simulate decryption") else tr("Simulează criptarea","Simulate encryption"))
                     }
                     Pick(s.choices[0],part){part=it};Result(detail)
@@ -328,7 +328,7 @@ private fun MoreVisual(s: MoreSpec,en:Boolean,advanced:Boolean) {
             }
             if(s.note.isNotBlank()) Text(s.note,color=dark,style=MaterialTheme.typography.bodySmall)
             Text(tr("Exemplu informativ","Illustrative example"),color=dark,style=MaterialTheme.typography.labelMedium)
-            OutlinedButton(onClick={
+            FoniWiseNeonOutlinedButton(onClick={
                 part=initialPart;mode=0;second=if(s.id==14) 90 else if(s.id==17) 10 else 0
                 number=if(s.id==40) 70 else 5;a=s.id==15;b=false;zoom=false;zoom2=false
             },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(tr("Revino la exemplul inițial","Reset example"),color=dark)}

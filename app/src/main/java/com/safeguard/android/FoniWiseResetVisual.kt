@@ -61,7 +61,7 @@ internal fun FoniWiseResetVisual(en: Boolean) {
         Text(resetTr(en, "Alege o operațiune și atinge fiecare categorie de date pentru explicații. Simularea nu modifică telefonul.",
             "Choose an operation and tap each data category for an explanation. This simulation does not change your phone."), color = resetNavy)
         modes.forEachIndexed { index, label ->
-            FilterChip(selected = mode == index, onClick = { mode = index; selected = -1 },
+            FoniWiseNeonFilterChip(selected = mode == index, onClick = { mode = index; selected = -1 },
                 label = { Text(label) }, modifier = Modifier.fillMaxWidth(),
                 colors = FilterChipDefaults.filterChipColors(containerColor = resetPale, labelColor = resetNavy,
                     selectedContainerColor = resetGreen, selectedLabelColor = Color.White))
@@ -89,7 +89,7 @@ internal fun FoniWiseResetVisual(en: Boolean) {
         Text(resetTr(en, "Copiile online sunt prezentate separat: nu se află în memoria telefonului. Resetarea completă șterge datele locale; simularea nu execută nicio resetare.",
             "Cloud copies are shown separately: they are not stored in the phone's memory. Factory reset erases local data; this simulation does not execute any reset."),
             style = MaterialTheme.typography.bodySmall, color = resetNavy)
-        OutlinedButton(onClick = { mode = 0; selected = -1 }, modifier = Modifier.fillMaxWidth()) {
+        FoniWiseNeonOutlinedButton(onClick = { mode = 0; selected = -1 }, modifier = Modifier.fillMaxWidth()) {
             Text(resetTr(en, "Resetează simularea", "Reset simulation"))
         }
     }
@@ -115,7 +115,7 @@ private fun ResetPhone(en: Boolean, after: Boolean, names: List<String>, icons: 
 @Composable
 private fun ResetDataTile(en: Boolean, name: String, icon: ImageVector, retained: Boolean,
     selected: Boolean, after: Boolean, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = if (retained) resetPale else Color(0xFFF9E8D0),
+    FoniWiseNeonSurface(active = selected, onClick = onClick, color = if (retained) resetPale else Color(0xFFF9E8D0),
         shape = RoundedCornerShape(8.dp), border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) resetGreen else Color(0xFFD4DED3)),
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {

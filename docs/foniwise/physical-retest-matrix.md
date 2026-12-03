@@ -562,3 +562,11 @@ Mapare ID stabilă distinctă pentru toate cele 12 teste: 0 TouchApp (ecran tact
 | R12-18b | Cele 12 teste individuale au simboluri diferite, semnificație corectă și deschid aceleași teste; baterie/Wi-Fi/stocare/telefon identice ca simbol cu pagina 2 | NE |
 | R12-18c | Pagina 3 fără date și cu date, surse extinse/restrânse și ștergere, prioritate termică, revenire; ghiduri accesibile independent, RO/EN | NE |
 | R12-18d | A13: contrast, font mărit, orientare, text lung, derulare, accesibilitate TalkBack fără etichete dublate; nicio suprapunere/decupare | NE |
+
+#### Retest R12-19 — feedback neon 4 dp (aprobat 03.12.2026)
+| ID | Criteriu | Stare |
+|---|---|---|
+| R12-19a | Acces rapid Home, categorii 2/3, cele 12 teste, ghiduri: la apăsare contur #B5F52C 4 dp, navigare imediată, revenire fără modificări de layout; apăsare anulată la derulare fără navigare | NE |
+| R12-19b | Selectoare lecții, simulări, limbă, punct Wi-Fi, observații manuale și glosar: contur persistent numai la opțiunea activă; schimbare/reset corectă, aceleași culori de stare, grafice și calcule | NE |
+| R12-19c | Butoane text, iconițe, butoane de acțiune și dezactivate: feedback discret, fără dublare click; informațiile statice, indicatorii nativi și bara inferioară originale | NE |
+| R12-19d | A13, ambele limbi, contrast, font mărit, orientare, tastatură/focus, TalkBack, animații reduse și apăsări rapide: fără decupare, suprapunere, regresii de accesibilitate sau schimbare de semnificație | NE |

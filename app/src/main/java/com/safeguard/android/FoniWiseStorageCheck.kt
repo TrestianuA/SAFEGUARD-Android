@@ -244,7 +244,7 @@ internal fun StoragePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvid
             "One 4 MiB (4,194,304 bytes) test file is written in the app's private cache, read back and checked. We do not access your files."), color = storageNavy)
         Text(st(en, "Pornim numai cu cel puțin 256 MiB rezervă după scriere, baterie de minimum 20%, fără încărcător și cu stare termică Android sub limitare moderată. Nu porni dacă telefonul este cald.",
             "We start only with at least 256 MiB reserve after writing, at least 20% battery, unplugged and Android thermal status below moderate throttling. Do not start if the phone is hot."), color = storageNavy)
-        Button(onClick = {
+        FoniWiseNeonButton(onClick = {
             if (lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
                 publish(PhoneCheckEvidence(attempted = true, storageProbe = StorageProbeResult(StorageProbeState.RUNNING)))
                 running = true
@@ -252,7 +252,7 @@ internal fun StoragePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvid
         }, enabled = !running, modifier = Modifier.fillMaxWidth()) { Text(st(en, "Pornește analiza stocării", "Start storage analysis")) }
         if (running) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = storageGreen)
-            OutlinedButton(onClick = { interrupt() }, modifier = Modifier.fillMaxWidth()) { Text(st(en, "Oprește măsurarea", "Stop measurement")) }
+            FoniWiseNeonOutlinedButton(onClick = { interrupt() }, modifier = Modifier.fillMaxWidth()) { Text(st(en, "Oprește măsurarea", "Stop measurement")) }
         }
         evidence.storageProbe?.let { result ->
             Surface(color = storagePale, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -274,7 +274,7 @@ internal fun StoragePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvid
                 }
             }
         }
-        if (!running && evidence.attempted) OutlinedButton(onClick = { publish(PhoneCheckEvidence()) }, modifier = Modifier.fillMaxWidth()) {
+        if (!running && evidence.attempted) FoniWiseNeonOutlinedButton(onClick = { publish(PhoneCheckEvidence()) }, modifier = Modifier.fillMaxWidth()) {
             Text(st(en, "Resetează rezultatul", "Reset result"))
         }
         Text(st(en, "Limita de 6 secunde este verificată între operații; o operație I/O blocată nu poate fi întreruptă instantaneu. La oprire sau ieșire se încearcă eliminarea fișierului, iar o încercare ulterioară elimină doar fișierul propriu rămas. Nu se măsoară uzura, sănătatea cipului, toate zonele de stocare sau viteza maximă.",

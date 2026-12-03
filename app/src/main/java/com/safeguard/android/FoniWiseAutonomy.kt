@@ -161,7 +161,7 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = { stop(); onBack() }) { Text(at(en, "Înapoi", "Back")) }
+        FoniWiseNeonTextButton(onClick = { stop(); onBack() }) { Text(at(en, "Înapoi", "Back")) }
         Text(at(en, "Asistent pentru autonomie", "Battery life assistant"), style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold, color = autonomyNavy)
         Text(at(en, "Măsoară consumul, schimbă un singur lucru și verifică diferența.", "Measure discharge, change one thing, and check the difference."))
@@ -172,13 +172,13 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                     Text(at(en, "Măsurare în curs", "Measuring"), fontWeight = FontWeight.Bold, color = autonomyNavy)
                     LinearProgressIndicator(progress = { progress / 30f }, modifier = Modifier.fillMaxWidth())
                     Text("$progress/30", color = autonomyNavy)
-                    OutlinedButton(onClick = { stop() }) { Text(at(en, "Oprește", "Stop")) }
+                    FoniWiseNeonOutlinedButton(onClick = { stop() }) { Text(at(en, "Oprește", "Stop")) }
                 }
             }
         } else {
             if (thermalInterrupted) Text(at(en, "Oprit din cauza limitării termice severe sau mai ridicate. Seria nu a fost salvată. Lasă telefonul să se răcească natural; nu repeta cât timp este fierbinte.", "Stopped due to severe or higher thermal throttling. The series was not saved. Let the phone cool naturally; do not repeat while it is hot."), color = autonomyNavy)
             else if (interrupted) Text(at(en, "Măsurarea a fost întreruptă; seria nu a fost salvată.", "Measurement was interrupted; the series was not saved."), color = autonomyNavy)
-            Button(onClick = { start(1) }, enabled = lifecycle != null, modifier = Modifier.fillMaxWidth()) {
+            FoniWiseNeonButton(onClick = { start(1) }, enabled = lifecycle != null, modifier = Modifier.fillMaxWidth()) {
                 Text(if (before == null) at(en, "1. Măsoară înainte", "1. Measure before") else at(en, "Reia măsurarea inițială (șterge comparația)", "Repeat baseline (clears comparison)"))
             }
             if (before != null) {
@@ -187,16 +187,16 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                     fontWeight = FontWeight.Bold, color = autonomyNavy)
                 if (baselineLimit != null) Text(limitLabel(en, baselineLimit), color = autonomyNavy)
                 else {
-                    OutlinedButton(onClick = onLesson, modifier = Modifier.fillMaxWidth()) { Text(at(en, "2. Înțelege bateria — deschide lecția", "2. Understand the battery — open lesson")) }
+                    FoniWiseNeonOutlinedButton(onClick = onLesson, modifier = Modifier.fillMaxWidth()) { Text(at(en, "2. Înțelege bateria — deschide lecția", "2. Understand the battery — open lesson")) }
                     Text(at(en, "Revino prin Recomandări și acțiuni; referința rămâne în memoria sesiunii.", "Return via Recommendations and actions; the baseline stays in session memory."), style = MaterialTheme.typography.bodySmall)
                     Text(at(en, "3. Alege o singură modificare", "3. Choose one change"), fontWeight = FontWeight.Bold)
                     AutonomyAction.entries.forEach { option ->
-                        FilterChip(selected = action == option, onClick = { session.choose(option) },
+                        FoniWiseNeonFilterChip(selected = action == option, onClick = { session.choose(option) },
                             label = { Text(actionLabel(en, option)) }, modifier = Modifier.fillMaxWidth())
                     }
                     if (action != null) {
                         Text(actionAdvice(en, action))
-                        OutlinedButton(onClick = { onSettings(when (action) {
+                        FoniWiseNeonOutlinedButton(onClick = { onSettings(when (action) {
                             AutonomyAction.DISPLAY -> Settings.ACTION_DISPLAY_SETTINGS
                             AutonomyAction.BATTERY_SAVER -> Settings.ACTION_BATTERY_SAVER_SETTINGS
                             AutonomyAction.APP_USAGE -> "android.intent.action.POWER_USAGE_SUMMARY"
@@ -205,7 +205,7 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                             Checkbox(checked = session.confirmed, onCheckedChange = { session.confirm(it) })
                             Text(at(en, "Am aplicat doar modificarea aleasă; restul condițiilor sunt comparabile.", "I applied only the selected change; other conditions are comparable."), modifier = Modifier.weight(1f))
                         }
-                        Button(onClick = { start(2) }, enabled = session.confirmed && lifecycle != null, modifier = Modifier.fillMaxWidth()) {
+                        FoniWiseNeonButton(onClick = { start(2) }, enabled = session.confirmed && lifecycle != null, modifier = Modifier.fillMaxWidth()) {
                             Text(at(en, "4. Măsoară după", "4. Measure after"))
                         }
                     }
@@ -235,11 +235,11 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                     }
                 }
             }
-            if (before != null) OutlinedButton(onClick = { session.clear(); interrupted = false; thermalInterrupted = false }, modifier = Modifier.fillMaxWidth()) {
+            if (before != null) FoniWiseNeonOutlinedButton(onClick = { session.clear(); interrupted = false; thermalInterrupted = false }, modifier = Modifier.fillMaxWidth()) {
                 Text(at(en, "Șterge comparația", "Clear comparison"))
             }
         }
-        TextButton(onClick = { showDetails = !showDetails }) { Text(if (showDetails) at(en, "Ascunde detaliile", "Hide details") else at(en, "Află mai multe — metodă și limite", "Learn more — method and limits")) }
+        FoniWiseNeonTextButton(onClick = { showDetails = !showDetails }) { Text(if (showDetails) at(en, "Ascunde detaliile", "Hide details") else at(en, "Află mai multe — metodă și limite", "Learn more — method and limits")) }
         if (showDetails) Text(at(en, "Folosim 30 citiri la aproximativ 2 secunde, minimum 24 valori valide, 55–75 s, fără alimentare, numai curent negativ cu medie de descărcare de minimum 10 mA. Intervalul nivelurilor trebuie să fie cel mult 5 puncte procentuale, al temperaturilor cel mult 3 °C, iar seriile la cel mult 10 minute distanță. Aceste praguri sunt reguli orientative de comparabilitate, nu standarde de diagnostic. Telefonul poate raporta valori întârziate sau indisponibile; sarcina și setările sunt confirmate de tine, nu verificate automat.", "We use 30 readings approximately 2 seconds apart, at least 24 valid values, 55–75 s, no external power, negative current only with mean discharge at least 10 mA. Level range must be at most 5 percentage points, temperature range at most 3 °C, and series at most 10 minutes apart. These are indicative comparability rules, not diagnostic standards. Readings may be delayed or unavailable; you confirm workload and settings, not the app."))
         Text(at(en, "Nu repară bateria și nu estimează autonomia zilnică. Nu schimbă setări automat. Datele rămân temporar în memoria procesului, fără salvare sau transmitere; le poți șterge oricând.", "Does not repair the battery or estimate daily runtime. Does not change settings automatically. Data stays temporarily in process memory, without saving or transmission; you can clear it at any time."), style = MaterialTheme.typography.bodySmall)
     }

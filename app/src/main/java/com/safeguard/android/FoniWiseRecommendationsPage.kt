@@ -112,7 +112,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
                     Text(if (comparison != null) rt(en, "Comparație autonomie disponibilă", "Autonomy comparison available") else rt(en, "Nicio comparație autonomie completă", "No completed autonomy comparison"), color = recNavy)
                     Text(rt(en, "Sunt observații din sesiune, nu monitorizare în timp real. Datele pot proveni din momente diferite. O verificare nouă invalidează rezultatele hardware partajate.",
                         "These are session observations, not live monitoring. Readings may be from different times. A new check invalidates the shared hardware results."), style = MaterialTheme.typography.bodySmall, color = recNavy)
-                    if (recorded > 0 || device != null) OutlinedButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) {
+                    if (recorded > 0 || device != null) FoniWiseNeonOutlinedButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) {
                         Text(rt(en, "Elimină citirile hardware și RAM/stocare partajate", "Clear shared hardware and RAM/storage readings"))
                     }
                 }
@@ -121,7 +121,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
         if (items.isEmpty()) Text(rt(en, "Nu există acțiuni specifice susținute de datele disponibile. Poți consulta ghidurile; aceasta nu certifică starea telefonului.",
             "No specific actions are supported by the available data. You can review the guides; this does not certify phone condition."), color = recNavy)
         val urgent = items.firstOrNull { it.priority == RecommendationPriority.SAFETY }
-        if (urgent != null) Card(onClick = { onCategory(urgent.category) }, colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
+        if (urgent != null) FoniWiseNeonCard(onClick = { onCategory(urgent.category) }, colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(recPriority(en, urgent.priority), fontWeight = FontWeight.Bold, color = recNavy)
                 Text(urgent.finding, color = recNavy)
@@ -135,12 +135,12 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
                 else categoryItems.size.toString() + rt(en, " observații · ", " observations · ") + recPriority(en, categoryItems.first().priority)
             ) { onCategory(c) }
         }
-        if (recorded == 0) OutlinedButton(onClick = { onAction(RecommendationAction.TESTS) }, modifier = Modifier.fillMaxWidth()) {
+        if (recorded == 0) FoniWiseNeonOutlinedButton(onClick = { onAction(RecommendationAction.TESTS) }, modifier = Modifier.fillMaxWidth()) {
             Text(rt(en, "Consultă verificările pentru date suplimentare", "Go to checks for additional data"))
         }
         return
     }
-    TextButton(onClick = { onCategory(null) }) {
+    FoniWiseNeonTextButton(onClick = { onCategory(null) }) {
         Icon(Icons.Filled.ArrowBack, contentDescription = null)
         Text(rt(en, "Înapoi", "Back"))
     }
@@ -168,7 +168,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(rt(en, "Ce poți face", "What you can do"), fontWeight = FontWeight.Bold, color = recGreen)
                         Text(item.advice, color = recNavy)
-                        item.action?.let { a -> OutlinedButton(onClick = { onAction(a) }, modifier = Modifier.fillMaxWidth()) { Text(recAction(en, a)) } }
+                        item.action?.let { a -> FoniWiseNeonOutlinedButton(onClick = { onAction(a) }, modifier = Modifier.fillMaxWidth()) { Text(recAction(en, a)) } }
                     }
                 }
             }

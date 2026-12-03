@@ -29,7 +29,7 @@ private fun PrivacyPage(title: String, en: Boolean, back: () -> Unit, content: @
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Surface(color = privacyNavy, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, p(en, "Înapoi", "Back"), tint = Color.White) }
+                FoniWiseNeonIconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, p(en, "Înapoi", "Back"), tint = Color.White) }
                 Text(title, Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
             }
         }
@@ -39,7 +39,7 @@ private fun PrivacyPage(title: String, en: Boolean, back: () -> Unit, content: @
 }
 @Composable
 private fun PrivacyTile(title: String, description: String, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = privacyPale)) {
+    FoniWiseNeonCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = privacyPale)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, fontWeight = FontWeight.Bold, color = privacyNavy)
@@ -102,7 +102,7 @@ internal fun FoniWisePrivacyGuide(en: Boolean, scan: ScanReport?, onBack: () -> 
             } else {
                 Text(descriptions[topic], fontWeight = FontWeight.Bold, color = privacyNavy)
                 Text(steps[topic], color = privacyNavy)
-                if (actions[topic].isNotEmpty()) OutlinedButton(onClick = { onSettings(actions[topic]) }, modifier = Modifier.fillMaxWidth()) {
+                if (actions[topic].isNotEmpty()) FoniWiseNeonOutlinedButton(onClick = { onSettings(actions[topic]) }, modifier = Modifier.fillMaxWidth()) {
                     Text(p(en, "Deschide Setări", "Open Settings"))
                 }
                 if (topic in 0..4) {
@@ -200,7 +200,7 @@ internal fun FoniWiseSecondHandGuide(en: Boolean, onBack: () -> Unit, onHardware
                         Text("${index + 1}. $step", Modifier.padding(12.dp), color = privacyNavy)
                     }
                 }
-                OutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) {
+                FoniWiseNeonOutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) {
                     Text(p(en, "Deschide asistentul pentru copii de siguranță", "Open backup assistant"))
                 }
                 Text(p(en, "Pentru explicații și simulare: Învață despre telefon > Sistem și actualizări > Revenirea la setările din fabrică.",

@@ -114,7 +114,7 @@ internal fun WifiStabilityPanel(en: Boolean, readLocal: () -> PhoneCheckEvidence
             Text(wt(en, "Stabilitatea locală a conexiunii", "Local connection stability"), fontWeight = FontWeight.Bold, color = extraNavy)
             Text(wt(en, "Rămâi pe loc. Facem 15 citiri la aproximativ două secunde. Observăm dacă Android păstrează aceeași rețea Wi-Fi activă, validarea internetului și variația semnalului. Nu trimitem trafic de test.",
                 "Stay still. We take 15 readings about two seconds apart. We observe whether Android keeps the same active Wi-Fi network, internet validation and signal variation. No test traffic is sent."))
-            Button(onClick = {
+            FoniWiseNeonButton(onClick = {
                 initial = activeWifi(context)
                 notice = initial == null
                 if (!notice && lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) {
@@ -126,7 +126,7 @@ internal fun WifiStabilityPanel(en: Boolean, readLocal: () -> PhoneCheckEvidence
                 Text(wt(en, "Pornește seria de citiri (aprox. 30 s)", "Start readings (about 30 s)"))
             }
             if (notice) Text(wt(en, "Este necesară o rețea Wi-Fi activă, fără VPN. Verifică Setările.", "An active Wi-Fi network without VPN is required. Check Settings."))
-            if (running) OutlinedButton(onClick = { stop() }, modifier = Modifier.fillMaxWidth()) { Text(wt(en, "Oprește seria", "Stop readings")) }
+            if (running) FoniWiseNeonOutlinedButton(onClick = { stop() }, modifier = Modifier.fillMaxWidth()) { Text(wt(en, "Oprește seria", "Stop readings")) }
             if (samples.isNotEmpty()) {
                 val summary = summarizeWifiStability(samples, samples.size == WIFI_STABILITY_SAMPLES)
                 LinearProgressIndicator(progress = { samples.size / WIFI_STABILITY_SAMPLES.toFloat() }, modifier = Modifier.fillMaxWidth(), color = extraGreen)
@@ -161,14 +161,14 @@ internal fun WifiExternalSpeedPanel(en: Boolean, onResult: (WifiExternalSpeed?) 
                 "Optionally open the official Cloudflare test in your browser. Cloudflare receives your IP address and may process measurement data under its privacy policy. The test uses data; the external service, not FoniWise, controls the amount."))
             Text(wt(en, "Rămâi pe Wi-Fi. Dacă vrei să eviți trecerea pe date mobile, le poți opri manual înainte de test. FoniWise nu poate controla rețeaua folosită de browser. Poți închide testul din browser. FoniWise nu pornește singur trafic, nu citește pagina și nu preia automat rezultatele.",
                 "Stay on Wi-Fi. To avoid a switch to mobile data, you can turn it off manually before the test. FoniWise cannot control the network used by the browser. You can close the test in the browser. FoniWise does not initiate test traffic, read the page or retrieve results automatically."))
-            OutlinedButton(onClick = {
+            FoniWiseNeonOutlinedButton(onClick = {
                 openError = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.cloudflare.com/privacypolicy/"))) }.isFailure
             }, modifier = Modifier.fillMaxWidth()) { Text(wt(en, "Politica de confidențialitate Cloudflare (extern)", "Cloudflare privacy policy (external)")) }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Checkbox(checked = consent, onCheckedChange = { consent = it })
                 Text(wt(en, "Am înțeles că voi deschide un serviciu extern și că testul poate consuma trafic.", "I understand I will open an external service and the test may use data."), Modifier.weight(1f))
             }
-            Button(onClick = {
+            FoniWiseNeonButton(onClick = {
                 openError = activeWifi(context) == null || runCatching {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://speed.cloudflare.com/")))
                 }.isFailure
@@ -192,13 +192,13 @@ internal fun WifiExternalSpeedPanel(en: Boolean, onResult: (WifiExternalSpeed?) 
                         modifier = Modifier.fillMaxWidth())
                 }
                 val valid = fields.any { it.isNotBlank() } && fields.all { it.isBlank() || parseWifiManualNumber(it) != null }
-                Button(onClick = {
+                FoniWiseNeonButton(onClick = {
                     val values = fields.map(::parseWifiManualNumber)
                     onResult(WifiExternalSpeed(values[0], values[1], values[2], values[3]))
                     saved = true
                 }, enabled = valid, modifier = Modifier.fillMaxWidth()) { Text(wt(en, "Notează în raportul sesiunii", "Record in session report")) }
                 if (saved) Text(wt(en, "Valori introduse manual înregistrate.", "Manually entered values recorded."))
-                OutlinedButton(onClick = { fields = List(4) { "" }; saved = false; onResult(null) }, modifier = Modifier.fillMaxWidth()) {
+                FoniWiseNeonOutlinedButton(onClick = { fields = List(4) { "" }; saved = false; onResult(null) }, modifier = Modifier.fillMaxWidth()) {
                     Text(wt(en, "Șterge valorile introduse", "Clear entered values"))
                 }
             }
