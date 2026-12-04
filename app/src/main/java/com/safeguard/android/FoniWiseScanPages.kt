@@ -211,7 +211,6 @@ internal fun ScanAppDetailContent(en: Boolean, row: ScanAppRow, install: ScanIns
             }
         }
     }
-    ScanAppResources(en, row.packageName)
     Text(sl(en, "Permisiunile acordate arată ce poate accesa aplicația în limitele Android, nu dacă sau când a folosit accesul. Dacă suspectezi monitorizare abuzivă, folosește un dispozitiv sigur și caută sprijin înainte de modificări.",
         "Granted permissions describe what the app may access within Android limits, not whether or when it used access. If you suspect abusive monitoring, use a safe device and seek support before changes."),
         style = MaterialTheme.typography.bodySmall, color = scanNavy)

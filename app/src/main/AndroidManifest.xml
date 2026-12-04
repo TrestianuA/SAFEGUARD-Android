@@ -4,8 +4,6 @@
     <!-- Broad visibility is needed for this prototype's core local security scan.
          Google Play distribution requires a policy declaration and approval. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
-    <!-- Optional per-app resource statistics, granted separately by the user in Android Settings. -->
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
     <!-- Read current network capabilities only; no traffic or location access. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Local Wi-Fi link metrics; no scan, location or internet permission. -->
