@@ -456,7 +456,7 @@ private fun SafeguardScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             DashboardTile(Icons.Filled.Security, "foniwise_icon_security", if (helpEnglish) "Security scan" else "Scanare securitate",
                             if (helpEnglish) "Review apps and permissions with your consent" else "Verifică aplicațiile și permisiunile, cu acordul tău",
-                            if (helpEnglish) "Helps you review visible apps, sensitive permissions and special access. Not an antivirus." else "Te ajută să verifici aplicații vizibile, permisiuni sensibile și accesări speciale. Nu este antivirus.",
+                            if (helpEnglish) "Helps you review visible apps, sensitive permissions and special access. The scan is informational and does not replace antivirus protection." else "Te ajută să verifici aplicațiile vizibile, permisiunile sensibile și accesările speciale. Scanarea are rol informativ și nu înlocuiește protecția antivirus.",
                             helpEnglish, Modifier.fillMaxWidth()) { selectedTab = 3 }
                             DashboardTile(Icons.Filled.Notifications, "foniwise_icon_notifications", if (helpEnglish) "Notification inspector" else "Inspector notificări",
                             if (helpEnglish) "Optional access" else "Acces opțional",
@@ -537,28 +537,22 @@ private fun SafeguardScreen(
                     )
                 }
                 if (selectedTab == 3) {
-                FoniWiseNeonCard(onClick = { showPrivacyGuide = true }, modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = paleGreen)) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (helpEnglish) "Privacy review" else "Verificarea confidențialității", color = navy, fontWeight = FontWeight.Bold)
-                        Text(if (helpEnglish) "Review possible access to location, microphone, camera and accounts." else "Verifică accesul posibil la localizare, microfon, cameră și conturi.")
-                    }
-                }
-                FoniWiseNeonCard(onClick = { showSecondHandGuide = true }, modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = paleGreen)) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (helpEnglish) "Phone check" else "Verificarea telefonului", color = navy, fontWeight = FontWeight.Bold)
-                        Text(if (helpEnglish) "Hardware checks, privacy and safe reset preparation." else "Verificarea componentelor, confidențialitate și pregătirea resetării.")
-                    }
-                }
                 Card(
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = paleGreen)
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(if (helpEnglish) "Local security scan" else "Scanare de securitate locală", fontWeight = FontWeight.Bold, color = green)
-                        Text(if (helpEnglish) "Checks visible apps, sensitive permissions and some special Android access settings." else "Verifică aplicațiile vizibile, permisiunile sensibile și câteva accesări speciale Android.")
-                        Text(if (helpEnglish) "This is not an antivirus. It does not read messages, photos, files or browsing history, and does not transmit data." else "Nu este antivirus. Nu citește mesaje, fotografii, fișiere sau istoricul browserului și nu transmite date.", style = MaterialTheme.typography.bodySmall)
+                        Text(if (helpEnglish) "Discover which apps visible through Android have access to sensitive phone features and which special access settings Android reports." else "Descoperă ce aplicații vizibile prin Android au acces la funcțiile sensibile ale telefonului și ce accesări speciale sunt raportate de Android.")
+                        HorizontalDivider(color = navy.copy(alpha = 0.18f))
+                        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(Icons.Filled.Security, contentDescription = null, tint = green, modifier = Modifier.size(28.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(if (helpEnglish) "Your privacy is protected" else "Confidențialitatea ta este protejată", fontWeight = FontWeight.Bold, color = navy)
+                                Text(if (helpEnglish) "The analysis runs locally, without transmitting data or accessing personal content: messages, photos, files or browsing history." else "Analiza se desfășoară local, fără transmiterea datelor și fără accesarea conținutului personal: mesaje, fotografii, fișiere sau istoricul navigării.", style = MaterialTheme.typography.bodySmall, color = navy)
+                            }
+                        }
+                        Text(if (helpEnglish) "The scan is informational and does not replace antivirus protection." else "Scanarea are rol informativ și nu înlocuiește protecția antivirus.", style = MaterialTheme.typography.bodySmall, color = navy)
                     }
                 }
                 FoniWiseNeonButton(
@@ -658,7 +652,7 @@ private fun SafeguardScreen(
                         }
                     }
                     if (scan.permissionApps.size > 40) Text(if (helpEnglish) "Showing the first 40 of ${scan.permissionApps.size} apps." else "Sunt afișate primele 40 din ${scan.permissionApps.size} aplicații.")
-                    InfoCard(if (helpEnglish) "This checks configuration, not malware. It does not analyze app code and cannot confirm that a device is malware-free." else "Acesta este un control de configurare, nu o scanare antivirus. Nu analizează codul aplicațiilor și nu poate confirma că dispozitivul este curat.")
+                    InfoCard(if (helpEnglish) "The results help you understand the settings and access that Android reports. The analysis is informational: it does not inspect app code, detect malware or confirm that the device is free of threats." else "Rezultatele te ajută să înțelegi setările și accesările raportate de Android. Analiza are rol informativ: nu examinează codul aplicațiilor, nu detectează programe rău intenționate și nu confirmă absența amenințărilor.")
                 }
 
                 }
@@ -826,8 +820,8 @@ private fun SafeguardScreen(
             summaryEn = "FoniWise helps you understand some phone settings and possible risks. Checks run on your device, without requiring an account.",
             doesRo = "Poate analiza aplicațiile pe care Android îi permite să le vadă și unele permisiuni importante. O permisiune este un drept acordat unei aplicații, de exemplu accesul la cameră sau locație. Rezultatele te ajută să decizi ce merită verificat în setările telefonului.",
             doesEn = "It can examine apps that Android allows it to see and some important permissions. A permission is access granted to an app, such as the camera or location. The results help you decide what to review in your phone settings.",
-            limitsRo = "Nu este un antivirus: nu verifică fiecare fișier, nu poate garanta că telefonul este lipsit de amenințări și nu blochează automat aplicațiile. Nu oferă protecție antivirus în timp real.",
-            limitsEn = "It is not an antivirus: it does not inspect every file, cannot guarantee your phone is threat-free and does not automatically block apps. It does not provide real-time antivirus protection.",
+            limitsRo = "FoniWise are rol informativ și te ajută să înțelegi setările telefonului. Analiza nu examinează fișierele personale, nu poate confirma absența amenințărilor și nu blochează automat aplicațiile. Nu oferă protecție antivirus în timp real și nu înlocuiește protecția antivirus.",
+            limitsEn = "FoniWise is informational and helps you understand phone settings. The analysis does not inspect personal files, cannot confirm the absence of threats and does not automatically block apps. It does not provide real-time antivirus protection or replace antivirus protection.",
             adviceRo = "Rulează verificarea după instalarea unei aplicații noi sau când observi un comportament neobișnuit. Dacă apare o permisiune pe care nu o înțelegi, deschide detaliile aplicației în setările Android și verifică dacă are nevoie de ea. Nu elimina permisiuni la întâmplare: unele sunt necesare funcționării aplicației.",
             adviceEn = "Run a check after installing a new app or if your phone behaves unexpectedly. If a permission seems unfamiliar, open that app’s details in Android settings and decide whether it needs the access. Do not remove permissions at random: some are needed for the app to work.",
             english = helpEnglish,
