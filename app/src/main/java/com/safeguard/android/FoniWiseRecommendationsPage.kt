@@ -56,6 +56,11 @@ private fun recAction(en: Boolean, a: RecommendationAction): String = when (a) {
     RecommendationAction.RAM_LESSON -> rt(en, "Înțelege memoria RAM", "Understand RAM")
     RecommendationAction.SCAN -> rt(en, "Consultă scanarea de securitate", "Review the security scan")
     RecommendationAction.TESTS -> rt(en, "Mergi la verificările telefonului", "Go to phone checks")
+    RecommendationAction.TOUCH_CHECK -> rt(en, "Reverifică ecranul tactil", "Recheck touchscreen")
+    RecommendationAction.DISPLAY_CHECK -> rt(en, "Reverifică afișajul", "Recheck display")
+    RecommendationAction.SENSORS_CHECK -> rt(en, "Reverifică senzorii", "Recheck sensors")
+    RecommendationAction.MULTITOUCH_CHECK -> rt(en, "Reverifică Multitouch", "Recheck multitouch")
+    RecommendationAction.MIC_CHECK -> rt(en, "Reverifică microfonul", "Recheck microphone")
 }
 
 private fun recCategoryIcon(c: RecommendationCategory): ImageVector = when (c) {
@@ -76,7 +81,8 @@ private fun recActionIcon(a: RecommendationAction): ImageVector = when (a) {
     RecommendationAction.SECURITY_STEPS, RecommendationAction.SCAN, RecommendationAction.PRIVACY_GUIDE -> Icons.Filled.Security
     RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS -> Icons.Filled.Apps
     RecommendationAction.WIFI_SETTINGS -> Icons.Filled.Wifi
-    RecommendationAction.TESTS -> Icons.Filled.Smartphone
+    RecommendationAction.TESTS, RecommendationAction.TOUCH_CHECK, RecommendationAction.DISPLAY_CHECK,
+    RecommendationAction.SENSORS_CHECK, RecommendationAction.MULTITOUCH_CHECK, RecommendationAction.MIC_CHECK -> Icons.Filled.Smartphone
 }
 
 // Preserve the earlier approved guide descriptions as entry-point context.

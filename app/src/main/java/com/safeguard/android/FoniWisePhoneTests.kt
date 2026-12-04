@@ -554,7 +554,8 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
 }
 
 @Composable
-internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession, onBack: () -> Unit, onAutonomy: () -> Unit, onAnalyze: () -> Unit) {
+internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession, onBack: () -> Unit, onAutonomy: () -> Unit, onAnalyze: () -> Unit,
+    initialCheckId: Int? = null, onInitialCheckConsumed: () -> Unit = {}) {
     var test by remember { mutableIntStateOf(-1) }
     var guided by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf(phoneSessionHasRecordedResults(session.results)) }
@@ -572,6 +573,13 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
         attempt++
         test = index
         report = false
+    }
+    LaunchedEffect(initialCheckId) {
+        if (initialCheckId != null) {
+            val position = PHONE_CHECK_IDS.indexOf(initialCheckId)
+            if (position >= 0) openTest(position)
+            onInitialCheckConsumed()
+        }
     }
     fun startGuided() {
         session.reset()

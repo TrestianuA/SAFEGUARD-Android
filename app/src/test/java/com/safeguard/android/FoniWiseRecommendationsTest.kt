@@ -364,4 +364,22 @@ class FoniWiseRecommendationsTest {
         assertTrue(error.any { it.action == RecommendationAction.BACKUP })
         assertFalse(error.any { it.category == RecommendationCategory.BACKUP })
     }
+
+    @Test fun contextualRechecksUseStableActiveIdsAndDoNotChangeFindings() {
+        val mapping = mapOf(RecommendationAction.TOUCH_CHECK to 0, RecommendationAction.DISPLAY_CHECK to 1,
+            RecommendationAction.SENSORS_CHECK to 4, RecommendationAction.MULTITOUCH_CHECK to 5,
+            RecommendationAction.MIC_CHECK to 11)
+        assertTrue(mapping.all { (action, id) -> recommendationCheckId(action) == id && id in PHONE_CHECK_IDS })
+        assertNull(recommendationCheckId(RecommendationAction.TESTS))
+        val entries = results(0 to PhoneCheckEvidence(attempted = true, count = 12),
+            4 to PhoneCheckEvidence(attempted = true, available = 3, count = 1),
+            5 to PhoneCheckEvidence(attempted = true, count = 1))
+        val en = buildRecommendations(true, entries)
+        val ro = buildRecommendations(false, entries)
+        assertEquals(listOf("touch", "sensors", "multitouch"), en.map { it.id })
+        assertEquals(listOf(RecommendationAction.TOUCH_CHECK, RecommendationAction.SENSORS_CHECK, RecommendationAction.MULTITOUCH_CHECK), en.map { it.action })
+        assertEquals(en.map { it.action }, ro.map { it.action })
+        assertTrue(en.zip(ro).all { (a,b) -> a.verification != null && b.verification != null && a.verification != b.verification })
+    }
+
 }

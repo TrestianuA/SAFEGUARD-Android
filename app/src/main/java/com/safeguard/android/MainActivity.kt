@@ -179,8 +179,21 @@ internal fun foniWiseParentTab(tab: Int): Int? = when (tab) {
 }
 
 // Save independent scroll positions for the library index, category and lesson.
-internal fun foniWisePageKey(tab: Int, category: Int, topic: Int, english: Boolean): String =
-    if (tab == 1 || tab == 5) "$tab:$category:$topic:$english" else "$tab:$english"
+internal fun foniWisePageKey(tab: Int, category: Int, topic: Int, english: Boolean,
+    recommendation: RecommendationCategory? = null): String = when (tab) {
+    1, 5 -> "$tab:$category:$topic:$english"
+    2 -> "$tab:${recommendation?.name ?: "root"}:$english"
+    else -> "$tab:$english"
+}
+
+internal enum class FoniWiseReturnOrigin { RECOMMENDATIONS, AUTONOMY }
+
+internal fun foniWiseContextualReturn(tab: Int, origin: FoniWiseReturnOrigin?): FoniWiseReturnOrigin? =
+    when {
+        origin == FoniWiseReturnOrigin.RECOMMENDATIONS && tab in listOf(1, 3) -> origin
+        origin == FoniWiseReturnOrigin.AUTONOMY && tab == 1 -> origin
+        else -> null
+    }
 
 // Keep technical identifiers in archived artwork, not in the displayed label.
 internal fun foniWiseDisplayLabel(value: String): String =
@@ -238,6 +251,10 @@ private fun SafeguardScreen(
     val pageStateHolder = rememberSaveableStateHolder()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var recommendationCategory by rememberSaveable { mutableStateOf<RecommendationCategory?>(null) }
+    var returnOrigin by rememberSaveable { mutableStateOf<FoniWiseReturnOrigin?>(null) }
+    var autonomyReturnTab by rememberSaveable { mutableIntStateOf(2) }
+    var autonomyFromTests by rememberSaveable { mutableStateOf(false) }
+    var pendingCheckId by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(selectedTab) {
         if (selectedTab == 4) onRefreshNotifications()
     }
@@ -285,7 +302,20 @@ private fun SafeguardScreen(
         return
     }
 
+    fun openRecommendationLesson(category: Int, topic: Int) {
+        returnOrigin = FoniWiseReturnOrigin.RECOMMENDATIONS
+        selectedTab = 1; libraryCategory = category; libraryTopic = topic
+    }
     fun backFromPage() {
+        when (foniWiseContextualReturn(selectedTab, returnOrigin)) {
+            FoniWiseReturnOrigin.RECOMMENDATIONS -> {
+                returnOrigin = null; selectedTab = 2; return
+            }
+            FoniWiseReturnOrigin.AUTONOMY -> {
+                returnOrigin = null; selectedTab = autonomyReturnTab; showAutonomy = true; return
+            }
+            null -> Unit
+        }
         if (selectedTab == 2 && recommendationCategory != null) { recommendationCategory = null; return }
         val parent = foniWiseParentTab(selectedTab)
         if (parent != null) selectedTab = parent
@@ -340,7 +370,13 @@ private fun SafeguardScreen(
                         tabs.forEachIndexed { index, title ->
                             val active = selectedTab == index || (index == 0 && (selectedTab == 3 || selectedTab == 4)) || (index == 1 && selectedTab == 5) || (index == 2 && selectedTab == 6)
                             Surface(
-                                onClick = { selectedTab = index; if (index == 1) { libraryCategory = -1; libraryTopic = -1 }; if (index == 2) recommendationCategory = null },
+                                onClick = {
+                                    val returningToRecommendations = index == 2 && returnOrigin == FoniWiseReturnOrigin.RECOMMENDATIONS
+                                    returnOrigin = null; autonomyFromTests = false
+                                    selectedTab = index
+                                    if (index == 1) { libraryCategory = -1; libraryTopic = -1 }
+                                    if (index == 2 && !returningToRecommendations) recommendationCategory = null
+                                },
                                 modifier = Modifier.weight(1f).heightIn(min = 78.dp).semantics { selected = active },
                                 shape = RoundedCornerShape(0.dp),
                                 color = Color.Transparent,
@@ -370,7 +406,7 @@ private fun SafeguardScreen(
                 }
             }
         ) { innerPadding ->
-            val pageKey = foniWisePageKey(selectedTab, libraryCategory, libraryTopic, helpEnglish)
+            val pageKey = foniWisePageKey(selectedTab, libraryCategory, libraryTopic, helpEnglish, recommendationCategory)
             pageStateHolder.SaveableStateProvider(pageKey) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState())
@@ -420,14 +456,15 @@ private fun SafeguardScreen(
                             }
                             DashboardTile(Icons.Filled.Smartphone, "foniwise_icon_phone_tests", if (helpEnglish) "Test your phone" else "Testează telefonul",
                             if (helpEnglish) "Check how components respond" else "Verifică funcționarea componentelor",
-                            if (helpEnglish) "Interactive checks of touch, display, sound, vibration and sensors." else "Verificări interactive ale ecranului, sunetului, vibrațiilor și senzorilor.",
+                            if (helpEnglish) "Interactive checks of components, battery, connectivity, performance and storage." else "Verificări interactive ale componentelor, bateriei, conectivității, performanței și stocării.",
                             helpEnglish, Modifier.fillMaxWidth()) { showPhoneTests = true }
                 }
                 }
                 if (selectedTab == 1 || selectedTab == 5) {
                     EducationalLibrary(helpEnglish, libraryCategory, libraryTopic,
                         onCategory = { libraryCategory = it; libraryTopic = -1 },
-                        onTopic = { libraryTopic = it })
+                        onTopic = { libraryTopic = it }, onBack = ::backFromPage,
+                        contextualBack = foniWiseContextualReturn(selectedTab, returnOrigin))
                 }
                 if (selectedTab == 2) {
                     FoniWiseRecommendationsPage(
@@ -441,34 +478,29 @@ private fun SafeguardScreen(
                         onClear = { phoneSession.clearRecommendationInputs() },
                         onAction = { action ->
                             when (action) {
-                                RecommendationAction.AUTONOMY -> showAutonomy = true
+                                RecommendationAction.AUTONOMY -> { autonomyFromTests = false; showAutonomy = true }
                                 RecommendationAction.PERFORMANCE -> selectedTab = 6
                                 RecommendationAction.BACKUP -> showBackupGuide = true
                                 RecommendationAction.PHONE_GUIDE -> showSecondHandGuide = true
-                                RecommendationAction.BACKUP_LESSON -> {
-                                    selectedTab = 1; libraryCategory = 4; libraryTopic = 5
-                                }
-                                RecommendationAction.RESET_LESSON -> {
-                                    selectedTab = 1; libraryCategory = 8; libraryTopic = 4
-                                }
+                                RecommendationAction.BACKUP_LESSON -> openRecommendationLesson(4, 5)
+                                RecommendationAction.RESET_LESSON -> openRecommendationLesson(8, 4)
                                 RecommendationAction.SECURITY_STEPS -> showSecuritySteps = true
                                 RecommendationAction.PRIVACY_GUIDE -> showPrivacyGuide = true
                                 RecommendationAction.CACHE -> showCacheGuide = true
-                                RecommendationAction.PERMISSIONS_LESSON -> {
-                                    selectedTab = 1; libraryCategory = 5; libraryTopic = 0
-                                }
+                                RecommendationAction.PERMISSIONS_LESSON -> openRecommendationLesson(5, 0)
                                 RecommendationAction.APPS_SETTINGS -> launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS))
                                 RecommendationAction.STORAGE_SETTINGS -> launchSettings(context, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
                                 RecommendationAction.WIFI_SETTINGS -> launchSettings(context, Intent(Settings.ACTION_WIFI_SETTINGS))
                                 RecommendationAction.BATTERY_SETTINGS -> launchSettings(context, Intent("android.intent.action.POWER_USAGE_SUMMARY"))
-                                RecommendationAction.BATTERY_LESSON -> {
-                                    selectedTab = 1; libraryCategory = 3; libraryTopic = 0
+                                RecommendationAction.BATTERY_LESSON -> openRecommendationLesson(3, 0)
+                                RecommendationAction.RAM_LESSON -> openRecommendationLesson(4, 0)
+                                RecommendationAction.SCAN -> { returnOrigin = FoniWiseReturnOrigin.RECOMMENDATIONS; selectedTab = 3 }
+                                RecommendationAction.TESTS -> { pendingCheckId = null; showPhoneTests = true }
+                                RecommendationAction.TOUCH_CHECK, RecommendationAction.DISPLAY_CHECK,
+                                RecommendationAction.SENSORS_CHECK, RecommendationAction.MULTITOUCH_CHECK,
+                                RecommendationAction.MIC_CHECK -> {
+                                    pendingCheckId = recommendationCheckId(action); showPhoneTests = true
                                 }
-                                RecommendationAction.RAM_LESSON -> {
-                                    selectedTab = 1; libraryCategory = 4; libraryTopic = 0
-                                }
-                                RecommendationAction.SCAN -> selectedTab = 3
-                                RecommendationAction.TESTS -> showPhoneTests = true
                             }
                         }
                     )
@@ -662,13 +694,27 @@ private fun SafeguardScreen(
             onSettings = { launchSettings(context, Intent(Settings.ACTION_SETTINGS)) })
     } else if (showAutonomy) {
         FoniWiseAutonomyPage(en = helpEnglish, session = phoneSession.autonomy,
-            onBack = { showAutonomy = false }, onLesson = {
+            onBack = {
+                showAutonomy = false
+                if (autonomyFromTests) { autonomyFromTests = false; showPhoneTests = true }
+            }, onLesson = {
+                autonomyReturnTab = selectedTab
+                returnOrigin = FoniWiseReturnOrigin.AUTONOMY
                 showAutonomy = false; selectedTab = 1; libraryCategory = 3; libraryTopic = 0
             }, onSettings = { launchSettings(context, Intent(it)) })
     } else if (showPhoneTests) {
-        FoniWisePhoneTestsPage(english = helpEnglish, session = phoneSession, onBack = { showPhoneTests = false },
-            onAutonomy = { showPhoneTests = false; selectedTab = 2; showAutonomy = true },
-            onAnalyze = { showPhoneTests = false; selectedTab = 2; recommendationCategory = null })
+        FoniWisePhoneTestsPage(english = helpEnglish, session = phoneSession,
+            initialCheckId = pendingCheckId, onInitialCheckConsumed = { pendingCheckId = null },
+            onBack = { pendingCheckId = null; showPhoneTests = false },
+            onAutonomy = { showPhoneTests = false; autonomyFromTests = true; showAutonomy = true },
+            onAnalyze = {
+                showPhoneTests = false; returnOrigin = null
+                if (showSecondHandGuide) {
+                    pageStateHolder.removeState("second-hand-guide"); showSecondHandGuide = false
+                }
+                if (selectedTab != 2) recommendationCategory = null
+                selectedTab = 2
+            })
     } else if (showPrivacyGuide) {
         FoniWisePrivacyGuide(en = helpEnglish, scan = report, onBack = { showPrivacyGuide = false },
             onSettings = { launchSettings(context, Intent(it)) }, onApp = { openAppDetails(context, it) })
@@ -689,7 +735,6 @@ private fun SafeguardScreen(
     } else if (showSecuritySteps) {
         SecurityStepsPage(
             english = helpEnglish,
-            onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showSecuritySteps = false },
             onSettings = { step ->
                 val action = when (step) {
@@ -714,7 +759,6 @@ private fun SafeguardScreen(
             adviceRo = "Dacă cineva îți cere un cod bancar sau să transferi urgent bani, închide apelul și contactează instituția prin numărul din aplicația oficială sau de pe card. Dacă ai introdus deja date sensibile, schimbă parola prin canalul oficial și contactează imediat banca atunci când sunt implicate date bancare. Nu instala aplicații de control la distanță la cererea unui apelant necunoscut.",
             adviceEn = "If someone asks for a banking code or an urgent transfer, end the call and contact the institution using the number in its official app or on your card. If you already shared sensitive information, change the password through the official channel and contact your bank immediately if banking data is involved. Never install remote-control apps at an unknown caller's request.",
             english = helpEnglish,
-            onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showFraudGuide = false },
             onSettings = null
         )
@@ -731,7 +775,6 @@ private fun SafeguardScreen(
             adviceRo = "Exemplu: dacă o aplicație de lanternă cere microfonul, întreabă-te ce funcție îl justifică. Pentru cameră și microfon verifică dacă sunt necesare; pentru locație poți alege accesul doar în timpul folosirii, dacă Android oferă opțiunea; pentru contacte și notificări verifică dacă recunoști motivul. Nu dezactiva la întâmplare permisiuni necesare funcționării.",
             adviceEn = "Example: if a flashlight app asks for microphone access, consider which feature needs it. Review camera and microphone access; for location, choose while-in-use access when Android offers it; for contacts and notifications, check whether the reason makes sense. Do not randomly disable permissions needed for an app to work.",
             english = helpEnglish,
-            onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showPermissionsGuide = false },
             onSettings = {
                 launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS))
@@ -750,7 +793,6 @@ private fun SafeguardScreen(
             adviceRo = "Curăță cache-ul doar dacă o aplicație ocupă prea mult spațiu sau nu funcționează corect. Începe cu aplicația care are problema și verifică spațiul liber după aceea. Nu este necesar să ștergi cache-ul tuturor aplicațiilor în fiecare zi. Aplicația poate crea din nou fișiere temporare la următoarea utilizare, iar unele imagini sau fișiere vor trebui descărcate din nou, folosind date mobile dacă nu ești conectat la Wi-Fi. Spațiul eliberat poate fi temporar.",
             adviceEn = "Clear cache only when an app uses too much storage or is not working correctly. Start with the affected app and check available storage afterward. You do not need to clear every app's cache each day. The app may recreate temporary files, and some images or files may need to download again, using mobile data if you are not on Wi-Fi. Freed space may be temporary.",
             english = helpEnglish,
-            onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showCacheGuide = false },
             onSettings = { launchSettings(context, Intent(Settings.ACTION_APPLICATION_SETTINGS)) },
             cacheGuide = true
@@ -768,7 +810,6 @@ private fun SafeguardScreen(
             adviceRo = "Rulează verificarea după instalarea unei aplicații noi sau când observi un comportament neobișnuit. Dacă apare o permisiune pe care nu o înțelegi, deschide detaliile aplicației în setările Android și verifică dacă are nevoie de ea. Nu elimina permisiuni la întâmplare: unele sunt necesare funcționării aplicației.",
             adviceEn = "Run a check after installing a new app or if your phone behaves unexpectedly. If a permission seems unfamiliar, open that app’s details in Android settings and decide whether it needs the access. Do not remove permissions at random: some are needed for the app to work.",
             english = helpEnglish,
-            onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showHelp = false }
         )
     } else if (showUpdateInfo) {
@@ -784,7 +825,6 @@ private fun SafeguardScreen(
             adviceRo = "Verifică periodic actualizările oferite de producător. Dacă nu se deschide pagina dedicată, caută «Actualizare software» în Setările Android.",
             adviceEn = "Check periodically for updates from your manufacturer. If the dedicated page does not open, look for Software update in Android Settings.",
             english = helpEnglish,
-            onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showUpdateInfo = false },
             onSettings = {
                 launchSettings(context, Intent(Settings.ACTION_SETTINGS))
@@ -808,7 +848,6 @@ private fun SafeguardScreen(
                 "Android reports memory pressure. If your phone is slow, close only apps you no longer need and see whether the problem continues. Restarting the phone may help if it remains slow."
                 else if (!hasValidRamReading(memorySnapshot)) "RAM readings are unavailable right now. Tap Refresh RAM to try again. FoniWise cannot assess memory pressure without a valid reading." else "Android is not currently reporting critically low memory. If your phone works well, there is no need to close apps just to show more free RAM. Refresh the reading if you notice slowdowns.",
             english = helpEnglish,
-            onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showRamInfo = false }
         )
     } else if (showBatteryGuide) {
@@ -824,7 +863,6 @@ private fun SafeguardScreen(
             adviceRo = "Dacă ai nevoie de autonomie suplimentară, caută în Setări → Baterie opțiunea Economisire energie. Poate reduce activitatea în fundal și unele funcții. Activeaz-o când ai baterie puțină sau nu poți încărca telefonul; dezactiveaz-o dacă limitează funcții de care ai nevoie. Nu restricționa aplicații importante fără să înțelegi efectele.",
             adviceEn = "If you need longer battery life, look for Power saving in Settings → Battery. It may limit background activity and some features. Enable it when charge is low or charging is unavailable; turn it off if it limits features you need. Do not restrict important apps without understanding the effects.",
             english = helpEnglish,
-            onLanguageChange = { chooseLanguage(it) },
             onDismiss = { showBatteryGuide = false },
             onSettings = {
                 launchSettings(context, Intent("android.intent.action.POWER_USAGE_SUMMARY"))
@@ -1449,7 +1487,6 @@ private fun CacheGuideSteps(english: Boolean) {
 @Composable
 private fun SecurityStepsPage(
     english: Boolean,
-    onLanguageChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSettings: (Int) -> Unit
 ) {
@@ -1501,22 +1538,6 @@ private fun SecurityStepsPage(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(if (english) "Step ${step + 1} of 3" else "Pasul ${step + 1} din 3",
                     color = green, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                    listOf(false to "RO", true to "EN").forEach { (isEnglish, label) ->
-                        val selected = english == isEnglish
-                        FoniWiseNeonSurface(
-                            active = selected,
-                            onClick = { onLanguageChange(isEnglish) },
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (selected) green else Color(0xFFF0F7EE),
-                            border = BorderStroke(1.dp, if (selected) green else Color(0xFFC5E9B6)),
-                            modifier = Modifier.padding(horizontal = 3.dp)
-                        ) {
-                            Text(label, modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp),
-                                color = if (selected) Color.White else navy, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
             }
         },
         text = {
@@ -1589,7 +1610,6 @@ private fun SafeguardInfoPage(
     adviceRo: String,
     adviceEn: String,
     english: Boolean,
-    onLanguageChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSettings: (() -> Unit)? = null,
     cacheGuide: Boolean = false
@@ -1598,26 +1618,6 @@ private fun SafeguardInfoPage(
         pageTitle = if (english) titleEn else titleRo,
         english = english,
         onBack = onDismiss,
-        header = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                    listOf(false to "RO", true to "EN").forEach { (isEnglish, label) ->
-                        val selected = english == isEnglish
-                        FoniWiseNeonSurface(
-                            active = selected,
-                            onClick = { onLanguageChange(isEnglish) },
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (selected) green else Color(0xFFF0F7EE),
-                            border = BorderStroke(1.dp, if (selected) green else Color(0xFFC5E9B6)),
-                            modifier = Modifier.padding(horizontal = 3.dp)
-                        ) {
-                            Text(label, modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp),
-                                color = if (selected) Color.White else navy, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(color = paleGreen, shape = RoundedCornerShape(16.dp)) {
@@ -2053,7 +2053,8 @@ private val detailedLessons = mapOf(
 )
 
 @Composable
-private fun EducationalLibrary(english: Boolean, category: Int, topic: Int, onCategory: (Int) -> Unit, onTopic: (Int) -> Unit) {
+private fun EducationalLibrary(english: Boolean, category: Int, topic: Int, onCategory: (Int) -> Unit, onTopic: (Int) -> Unit,
+    onBack: () -> Unit, contextualBack: FoniWiseReturnOrigin?) {
     var query by rememberSaveable { mutableStateOf("") }
     var advanced by rememberSaveable(category, topic) { mutableStateOf(false) }
     val entry = educationEntries.getOrNull(category)
@@ -2083,9 +2084,13 @@ private fun EducationalLibrary(english: Boolean, category: Int, topic: Int, onCa
             }
         }
     } else {
-        FoniWiseNeonTextButton(onClick = { if (topic >= 0) onTopic(-1) else onCategory(-1) }) {
+        FoniWiseNeonTextButton(onClick = onBack) {
             Icon(Icons.Filled.ArrowBack, contentDescription = null)
-            Text(if (english) "Back" else "Înapoi")
+            Text(when (contextualBack) {
+                FoniWiseReturnOrigin.RECOMMENDATIONS -> if (english) "Back to recommendations" else "Înapoi la recomandări"
+                FoniWiseReturnOrigin.AUTONOMY -> if (english) "Back to battery life assistant" else "Înapoi la asistentul pentru autonomie"
+                null -> if (english) "Back" else "Înapoi"
+            })
         }
         Text(if (english) entry.en[0] else entry.ro[0], style = MaterialTheme.typography.titleLarge, color = navy)
         if (lesson == null) {

@@ -3,7 +3,15 @@ package com.safeguard.android
 import java.util.Locale
 
 internal enum class RecommendationCategory { BATTERY, PERFORMANCE, CONNECTIVITY, SECURITY, BACKUP }
-internal enum class RecommendationAction { AUTONOMY, PERFORMANCE, BACKUP, SECURITY_STEPS, CACHE, PERMISSIONS_LESSON, APPS_SETTINGS, STORAGE_SETTINGS, WIFI_SETTINGS, BATTERY_SETTINGS, SCAN, TESTS, BATTERY_LESSON, RAM_LESSON, PRIVACY_GUIDE, PHONE_GUIDE, BACKUP_LESSON, RESET_LESSON }
+internal enum class RecommendationAction { AUTONOMY, PERFORMANCE, BACKUP, SECURITY_STEPS, CACHE, PERMISSIONS_LESSON, APPS_SETTINGS, STORAGE_SETTINGS, WIFI_SETTINGS, BATTERY_SETTINGS, SCAN, TESTS, BATTERY_LESSON, RAM_LESSON, PRIVACY_GUIDE, PHONE_GUIDE, BACKUP_LESSON, RESET_LESSON, TOUCH_CHECK, DISPLAY_CHECK, SENSORS_CHECK, MULTITOUCH_CHECK, MIC_CHECK }
+internal fun recommendationCheckId(action: RecommendationAction): Int? = when (action) {
+    RecommendationAction.TOUCH_CHECK -> 0
+    RecommendationAction.DISPLAY_CHECK -> 1
+    RecommendationAction.SENSORS_CHECK -> 4
+    RecommendationAction.MULTITOUCH_CHECK -> 5
+    RecommendationAction.MIC_CHECK -> 11
+    else -> null
+}
 internal enum class RecommendationPriority { SAFETY, REVIEW, INFORMATION, LIMITED }
 internal data class RecommendationDeviceReadings(val lowMemory: Boolean?, val totalBytes: Long?, val availableBytes: Long?)
 internal data class RecommendationItem(
@@ -299,32 +307,38 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
         rr(en, "Ecran tactil", "Touchscreen"),
         rr(en, "Zone detectate: ", "Detected areas: ") + touch.count + "/48. " + (touch.touchTrace?.let { rr(en, "Marcaje orientative de discontinuitate: ", "Indicative discontinuity markers: ") + it.gaps + "." } ?: ""),
         rr(en, "Zonele neatinse și pauzele din glisare nu dovedesc pixeli tactili defecți; folia și gesturile de sistem pot influența rezultatul.", "Untouched areas and drag pauses do not prove faulty touch pixels; a protector and system gestures may affect results."),
-        rr(en, "Dacă dificultatea persistă în utilizarea obișnuită, curăță delicat ecranul, verifică folia și solicită service dacă aceeași zonă nu răspunde repetat.", "If difficulty persists in ordinary use, gently clean the screen, check the protector and seek service if the same area repeatedly fails to respond."))
+        rr(en, "Dacă dificultatea persistă în utilizarea obișnuită, curăță delicat ecranul, verifică folia și solicită service dacă aceeași zonă nu răspunde repetat.", "If difficulty persists in ordinary use, gently clean the screen, check the protector and seek service if the same area repeatedly fails to respond."), RecommendationAction.TOUCH_CHECK,
+        rr(en, "Repetă opțional glisarea normală în aceleași zone, fără apăsare excesivă; compară observațiile și partajează noul raport.", "Optionally repeat a normal drag over the same areas without excessive pressure; compare observations and share the new report."))
     val display = e(1)
     if (display != null && phoneCheckStatus(1, display) == PhoneCheckStatus.REVIEW) add("display", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Afișaj", "Display"), rr(en, "Ai înregistrat o posibilă anomalie vizuală.", "You recorded a possible visual anomaly."),
         rr(en, "Observația manuală nu confirmă cauza și nu măsoară fiecare pixel.", "Manual observation does not confirm the cause or measure every pixel."),
-        rr(en, "Verifică dacă semnul este vizibil și în alte aplicații după curățare delicată. Dacă persistă, solicită o evaluare de service.", "Check whether the mark is visible in other apps after gentle cleaning. If it persists, seek professional assessment."))
+        rr(en, "Verifică dacă semnul este vizibil și în alte aplicații după curățare delicată. Dacă persistă, solicită o evaluare de service.", "Check whether the mark is visible in other apps after gentle cleaning. If it persists, seek professional assessment."), RecommendationAction.DISPLAY_CHECK,
+        rr(en, "Reverifică aceleași culori la o luminozitate confortabilă; notează dacă semnul persistă și partajează noul raport.", "Review the same colors at comfortable brightness; note whether the mark persists and share the new report."))
     val sensors = e(4)?.takeIf { it.attempted }
     if (sensors != null && sensors.available > 0 && sensors.count < sensors.available) add("sensors", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Senzori", "Sensors"), rr(en, "Reacții observate: ", "Observed responses: ") + sensors.count + "/" + sensors.available,
         rr(en, "Poziția, lumina sau lipsa unei mișcări potrivite pot afecta reacția; citirile nu certifică calibrarea.", "Position, light or unsuitable motion may affect response; readings do not certify calibration."),
-        rr(en, "Dacă o funcție dependentă de senzori nu merge normal, verifică dacă husa sau folia acoperă zona senzorilor. Nu utiliza magneți puternici.", "If a sensor-dependent feature does not work normally, check whether a case or protector covers the sensor area. Do not use strong magnets."))
+        rr(en, "Dacă o funcție dependentă de senzori nu merge normal, verifică dacă husa sau folia acoperă zona senzorilor. Nu utiliza magneți puternici.", "If a sensor-dependent feature does not work normally, check whether a case or protector covers the sensor area. Do not use strong magnets."), RecommendationAction.SENSORS_CHECK,
+        rr(en, "Urmează instrucțiunile fiecărui senzor disponibil, în condiții comparabile; nu forța reacția. Partajează noul raport.", "Follow the instructions for each available sensor under comparable conditions; do not force a response. Share the new report."))
     val multi = e(5)
     if (multi?.count == 1) add("multitouch", RecommendationCategory.PERFORMANCE, RecommendationPriority.LIMITED,
         "Multitouch", rr(en, "A fost observată o singură atingere simultană.", "One simultaneous touch was observed."),
         rr(en, "Nu cunoaștem limita maximă reală a ecranului din această observație.", "This observation does not establish the screen's true maximum."),
-        rr(en, "Dacă gesturile cu două degete nu funcționează, verifică dacă aplicația le acceptă și dacă gesturile Android le interceptează.", "If two-finger gestures do not work, check whether the app supports them and whether Android gestures intercept them."))
+        rr(en, "Dacă gesturile cu două degete nu funcționează, verifică dacă aplicația le acceptă și dacă gesturile Android le interceptează.", "If two-finger gestures do not work, check whether the app supports them and whether Android gestures intercept them."), RecommendationAction.MULTITOUCH_CHECK,
+        rr(en, "Repetă opțional gestul cu două degete în zona de test, fără presiune excesivă. Compară numărul observat și partajează noul raport.", "Optionally repeat the two-finger gesture in the check area without excessive pressure. Compare the observed count and share the new report."))
     val mic = e(11)?.takeIf { it.attempted && !it.permissionDenied && !it.mediaError }
     val audio = mic?.audioSummary
     if (audio != null && audio.samples > 0 && audio.fullScaleSamples in 1..audio.samples) add("mic-clipping", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Microfon", "Microphone"), rr(en, "Eșantioane la limita digitală: ", "Full-scale samples: ") + audio.fullScaleSamples + "/" + audio.samples,
         rr(en, "Poate exista saturație digitală, dar nu cunoaștem sensibilitatea calibrată sau cauza.", "Digital clipping may be present, but calibrated sensitivity and cause are unknown."),
-        rr(en, "În vorbirea obișnuită păstrează o distanță normală și evită acoperirea microfonului. Nu provoca sunete puternice pentru test.", "When speaking normally, keep a normal distance and avoid covering the microphone. Do not generate loud sounds for testing."))
+        rr(en, "În vorbirea obișnuită păstrează o distanță normală și evită acoperirea microfonului. Nu provoca sunete puternice pentru test.", "When speaking normally, keep a normal distance and avoid covering the microphone. Do not generate loud sounds for testing."), RecommendationAction.MIC_CHECK,
+        rr(en, "Repetă opțional o captură locală scurtă cu voce normală și aceeași distanță, numai cu acordul tău. Compară observațiile și partajează noul raport, nu sunetul.", "Optionally repeat a short local recording with normal speech and the same distance, only with your consent. Compare observations and share the new report, not audio."))
     else if (mic != null && microphoneCheckStatus(mic) == PhoneCheckStatus.REVIEW) add("mic-review", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Microfon", "Microphone"), rr(en, "Ai înregistrat o posibilă problemă audio.", "A possible audio issue was recorded."),
         rr(en, "Profilul audio, accesoriile și mediul pot influența sunetul.", "Audio profile, accessories and surroundings may affect sound."),
-        rr(en, "Verifică accesoriile audio și comutatorul Android al microfonului. Dacă problema persistă în aplicații diferite, solicită service.", "Check audio accessories and Android's microphone toggle. If the issue persists across different apps, seek service."))
+        rr(en, "Verifică accesoriile audio și comutatorul Android al microfonului. Dacă problema persistă în aplicații diferite, solicită service.", "Check audio accessories and Android's microphone toggle. If the issue persists across different apps, seek service."), RecommendationAction.MIC_CHECK,
+        rr(en, "Dacă este util, repetă testul la volum confortabil, cu acord explicit pentru microfon. Compară observația și partajează noul raport, nu sunetul.", "If useful, repeat the check at comfortable volume with explicit microphone consent. Compare the observation and share the new report, not audio."))
     if (scan != null) {
         val special = scan.specialAccess.size
         val sensitive = scan.permissionApps.size

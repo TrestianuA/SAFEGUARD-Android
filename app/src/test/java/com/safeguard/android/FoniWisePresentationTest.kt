@@ -63,4 +63,24 @@ class FoniWisePresentationTest {
             assertNull(foniWiseScanNotice(phase.name, false, true))
         }
     }
+
+    @Test fun recommendationPagesHaveIndependentKeys() {
+        val categories = RecommendationCategory.values().map { foniWisePageKey(2, 0, 0, false, it) }
+        val root = foniWisePageKey(2, -1, -1, false)
+        assertEquals(6, (categories + root).toSet().size)
+        assertEquals(categories.first(), foniWisePageKey(2, -1, -1, false, RecommendationCategory.BATTERY))
+        assertNotEquals(categories.first(), foniWisePageKey(2, 0, 0, true, RecommendationCategory.BATTERY))
+    }
+
+    @Test fun contextualReturnOnlyAppliesToExplicitDestinations() {
+        val recommendations = FoniWiseReturnOrigin.RECOMMENDATIONS
+        val autonomy = FoniWiseReturnOrigin.AUTONOMY
+        assertEquals(recommendations, foniWiseContextualReturn(1, recommendations))
+        assertEquals(recommendations, foniWiseContextualReturn(3, recommendations))
+        assertEquals(autonomy, foniWiseContextualReturn(1, autonomy))
+        assertNull(foniWiseContextualReturn(3, autonomy))
+        assertNull(foniWiseContextualReturn(1, null))
+        assertNull(foniWiseContextualReturn(0, recommendations))
+    }
+
 }
