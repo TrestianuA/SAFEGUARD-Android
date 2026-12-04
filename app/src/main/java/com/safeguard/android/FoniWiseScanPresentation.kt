@@ -17,6 +17,19 @@ internal enum class ScanAppGroup(val ro: String, val en: String) {
     NOTIFICATIONS("Doar notificări", "Notifications only"),
     SPECIAL("Accesări speciale", "Special access");
     fun label(en: Boolean) = if (en) this.en else ro
+    // Explicit navigation titles; compact labels remain in per-app summaries.
+    fun title(en: Boolean): String = when (this) {
+        MULTIPLE -> if (en) "Apps with multiple permissions" else "Aplicații cu mai multe permisiuni"
+        LOCATION -> if (en) "Apps with location access" else "Aplicații cu acces la locație"
+        CAMERA -> if (en) "Apps with camera or microphone access" else "Aplicații cu acces la cameră sau microfon"
+        NEARBY -> if (en) "Apps with Bluetooth and nearby device access" else "Aplicații cu acces la Bluetooth și dispozitive din apropiere"
+        FILES -> if (en) "Apps with access to files, photos, contacts or calendar" else "Aplicații cu acces la fișiere, fotografii, contacte sau calendar"
+        COMMUNICATION -> if (en) "Apps with access to calls or messages" else "Aplicații cu acces la apeluri sau mesaje"
+        ACTIVITY -> if (en) "Apps with access to physical activity information or body sensors" else "Aplicații cu acces la informații despre activitatea fizică sau la senzori corporali"
+        OTHER -> if (en) "Apps with other permissions" else "Aplicații cu alte permisiuni"
+        NOTIFICATIONS -> if (en) "Apps with permission only to show notifications" else "Aplicații cu permisiune doar pentru afișarea notificărilor"
+        SPECIAL -> if (en) "Apps with special access" else "Aplicații cu accesări speciale"
+    }
 }
 internal data class ScanPermissionText(val group: ScanAppGroup, val ro: String, val en: String, val roDetail: String, val enDetail: String) {
     fun label(en: Boolean) = if (en) this.en else ro

@@ -14,6 +14,15 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,19 +79,32 @@ internal fun ScanGroupOverview(en: Boolean, report: ScanReport, onGroup: (ScanAp
     }
 }
 
+private fun scanGroupIcon(group: ScanAppGroup): androidx.compose.ui.graphics.vector.ImageVector = when (group) {
+    ScanAppGroup.MULTIPLE -> Icons.Filled.Layers
+    ScanAppGroup.LOCATION -> Icons.Filled.LocationOn
+    ScanAppGroup.CAMERA -> Icons.Filled.CameraAlt
+    ScanAppGroup.NEARBY -> Icons.Filled.Bluetooth
+    ScanAppGroup.FILES -> Icons.Filled.Folder
+    ScanAppGroup.COMMUNICATION -> Icons.Filled.Phone
+    ScanAppGroup.ACTIVITY -> Icons.Filled.MonitorHeart
+    ScanAppGroup.OTHER -> Icons.Filled.Settings
+    ScanAppGroup.NOTIFICATIONS -> Icons.Filled.Notifications
+    ScanAppGroup.SPECIAL -> Icons.Filled.Security
+}
+
 @Composable
 internal fun ScanGroupTile(en: Boolean, group: ScanAppGroup, count: Int, onClick: () -> Unit) {
     FoniWiseNeonCard(onClick = onClick, modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = scanPale), shape = RoundedCornerShape(16.dp)) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(if (group == ScanAppGroup.SPECIAL) Icons.Filled.Security else Icons.Filled.Apps,
+            Icon(scanGroupIcon(group),
                 contentDescription = null, tint = scanGreen, modifier = Modifier.size(26.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(group.label(en), fontWeight = FontWeight.Bold, color = scanNavy)
+                Text(group.title(en), fontWeight = FontWeight.Bold, color = scanNavy)
                 Text(sl(en, "$count aplicații", "$count apps"), style = MaterialTheme.typography.bodySmall, color = scanNavy)
-                if (group == ScanAppGroup.NOTIFICATIONS) Text(sl(en, "Pot afișa notificări proprii; acest acces nu permite citirea notificărilor altor aplicații.",
-                    "Can show their own notifications; this access does not allow reading other apps' notifications."),
+                if (group == ScanAppGroup.NOTIFICATIONS) Text(sl(en, "Dintre permisiunile verificate, este raportată doar afișarea notificărilor proprii. Această permisiune nu permite citirea notificărilor altor aplicații. Accesările speciale sunt prezentate separat.",
+                    "Of the checked permissions, only posting their own notifications is reported. This permission does not allow reading other apps' notifications. Special access is shown separately."),
                     style = MaterialTheme.typography.bodySmall, color = scanNavy)
             }
             Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = scanGreen)
@@ -112,7 +134,7 @@ internal fun ScanGroupPage(en: Boolean, report: ScanReport, group: ScanAppGroup,
                 FoniWiseNeonIconButton(onClick = onBack) {
                     Icon(Icons.Filled.ArrowBack, contentDescription = sl(en, "Înapoi", "Back"), tint = Color.White)
                 }
-                Text(group.label(en), Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
+                Text(group.title(en), Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
             }
         }
         LazyColumn(state = state, modifier = Modifier.fillMaxSize(),

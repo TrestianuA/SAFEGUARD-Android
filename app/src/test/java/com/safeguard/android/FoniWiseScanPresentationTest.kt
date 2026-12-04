@@ -53,4 +53,16 @@ class FoniWiseScanPresentationTest {
         assertEquals("Unavailable", scanInstallDate(-1, true))
         assertTrue(report(emptyList()).appInstallInfo.isEmpty())
     }
+    @Test fun groupNavigationTitlesAreExplicitBilingualAndKeepCompactSummaries() {
+        val groups = ScanAppGroup.values()
+        assertEquals(10, groups.size)
+        assertTrue(groups.all { it.title(false).startsWith("Aplicații cu ") && it.title(true).startsWith("Apps with ") })
+        assertEquals(10, groups.map { it.title(false) }.toSet().size)
+        assertEquals(10, groups.map { it.title(true) }.toSet().size)
+        assertEquals("Aplicații cu acces la cameră sau microfon", ScanAppGroup.CAMERA.title(false))
+        assertEquals("Apps with camera or microphone access", ScanAppGroup.CAMERA.title(true))
+        assertEquals("Locație", ScanAppGroup.LOCATION.label(false))
+        assertEquals("Location", ScanAppGroup.LOCATION.label(true))
+    }
+
 }
