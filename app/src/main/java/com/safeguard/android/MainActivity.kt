@@ -81,12 +81,20 @@ class MainActivity : ComponentActivity() {
         phoneSession.interruptAttempt()
         setContent {
             FoniWiseTheme {
-                SafeguardScreen(
-                    notificationAccess.value,
-                    events.value,
-                    ::refreshNotifications,
-                    phoneSession
-                )
+                // Keep the native branded launch drawable behind an opaque Compose root.
+                // Pages retain their own colors and layout; transparent areas must never
+                // expose the launch logo. Propagate the original viewport constraints.
+                Box(
+                    modifier = Modifier.fillMaxSize().background(Color.White),
+                    propagateMinConstraints = true
+                ) {
+                    SafeguardScreen(
+                        notificationAccess.value,
+                        events.value,
+                        ::refreshNotifications,
+                        phoneSession
+                    )
+                }
             }
         }
     }
