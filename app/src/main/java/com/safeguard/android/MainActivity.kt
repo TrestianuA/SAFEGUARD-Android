@@ -619,7 +619,7 @@ private fun SafeguardScreen(
                             scanGroup = ScanAppGroup.SPECIAL; scanAppPackage = null
                         }
                     }
-                    Section(if (helpEnglish) "Granted sensitive permissions" else "Permisiuni sensibile acordate", if (helpEnglish) "Some permissions are necessary for apps to function normally." else "Unele permisiuni sunt necesare pentru funcționarea normală a aplicațiilor.")
+                    Section(if (helpEnglish) "Granted sensitive permissions" else "Permisiuni sensibile acordate", if (helpEnglish) "Some permissions are necessary for apps to function normally. This check covers visible apps that are not part of the system, excluding FoniWise itself." else "Unele permisiuni sunt necesare pentru funcționarea normală a aplicațiilor. Această verificare privește aplicațiile vizibile care nu fac parte din sistem, cu excepția FoniWise.")
                     FoniWiseNeonOutlinedButton(onClick = {
                         selectedTab = 1
                                 libraryCategory = 5
@@ -911,7 +911,7 @@ private fun SafeguardScreen(
         AlertDialog(
             onDismissRequest = { showConsent = false },
             title = { Text(if (helpEnglish) "Consent for local scan" else "Acord pentru scanarea locală") },
-            text = { Text(if (helpEnglish) "FoniWise will locally check visible apps, granted permissions and certain special access settings, and read available installation/update dates, version, category, description, installer and app status/type for reported apps. App icons are loaded from Android. Your app inventory is sensitive; the report stays in memory and is not transmitted or saved. Continue?" else "FoniWise va verifica local aplicațiile vizibile, permisiunile acordate și unele setări de acces special și va citi datele disponibile de instalare/actualizare, versiunea, categoria, descrierea, instalatorul și starea/tipul aplicațiilor raportate. Pictogramele sunt preluate din Android. Inventarul aplicațiilor este sensibil; raportul rămâne în memorie, fără transmitere sau salvare. Continui?") },
+            text = { Text(if (helpEnglish) "FoniWise will locally check visible apps, granted permissions of apps that are not part of the system (excluding FoniWise itself), and certain special access settings, and read available installation/update dates, version, category, description, installer and app status/type for reported apps. App icons are loaded from Android. Your app inventory is sensitive; the report stays in memory and is not transmitted or saved. Continue?" else "FoniWise va verifica local aplicațiile vizibile, permisiunile acordate aplicațiilor care nu fac parte din sistem (cu excepția FoniWise) și unele setări de acces special și va citi datele disponibile de instalare/actualizare, versiunea, categoria, descrierea, instalatorul și starea/tipul aplicațiilor raportate. Pictogramele sunt preluate din Android. Inventarul aplicațiilor este sensibil; raportul rămâne în memorie, fără transmitere sau salvare. Continui?") },
             confirmButton = {
                 FoniWiseNeonTextButton(onClick = { scanConsent = true; showConsent = false; startScan() }) { Text(if (helpEnglish) "Accept and scan" else "Accept și scanează") }
             },

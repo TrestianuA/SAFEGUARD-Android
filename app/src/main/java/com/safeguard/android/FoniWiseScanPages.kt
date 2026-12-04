@@ -231,8 +231,8 @@ internal fun ScanAppDetailContent(en: Boolean, row: ScanAppRow, install: ScanIns
         }
     }
     Text(sl(en, "Ce poate accesa aplicația?", "What can the app access?"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scanNavy)
-    if (row.permissions.isEmpty()) Text(sl(en, "Nu au fost raportate permisiuni din lista verificată pentru această aplicație. Alte accesări pot exista.",
-        "No permissions from the checked list were reported for this app. Other access may exist."), color = scanNavy)
+    if (row.permissions.isEmpty()) Text(sl(en, "Nu au fost raportate permisiuni din lista verificată pentru această aplicație. Verificarea nu include aplicațiile de sistem sau FoniWise și poate fi incompletă. Alte accesări pot exista.",
+        "No permissions from the checked list were reported for this app. This check excludes system apps and FoniWise itself and may be incomplete. Other access may exist."), color = scanNavy)
     row.permissions.forEach { label ->
         val entry = scanPermissionTexts[label]
         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
