@@ -448,9 +448,16 @@ internal fun recommendationTitle(en: Boolean, c: RecommendationCategory): String
 
 // Optional routes chosen by the user, independent of available evidence.
 // They do not create findings, new measurements, automatic actions or a diagnosis.
+internal enum class RecommendationPathIcon { MEMORY, STORAGE, TEMPERATURE, APPS, NETWORK, FILES, ACCESS }
+internal data class RecommendationPathEntry(val title: String, val description: String, val icon: RecommendationPathIcon? = null)
+internal data class RecommendationPathDetail(
+    val explanationTitle: String, val causes: List<RecommendationPathEntry>,
+    val steps: List<RecommendationPathEntry>, val verificationTitle: String,
+    val checks: List<String>, val warning: String, val actionLabel: String
+)
 internal data class RecommendationPracticalPath(
     val title: String, val explanation: String, val advice: String, val verification: String,
-    val action: RecommendationAction
+    val action: RecommendationAction, val detail: RecommendationPathDetail? = null
 )
 internal fun batteryPracticalPaths(en: Boolean): List<RecommendationPracticalPath> = listOf(
     RecommendationPracticalPath(
@@ -474,24 +481,118 @@ internal fun batteryPracticalPaths(en: Boolean): List<RecommendationPracticalPat
 internal fun performancePracticalPaths(en: Boolean): List<RecommendationPracticalPath> = listOf(
     RecommendationPracticalPath(
         rr(en, "Telefonul răspunde lent", "The phone responds slowly"),
-        rr(en, "Încetinirea poate ține de aplicații, memorie, stocare, temperatură sau chiar conexiune. Testul controlat măsoară o sarcină scurtă, nu viteza tuturor aplicațiilor.", "Slow response can involve apps, memory, storage, temperature or even connectivity. The controlled check measures a short task, not the speed of every app."),
-        rr(en, "Salvează lucrul și verifică dacă problema apare într-o singură aplicație sau în mai multe. Consultă citirile RAM și stocare; schimbă un singur lucru. Nu utiliza acceleratoare RAM și nu forța închiderea serviciilor esențiale.", "Save your work and check whether the issue occurs in one app or several. Review RAM and storage readings; change one thing. Do not use RAM boosters or force-stop essential services."),
-        rr(en, "Repetă aceeași activitate obișnuită în condiții similare. Dacă ai actualizat citirile, partajează-le din nou. Nu porni teste solicitante cât timp telefonul este cald.", "Repeat the same ordinary activity under similar conditions. If you refreshed readings, share them again. Do not start demanding checks while the phone is hot."), RecommendationAction.PERFORMANCE),
+        rr(en, "Aplicațiile se deschid greu, tastatura răspunde cu întârziere sau meniurile se blochează? Încearcă să separi problema telefonului de o problemă a unei aplicații sau a conexiunii. Iată cauzele posibile, nu un diagnostic.", "Do apps open slowly, does the keyboard lag, or do menus freeze? Try to distinguish a phone problem from an app or connection problem. Here are possible causes, not a diagnosis."),
+        rr(en, "Începe cu verificări simple, fără să schimbi mai multe lucruri deodată. Salvează întâi ce lucrezi.", "Start with simple checks, without changing several things at once. Save your work first."),
+        rr(en, "După fiecare modificare, încearcă aceeași activitate, în condiții similare. Dacă ai actualizat citirile, folosește butonul «Folosește citirile în recomandări». Testul controlat măsoară o sarcină scurtă, nu viteza tuturor aplicațiilor.", "After each change, try the same activity under similar conditions. If you refreshed readings, use “Use these readings in recommendations”. The controlled check measures a short task, not the speed of every app."), RecommendationAction.PERFORMANCE,
+        RecommendationPathDetail(
+            explanationTitle = rr(en, "De ce poate deveni telefonul lent?", "Why might your phone become slow?"),
+            causes = listOf(
+                RecommendationPathEntry(rr(en, "Memoria RAM", "RAM"), rr(en, "RAM este memoria de lucru folosită de aplicații. Android reutilizează memoria liberă, astfel că o valoare mare a RAM ocupate nu înseamnă automat o problemă. Contează dacă Android semnalează lipsă de memorie.", "RAM is the working memory used by apps. Android reuses free memory, so high RAM usage is not automatically a problem. What matters is whether Android reports low memory."), RecommendationPathIcon.MEMORY),
+                RecommendationPathEntry(rr(en, "Spațiul de stocare", "Storage space"), rr(en, "Când rămâne foarte puțin spațiu, salvarea fișierelor și actualizarea aplicațiilor pot deveni dificile. Spațiul eliberat nu se transformă în RAM.", "When very little space remains, saving files and updating apps can become difficult. Freeing storage does not create more RAM."), RecommendationPathIcon.STORAGE),
+                RecommendationPathEntry(rr(en, "Temperatura", "Temperature"), rr(en, "În timpul jocurilor, filmării sau încărcării, telefonul se poate încălzi. Dacă temperatura crește prea mult, Android poate reduce performanța pentru protecție.", "Gaming, recording video or charging can warm the phone. If temperature rises too far, Android may reduce performance to protect it."), RecommendationPathIcon.TEMPERATURE),
+                RecommendationPathEntry(rr(en, "O anumită aplicație", "A particular app"), rr(en, "Dacă doar o aplicație se blochează, problema poate fi în acea aplicație, nu în întregul telefon.", "If only one app freezes, the issue may be with that app rather than the whole phone."), RecommendationPathIcon.APPS),
+                RecommendationPathEntry(rr(en, "Conexiunea la internet", "Internet connection"), rr(en, "Dacă meniurile funcționează normal, dar paginile web sau videoclipurile se încarcă greu, verifică și conexiunea.", "If menus work normally but websites or videos load slowly, check the connection too."), RecommendationPathIcon.NETWORK)
+            ),
+            steps = listOf(
+                RecommendationPathEntry(rr(en, "Identifică momentul în care apare problema", "Identify when the problem occurs"), rr(en, "Observă dacă întârzierea apare la tastatură, la deschiderea meniurilor sau doar într-o aplicație. Încearcă și o activitate care nu necesită internet.", "Notice whether the delay affects the keyboard, menus or just one app. Also try an activity that does not need internet.")),
+                RecommendationPathEntry(rr(en, "Consultă spațiul liber", "Review free space"), rr(en, "În citirile Android din FoniWise, apasă «Actualizează stocarea». Dacă ai nevoie de spațiu, verifică mai întâi fișierele mari și copiile de siguranță.", "In FoniWise Android readings, tap “Refresh storage”. If you need space, review large files and backups first.")),
+                RecommendationPathEntry(rr(en, "Verifică memoria de lucru", "Check working memory"), rr(en, "Apasă «Actualizează RAM». Dacă Android semnalează lipsă de memorie, închide normal o aplicație nefolosită. Nu închide forțat serviciile esențiale.", "Tap “Refresh RAM”. If Android reports low memory, close one unused app normally. Do not force-stop essential services.")),
+                RecommendationPathEntry(rr(en, "Verifică temperatura", "Check temperature"), rr(en, "Dacă telefonul este neobișnuit de cald, oprește activitățile solicitante și lasă-l să se răcească natural. Nu porni teste solicitante cât timp este cald.", "If the phone is unusually hot, stop demanding activities and let it cool naturally. Do not run demanding checks while hot.")),
+                RecommendationPathEntry(rr(en, "Repornește numai dacă problema persistă", "Restart only if the problem persists"), rr(en, "După ce ai salvat lucrul, o repornire poate rezolva unele probleme temporare. Nu este necesar să resetezi telefonul.", "After saving your work, restarting may resolve some temporary problems. A factory reset is not necessary."))
+            ),
+            verificationTitle = rr(en, "Cum îți dai seama dacă telefonul funcționează mai bine?", "How can you tell if your phone works better?"),
+            checks = listOf(
+                rr(en, "Aplicațiile se deschid mai repede?", "Do apps open faster?"),
+                rr(en, "Tastatura răspunde mai bine?", "Is the keyboard more responsive?"),
+                rr(en, "Meniurile sunt mai fluide?", "Do menus respond more smoothly?"),
+                rr(en, "Blocările apar mai rar?", "Do freezes occur less often?")
+            ),
+            warning = rr(en, "Evită aplicațiile care promit accelerare miraculoasă sau eliberarea automată a RAM. Dacă problema persistă, poți consulta verificările suplimentare FoniWise doar când telefonul nu este cald.", "Avoid apps promising miraculous speed-ups or automatic RAM clearing. If the problem persists, consult additional FoniWise checks only when the phone is not hot."),
+            actionLabel = rr(en, "Verifică memoria și stocarea telefonului", "Check your phone's memory and storage")
+        )),
     RecommendationPracticalPath(
         rr(en, "Nu mai am suficient spațiu", "I am running out of space"),
-        rr(en, "Stocarea păstrează fișiere și aplicații; RAM este memoria de lucru. Mai mult spațiu liber nu înseamnă automat mai multă RAM sau performanță crescută.", "Storage holds files and apps; RAM is working memory. More free storage does not automatically mean more RAM or better performance."),
-        rr(en, "Consultă stocarea Android și identifică personal ce ocupă spațiu. Verifică dacă ai copii de siguranță accesibile înainte de a elimina conținut; nu șterge automat datele aplicațiilor.", "Review Android storage and identify what occupies space yourself. Check that backups are accessible before removing content; do not automatically clear app data."),
-        rr(en, "Actualizează spațiul liber din citirile Android, apoi partajează rezultatul dacă vrei o interpretare nouă. Nu trebuie să pornești testul de scriere.", "Refresh free space in Android readings, then share the result if you want an updated interpretation. You do not need to start the write check."), RecommendationAction.STORAGE_SETTINGS),
+        rr(en, "Dacă nu mai poți salva fotografii, descărca fișiere sau instala actualizări, verifică spațiul liber. Stocarea păstrează datele și după oprirea telefonului; RAM este memoria de lucru temporară. Sunt lucruri diferite.", "If you can no longer save photos, download files or install updates, check free space. Storage retains data after the phone is turned off; RAM is temporary working memory. They are different."),
+        rr(en, "Nu șterge nimic doar pentru că un număr pare mare. Începe cu ceea ce recunoști și poți recupera.", "Do not delete anything just because a number looks large. Start with content you recognize and can recover."),
+        rr(en, "Revino la citirile Android din FoniWise, apasă «Actualizează stocarea», apoi «Folosește citirile în recomandări». Compară spațiul liber cu citirea anterioară. Nu trebuie să pornești testul de scriere pentru a confirma spațiul eliberat.", "Return to FoniWise Android readings, tap “Refresh storage”, then “Use these readings in recommendations”. Compare free space with the previous reading. You do not need to start the write check to confirm freed space."), RecommendationAction.STORAGE_SETTINGS,
+        RecommendationPathDetail(
+            explanationTitle = rr(en, "De ce se umple spațiul telefonului?", "Why does your phone's storage fill up?"),
+            causes = listOf(
+                RecommendationPathEntry(rr(en, "Fotografii și filmări", "Photos and videos"), rr(en, "Filmările lungi și imaginile la rezoluție mare pot ocupa mult spațiu. Mai multe copii ale aceluiași material se pot aduna în timp.", "Long videos and high-resolution pictures can use substantial space. Multiple copies of the same material can accumulate over time."), RecommendationPathIcon.STORAGE),
+                RecommendationPathEntry(rr(en, "Descărcări și conținut offline", "Downloads and offline content"), rr(en, "Documentele, muzica și filmele descărcate rămân pe telefon până când le elimini sau aplicația le gestionează.", "Downloaded documents, music and movies remain on the phone until you remove them or the app manages them."), RecommendationPathIcon.FILES),
+                RecommendationPathEntry(rr(en, "Aplicații și datele lor", "Apps and their data"), rr(en, "Jocurile, conversațiile cu fișiere atașate și datele salvate de aplicații pot ocupa mai mult spațiu decât aplicația instalată inițial.", "Games, conversations with attachments and saved app data can take more space than the original app installation."), RecommendationPathIcon.APPS),
+                RecommendationPathEntry(rr(en, "Fișiere temporare", "Temporary files"), rr(en, "Cache-ul ajută aplicațiile să se deschidă mai repede. Se poate reface după golire și nu este același lucru cu datele personale.", "Cache helps apps open faster. It can rebuild after clearing and is not the same as personal data."), RecommendationPathIcon.FILES)
+            ),
+            steps = listOf(
+                RecommendationPathEntry(rr(en, "Consultă setările stocării", "Review storage settings"), rr(en, "Deschide setările Android și vezi ce categorii ocupă spațiu. FoniWise citește totalul și spațiul liber, nu conținutul fișierelor tale.", "Open Android storage settings and see which categories use space. FoniWise reads total and free space, not your file contents.")),
+                RecommendationPathEntry(rr(en, "Protejează fișierele importante", "Protect important files"), rr(en, "Copiază fotografiile și documentele importante într-un loc separat. Deschide câteva fișiere din copie și verifică dacă poți accesa contul necesar. Sincronizarea singură nu garantează o copie independentă.", "Copy important photos and documents to a separate location. Open representative files from the copy and check that you can access the required account. Sync alone does not guarantee an independent backup.")),
+                RecommendationPathEntry(rr(en, "Revizuiește fișierele și aplicațiile nefolosite", "Review unused files and apps"), rr(en, "Începe cu videoclipuri, descărcări și conținut offline de care nu mai ai nevoie. Înainte de dezinstalarea unei aplicații, verifică dacă păstrează date importante doar pe telefon.", "Start with videos, downloads and offline content you no longer need. Before uninstalling an app, check whether it holds important data only on the phone.")),
+                RecommendationPathEntry(rr(en, "Verifică fișierele temporare", "Review temporary files"), rr(en, "Pentru o aplicație care ocupă mult spațiu poți consulta opțiunea de golire a cache-ului. Nu selecta «Șterge date» sau «Golire stocare» în loc de cache.", "For an app using lots of space, review its clear-cache option. Do not select “Clear data” or “Clear storage” instead of cache."))
+            ),
+            verificationTitle = rr(en, "Cum verifici cât spațiu ai eliberat?", "How do you check how much space you freed?"),
+            checks = listOf(
+                rr(en, "Ai acum suficient spațiu pentru operația dorită?", "Is there now enough space for the task you want?"),
+                rr(en, "Fișierele importante și copiile lor se pot deschide?", "Can your important files and their backups be opened?"),
+                rr(en, "Aplicațiile necesare funcționează în continuare normal?", "Do the apps you need still work normally?")
+            ),
+            warning = rr(en, "Mai mult spațiu liber nu înseamnă automat mai multă RAM sau un telefon mai rapid. Nu goli datele aplicațiilor la întâmplare și nu reseta telefonul doar pentru a elibera spațiu.", "More free space does not automatically mean more RAM or a faster phone. Do not clear app data at random or factory-reset just to free space."),
+            actionLabel = rr(en, "Vezi ce ocupă spațiul telefonului", "See what uses your phone's storage")
+        )),
     RecommendationPracticalPath(
         rr(en, "O aplicație ocupă prea mult spațiu", "An app uses too much space"),
-        rr(en, "Cache-ul conține copii temporare refolosibile; datele aplicației pot include autentificări, setări sau conținut local. Nu sunt același lucru.", "Cache contains reusable temporary copies; app data may include sign-ins, settings or local content. They are not the same."),
-        rr(en, "Urmează ghidul de cache și verifică exact opțiunea Android. Curăță cache-ul doar dacă este util; nu apăsa Șterge date fără să înțelegi consecințele și să protejezi datele.", "Follow the cache guide and check the exact Android option. Clear cache only if useful; do not select Clear data without understanding the consequences and protecting your data."),
-        rr(en, "Verifică spațiul după schimbare și dacă aplicația funcționează normal. Cache-ul se poate reface, iar prima deschidere poate dura mai mult; nu îl curăța repetat fără motiv.", "Check space after the change and whether the app works normally. Cache may rebuild and the first opening may take longer; do not repeatedly clear it without a reason."), RecommendationAction.CACHE),
+        rr(en, "În setările Android, spațiul ocupat de o aplicație poate include aplicația însăși, datele ei și fișiere temporare. Este important să le deosebești înainte să alegi o opțiune de ștergere.", "In Android settings, an app's storage can include the app itself, its data and temporary files. It is important to distinguish them before choosing a deletion option."),
+        rr(en, "Dacă aplicația funcționează bine și ai suficient spațiu, nu este necesar să îi golești cache-ul. Dacă ai o problemă concretă, procedează astfel:", "If the app works well and you have enough space, you do not need to clear its cache. If you have a specific problem, proceed as follows:"),
+        rr(en, "Verifică spațiul liber și deschide din nou aplicația. Unele imagini sau fișiere temporare pot fi descărcate din nou, inclusiv prin date mobile dacă nu ești pe Wi-Fi.", "Check free space and reopen the app. Some images or temporary files may download again, including over mobile data if you are not on Wi-Fi."), RecommendationAction.CACHE,
+        RecommendationPathDetail(
+            explanationTitle = rr(en, "Ce ocupă spațiul unei aplicații?", "What uses an app's storage?"),
+            causes = listOf(
+                RecommendationPathEntry(rr(en, "Aplicația instalată", "Installed app"), rr(en, "Programul și resursele sale, de exemplu grafica unui joc, ocupă spațiu chiar dacă nu îl folosești.", "The program and its resources, such as game graphics, use space even if you are not using it."), RecommendationPathIcon.APPS),
+                RecommendationPathEntry(rr(en, "Datele aplicației", "App data"), rr(en, "Pot include conturi, setări, conversații locale, progres în joc sau fișiere descărcate. Ștergerea lor poate face aplicația să pornească precum la prima utilizare și poate pierde date.", "They may include accounts, settings, local conversations, game progress or downloads. Clearing them may return the app to its initial state and may lose data."), RecommendationPathIcon.FILES),
+                RecommendationPathEntry(rr(en, "Cache-ul", "Cache"), rr(en, "Sunt copii temporare refolosibile, precum miniaturi de imagini. Aplicația le poate recrea, iar prima deschidere poate dura mai mult.", "These are reusable temporary copies, such as image thumbnails. The app can rebuild them, and its first launch may take longer."), RecommendationPathIcon.STORAGE)
+            ),
+            steps = listOf(
+                RecommendationPathEntry(rr(en, "Alege aplicația potrivită", "Choose the relevant app"), rr(en, "În Setări → Aplicații, selectează aplicația care ocupă mult spațiu. Denumirile meniurilor diferă între telefoane.", "In Settings → Apps, select the app using lots of space. Menu names vary between phones.")),
+                RecommendationPathEntry(rr(en, "Consultă detaliile de stocare", "Review storage details"), rr(en, "Deschide Stocare și observă separat dimensiunea aplicației, datele și cache-ul, dacă Android le afișează.", "Open Storage and review the app size, data and cache separately if Android displays them.")),
+                RecommendationPathEntry(rr(en, "Protejează informațiile importante", "Protect important information"), rr(en, "Dacă ai de gând să elimini conținut din aplicație, verifică accesul la cont, copii și fișiere. Pentru descărcările offline poți folosi opțiunile din aplicație.", "If you plan to remove content from the app, check account access, backups and files. For offline downloads you can use the app's own options.")),
+                RecommendationPathEntry(rr(en, "Golește doar cache-ul, dacă este util", "Clear only cache, if useful"), rr(en, "Apasă «Șterge cache» sau «Golire cache» dacă aceasta este opțiunea dorită. Nu apăsa «Șterge date» ori «Golire stocare»: aceste acțiuni pot elimina setări, autentificări și conținut local.", "Tap “Clear cache” if that is the option you intend. Do not tap “Clear data” or “Clear storage”: these actions can remove settings, sign-ins and local content."))
+            ),
+            verificationTitle = rr(en, "Cum verifici dacă golirea cache-ului a ajutat?", "How can you tell if clearing cache helped?"),
+            checks = listOf(
+                rr(en, "Spațiul liber a crescut?", "Did free space increase?"),
+                rr(en, "Aplicația pornește și funcționează normal?", "Does the app start and work normally?"),
+                rr(en, "Problema inițială s-a ameliorat?", "Did the original problem improve?")
+            ),
+            warning = rr(en, "Nu goli cache-ul repetat fără motiv. Dacă problema revine, verifică opțiunile aplicației și cauza, nu presupune că ștergerea datelor este soluția.", "Do not repeatedly clear cache without a reason. If the issue returns, review the app's options and the cause rather than assuming clearing data is the solution."),
+            actionLabel = rr(en, "Deschide ghidul pentru golirea cache-ului", "Open the guide to clearing cache")
+        )),
     RecommendationPracticalPath(
         rr(en, "Apar erori la salvarea fișierelor", "File saving errors occur"),
-        rr(en, "O eroare poate ține de aplicație, acces, spațiu sau operația efectuată. O eroare de test temporar nu identifică singură cauza.", "An error may involve the app, access, space or the attempted operation. A temporary-check error alone does not identify the cause."),
-        rr(en, "Protejează întâi fișierele importante, printr-o copie separată pe care o poți accesa. Evită scrieri repetate pentru test și nu reseta telefonul ca prim pas.", "Protect important files first with a separate backup you can access. Avoid repeated test writes and do not reset the phone as a first step."),
-        rr(en, "Verifică dacă datele copiate pot fi deschise. Dacă erorile persistă în utilizarea normală, solicită service; nu considera un test ulterior reușit o garanție a integrității tuturor datelor.", "Check whether copied data can be opened. If errors persist during ordinary use, seek service; do not treat a later successful check as a guarantee of all data integrity."), RecommendationAction.BACKUP)
+        rr(en, "Dacă o fotografie nu se salvează, un document nu se poate deschide sau o aplicație afișează o eroare, nu înseamnă automat că memoria telefonului este defectă. Protejează întâi datele importante.", "If a photo does not save, a document cannot open, or an app displays an error, this does not automatically mean the phone's storage is faulty. Protect important data first."),
+        rr(en, "În această situație, prioritatea este păstrarea datelor, nu obținerea unui rezultat favorabil la test.", "In this situation, the priority is preserving data, not obtaining a favorable test result."),
+        rr(en, "Verifică accesul la copia separată și urmărește dacă eroarea reapare în utilizarea normală. Nu executa scrieri repetate pentru a testa o posibilă defecțiune; un test ulterior reușit nu garantează integritatea tuturor datelor.", "Check access to the separate backup and observe whether the error recurs in ordinary use. Do not perform repeated writes to test a possible fault; a later successful check does not guarantee all data is intact."), RecommendationAction.BACKUP,
+        RecommendationPathDetail(
+            explanationTitle = rr(en, "De ce pot apărea erori la salvare?", "Why might saving files fail?"),
+            causes = listOf(
+                RecommendationPathEntry(rr(en, "Spațiu insuficient", "Not enough space"), rr(en, "O aplicație poate avea nevoie de spațiu suplimentar pentru fișier și pentru operațiile sale temporare. Verifică spațiul disponibil.", "An app may need extra space for the file and its temporary operations. Check available space."), RecommendationPathIcon.STORAGE),
+                RecommendationPathEntry(rr(en, "O problemă a aplicației", "An app issue"), rr(en, "Dacă eroarea apare doar într-o aplicație, cauza poate ține de aceasta sau de fișierul respectiv.", "If the error occurs in only one app, it may relate to that app or the particular file."), RecommendationPathIcon.APPS),
+                RecommendationPathEntry(rr(en, "Acces la fișier sau destinație", "Access to a file or destination"), rr(en, "Android controlează unde poate salva o aplicație. Un dosar inaccesibil sau un card microSD indisponibil, dacă există, poate împiedica salvarea.", "Android controls where an app can save. An inaccessible folder or unavailable microSD card, if present, may prevent saving."), RecommendationPathIcon.ACCESS),
+                RecommendationPathEntry(rr(en, "Operație întreruptă sau eroare de stocare", "Interrupted operation or storage error"), rr(en, "O operație poate fi întreruptă ori poate eșua. Un test cu fișier temporar nu poate identifica singur cauza sau starea tuturor fișierelor personale.", "An operation may be interrupted or fail. A temporary-file check alone cannot identify the cause or the condition of all personal files."), RecommendationPathIcon.FILES)
+            ),
+            steps = listOf(
+                RecommendationPathEntry(rr(en, "Salvează o copie separată", "Make a separate backup"), rr(en, "Dacă fișierele încă pot fi citite, copiază mai întâi fotografiile, documentele și alte date importante într-un loc de încredere. Nu muta sau șterge originalele în timpul copierii.", "If files can still be read, first copy photos, documents and other important data to a trusted location. Do not move or delete the originals during copying.")),
+                RecommendationPathEntry(rr(en, "Verifică dacă ai acces la copie", "Check access to the backup"), rr(en, "Deschide câteva fișiere reprezentative din copia separată. Asigură-te că ai acces la conturile sau parolele necesare, fără să le introduci în FoniWise.", "Open representative files from the separate backup. Ensure you have access to required accounts or passwords without entering them in FoniWise.")),
+                RecommendationPathEntry(rr(en, "Observă unde apare eroarea", "Notice where the error occurs"), rr(en, "Notează mesajul și dacă problema apare la o singură aplicație, la un anumit dosar sau în mai multe activități. Consultă spațiul liber și destinația, fără să provoci scrieri suplimentare.", "Note the message and whether it occurs in one app, a particular folder or several activities. Review free space and the destination without creating additional writes.")),
+                RecommendationPathEntry(rr(en, "Solicită ajutor dacă eroarea persistă", "Seek help if the error persists"), rr(en, "Dacă fișierele devin inaccesibile sau erorile continuă în utilizarea normală, protejează ce date mai poți accesa și solicită service. Nu începe cu resetarea telefonului.", "If files become inaccessible or errors continue during normal use, protect any data you can still access and seek professional service. Do not start with a factory reset."))
+            ),
+            verificationTitle = rr(en, "Cum verifici dacă datele sunt protejate?", "How do you check whether your data is protected?"),
+            checks = listOf(
+                rr(en, "Poți deschide fișierele importante din copie?", "Can you open important files from the backup?"),
+                rr(en, "Știi în ce aplicație sau loc a apărut eroarea?", "Do you know which app or location produced the error?"),
+                rr(en, "Ai notat dacă eroarea reapare în utilizarea normală?", "Have you noted whether the error recurs during normal use?")
+            ),
+            warning = rr(en, "Nu reseta telefonul și nu încerca teste repetate de stocare ca prim pas. O resetare poate șterge datele; o copie verificată este mai importantă decât un rezultat de test.", "Do not factory-reset or repeat storage checks as a first step. A reset can erase data; a verified backup matters more than a test result."),
+            actionLabel = rr(en, "Deschide asistentul pentru copii de siguranță", "Open the backup assistant")
+        ))
 )
 
 internal fun connectivityPracticalPaths(en: Boolean): List<RecommendationPracticalPath> = listOf(

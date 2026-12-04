@@ -135,6 +135,75 @@ private fun RecommendationStorageGraphic(en: Boolean, overview: RecommendationSt
     }
 }
 
+
+private fun recPathIcon(icon: RecommendationPathIcon): ImageVector = when (icon) {
+    RecommendationPathIcon.MEMORY -> Icons.Filled.Assessment
+    RecommendationPathIcon.STORAGE -> Icons.Filled.Storage
+    RecommendationPathIcon.TEMPERATURE -> Icons.Filled.Warning
+    RecommendationPathIcon.APPS -> Icons.Filled.Apps
+    RecommendationPathIcon.NETWORK -> Icons.Filled.Wifi
+    RecommendationPathIcon.FILES -> Icons.Filled.CloudUpload
+    RecommendationPathIcon.ACCESS -> Icons.Filled.Security
+}
+
+@Composable
+private fun RecommendationExpandedPath(en: Boolean, path: RecommendationPracticalPath,
+    detail: RecommendationPathDetail, onAction: (RecommendationAction) -> Unit) {
+    Text(detail.explanationTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = recNavy)
+    Text(path.explanation, color = recNavy)
+    detail.causes.forEach { cause ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            cause.icon?.let { icon ->
+                Box(Modifier.size(40.dp).background(Color.White, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                    Icon(recPathIcon(icon), contentDescription = null, tint = recGreen, modifier = Modifier.size(24.dp))
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(cause.title, fontWeight = FontWeight.Bold, color = recNavy)
+                Text(cause.description, color = recNavy)
+            }
+        }
+    }
+    Surface(color = Color.White, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(rt(en, "Ce poți face, pas cu pas?", "What can you do, step by step?"),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = recGreen)
+            Text(path.advice, color = recNavy)
+            detail.steps.forEachIndexed { index, step ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.widthIn(min = 28.dp).heightIn(min = 28.dp).background(recPale, CircleShape).padding(4.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text((index + 1).toString(), fontWeight = FontWeight.Bold, color = recNavy)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(step.title, fontWeight = FontWeight.Bold, color = recNavy)
+                        Text(step.description, color = recNavy)
+                    }
+                }
+            }
+            FoniWiseNeonButton(onClick = { onAction(path.action) }, modifier = Modifier.fillMaxWidth()) {
+                Text(detail.actionLabel)
+            }
+        }
+    }
+    Text(detail.verificationTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = recNavy)
+    Text(path.verification, color = recNavy)
+    detail.checks.forEach { question ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.Checklist, contentDescription = null, tint = recGreen, modifier = Modifier.size(20.dp))
+            Text(question, modifier = Modifier.weight(1f), color = recNavy)
+        }
+    }
+    HorizontalDivider(color = Color(0xFFC5E9B6))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        Icon(Icons.Filled.Warning, contentDescription = null, tint = recGreen, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(rt(en, "De reținut", "Keep in mind"), fontWeight = FontWeight.Bold, color = recNavy)
+            Text(detail.warning, style = MaterialTheme.typography.bodySmall, color = recNavy)
+        }
+    }
+}
+
 @Composable
 internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCategory?,
     results: List<PhoneCheckEvidence?>, device: RecommendationDeviceReadings?, scan: ScanReport?,
@@ -269,14 +338,19 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
             Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(path.title, fontWeight = FontWeight.Bold, color = recNavy)
-                    Text(rt(en, "Înțelege", "Understand"), fontWeight = FontWeight.SemiBold, color = recNavy)
-                    Text(path.explanation, color = recNavy)
-                    Text(rt(en, "Acționează în siguranță", "Act safely"), fontWeight = FontWeight.SemiBold, color = recGreen)
-                    Text(path.advice, color = recNavy)
-                    Text(rt(en, "Verifică efectul", "Check the effect"), fontWeight = FontWeight.SemiBold, color = recGreen)
-                    Text(path.verification, color = recNavy)
-                    FoniWiseNeonOutlinedButton(onClick = { onAction(path.action) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(recAction(en, path.action))
+                    val detail = path.detail
+                    if (detail != null) {
+                        RecommendationExpandedPath(en, path, detail, onAction)
+                    } else {
+                        Text(rt(en, "De ce se întâmplă acest lucru?", "Why might this happen?"), fontWeight = FontWeight.SemiBold, color = recNavy)
+                        Text(path.explanation, color = recNavy)
+                        Text(rt(en, "Ce poți face, pas cu pas?", "What can you do, step by step?"), fontWeight = FontWeight.SemiBold, color = recGreen)
+                        Text(path.advice, color = recNavy)
+                        Text(rt(en, "Cum verifici dacă soluția a ajutat?", "How can you check if the solution helped?"), fontWeight = FontWeight.SemiBold, color = recGreen)
+                        Text(path.verification, color = recNavy)
+                        FoniWiseNeonOutlinedButton(onClick = { onAction(path.action) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(recAction(en, path.action))
+                        }
                     }
                 }
             }

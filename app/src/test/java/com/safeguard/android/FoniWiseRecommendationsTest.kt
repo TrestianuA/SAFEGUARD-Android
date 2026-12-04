@@ -461,4 +461,36 @@ class FoniWiseRecommendationsTest {
         assertTrue(ro.advice.contains("Șterge date"))
         assertTrue(en.advice.contains("Clear data"))
     }
+
+    @Test fun performanceGuidesHaveCompleteLocalizedStructuredContent() {
+        val ro = performancePracticalPaths(false)
+        val en = performancePracticalPaths(true)
+        assertEquals(4, ro.size)
+        assertEquals(listOf(5, 4, 3, 4), ro.map { it.detail!!.causes.size })
+        assertEquals(listOf(5, 4, 4, 4), ro.map { it.detail!!.steps.size })
+        assertEquals(listOf(4, 3, 3, 3), ro.map { it.detail!!.checks.size })
+        for ((a, b) in ro.zip(en)) {
+            val r = a.detail!!
+            val e = b.detail!!
+            assertEquals(a.action, b.action)
+            assertTrue(r.explanationTitle != e.explanationTitle && r.verificationTitle != e.verificationTitle)
+            assertTrue(r.warning.isNotBlank() && e.warning.isNotBlank() && r.warning != e.warning)
+            assertTrue(r.actionLabel.isNotBlank() && e.actionLabel.isNotBlank() && r.actionLabel != e.actionLabel)
+            assertEquals(r.causes.map { it.icon }, e.causes.map { it.icon })
+            assertEquals(r.steps.size, e.steps.size)
+            assertEquals(r.checks.size, e.checks.size)
+            assertTrue((r.causes + r.steps).all { it.title.isNotBlank() && it.description.isNotBlank() })
+            assertTrue((e.causes + e.steps).all { it.title.isNotBlank() && it.description.isNotBlank() })
+            assertTrue(r.causes.zip(e.causes).all { (x,y) -> x.title != y.title && x.description != y.description })
+            assertTrue(r.steps.zip(e.steps).all { (x,y) -> x.title != y.title && x.description != y.description })
+            assertTrue(r.checks.zip(e.checks).all { (x,y) -> x.isNotBlank() && y.isNotBlank() && x != y })
+        }
+        assertTrue(en[0].detail!!.warning.contains("only when the phone is not hot"))
+        assertTrue(en[1].verification.contains("do not need to start the write check"))
+        assertTrue(en[2].detail!!.steps.last().description.contains("Clear data"))
+        assertTrue(en[3].verification.contains("Do not perform repeated writes"))
+        assertTrue(en[3].detail!!.warning.contains("Do not factory-reset"))
+        assertEquals(18, listOf(batteryPracticalPaths(true), connectivityPracticalPaths(true),
+            securityPracticalPaths(true), backupPracticalPaths(true)).flatten().count { it.detail == null })
+    }
 }
