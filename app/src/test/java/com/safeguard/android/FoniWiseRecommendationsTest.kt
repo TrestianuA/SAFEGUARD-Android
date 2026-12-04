@@ -44,7 +44,7 @@ class FoniWiseRecommendationsTest {
         assertEquals("autonomy-limited", invalid.single().id)
         val valid = buildRecommendations(true, emptyList(), autonomy = AutonomyComparison(null, -20.0, -10.0))
         assertEquals("autonomy", valid.single().id)
-        assertTrue(valid.single().finding.contains("-10.0"))
+        assertTrue(valid.single().finding.contains("higher by 10.0%"))
         val scan = ScanReport("model", "14", 34, "", 1, 1, listOf(PermissionApp("sample", "package.sample", listOf("permission"))), emptyList())
         val advice = buildRecommendations(true, emptyList(), scan = scan)
         assertEquals(setOf("security-access", "security-coverage"), advice.map { it.id }.toSet())
@@ -578,5 +578,16 @@ class FoniWiseRecommendationsTest {
         val lower = buildRecommendations(true, emptyList(), autonomy = AutonomyComparison(null, 10.0, 5.0)).single()
         assertTrue(lower.meaning.contains("does not automatically mean"))
         assertTrue(lower.verification!!.contains("does not guarantee"))
+    }
+
+    @Test fun batteryAutonomySummaryShowsDirectionAndAvoidsMisleadingRounding() {
+        assertTrue(batteryAutonomyFinding(false,12.5).contains("mai mic cu 12,5%"))
+        assertTrue(batteryAutonomyFinding(true,-8.5).contains("higher by 8.5%"))
+        assertTrue(batteryAutonomyFinding(true,0.0).contains("Same mean discharge"))
+        assertTrue(batteryAutonomyFinding(true,0.001).contains("lower by less than 0.1%"))
+        assertTrue(batteryAutonomyFinding(true,-0.001).contains("higher by less than 0.1%"))
+        val invalid = buildRecommendations(true, emptyList(), autonomy = AutonomyComparison(null, 10.0, Double.NaN)).single()
+        assertEquals("autonomy-limited", invalid.id)
+        assertTrue(invalid.meaning.contains("No usable comparison percentage"))
     }
 }
