@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -188,7 +190,7 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                 if (baselineLimit != null) Text(autonomyLimitLabel(en, baselineLimit), color = autonomyNavy)
                 else {
                     FoniWiseNeonOutlinedButton(onClick = onLesson, modifier = Modifier.fillMaxWidth()) { Text(at(en, "2. Înțelege bateria — deschide lecția", "2. Understand the battery — open lesson")) }
-                    Text(at(en, "Revino prin Recomandări și acțiuni; referința rămâne în memoria sesiunii.", "Return via Recommendations and actions; the baseline stays in session memory."), style = MaterialTheme.typography.bodySmall)
+                    Text(at(en, "Revino din lecție cu Înapoi; măsurarea inițială rămâne în memoria sesiunii.", "Use Back from the lesson; the baseline stays in session memory."), style = MaterialTheme.typography.bodySmall)
                     Text(at(en, "3. Alege o singură modificare", "3. Choose one change"), fontWeight = FontWeight.Bold)
                     AutonomyAction.entries.forEach { option ->
                         FoniWiseNeonFilterChip(selected = action == option, onClick = { session.choose(option) },
@@ -201,8 +203,12 @@ internal fun FoniWiseAutonomyPage(en: Boolean, session: AutonomySession, onBack:
                             AutonomyAction.BATTERY_SAVER -> Settings.ACTION_BATTERY_SAVER_SETTINGS
                             AutonomyAction.APP_USAGE -> "android.intent.action.POWER_USAGE_SUMMARY"
                         }) }, modifier = Modifier.fillMaxWidth()) { Text(at(en, "Deschide setările Android", "Open Android settings")) }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Checkbox(checked = session.confirmed, onCheckedChange = { session.confirm(it) })
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                            value = session.confirmed, role = Role.Checkbox, onValueChange = { session.confirm(it) }),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Box(Modifier.size(48.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                Checkbox(checked = session.confirmed, onCheckedChange = null)
+                            }
                             Text(at(en, "Am aplicat doar modificarea aleasă; restul condițiilor sunt comparabile.", "I applied only the selected change; other conditions are comparable."), modifier = Modifier.weight(1f))
                         }
                         FoniWiseNeonButton(onClick = { start(2) }, enabled = session.confirmed && lifecycle != null, modifier = Modifier.fillMaxWidth()) {
