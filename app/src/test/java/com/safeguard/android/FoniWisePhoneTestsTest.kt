@@ -571,4 +571,27 @@ class FoniWisePhoneTestsTest {
         session.record(0, PhoneCheckEvidence(count = 0))
         assertEquals(PhoneCheckStatus.NOT_DONE, phoneCheckStatus(0, session.results[0]))
     }
+    @Test fun mediaGuidanceDistinguishesMissingConfirmationFromUnavailableOrCompletedChecks() {
+        val bt = PhoneCheckEvidence(attempted = true, bluetoothState = PhoneBluetoothState.AUDIO_PROFILE_CONNECTED)
+        assertEquals(MediaConfirmationStep.BLUETOOTH_OBSERVATION, mediaConfirmationStep(10, bt))
+        assertNull(mediaConfirmationStep(10, bt.copy(observation = 0)))
+        assertNull(mediaConfirmationStep(10, bt.copy(observation = 1)))
+        assertNull(mediaConfirmationStep(10, bt.copy(observation = 2)))
+        assertNull(mediaConfirmationStep(10, bt.copy(bluetoothState = PhoneBluetoothState.PERMISSION_DENIED)))
+        assertNull(mediaConfirmationStep(10, bt.copy(skipped = true)))
+        val mic = PhoneCheckEvidence(attempted = true, available = 1, audioSamples = 16000, audioPeak = 200)
+        assertEquals(MediaConfirmationStep.MICROPHONE_PLAYBACK, mediaConfirmationStep(11, mic))
+        assertEquals(MediaConfirmationStep.MICROPHONE_OBSERVATION, mediaConfirmationStep(11, mic.copy(accepted = true)))
+        assertNull(mediaConfirmationStep(11, mic.copy(accepted = true, observation = 2)))
+        assertNull(mediaConfirmationStep(11, mic.copy(accepted = true, observation = 0)))
+        assertNull(mediaConfirmationStep(11, mic.copy(mediaError = true)))
+        assertNull(mediaConfirmationStep(11, mic.copy(permissionDenied = true)))
+        assertNull(mediaConfirmationStep(11, mic.copy(audioSamples = 0)))
+        assertNull(mediaConfirmationStep(0, mic))
+        assertEquals(PhoneCheckStatus.INCOMPLETE, bluetoothCheckStatus(bt))
+        assertEquals(PhoneCheckStatus.INCOMPLETE, microphoneCheckStatus(mic))
+        assertTrue(mediaConfirmationMessage(false, MediaConfirmationStep.MICROPHONE_PLAYBACK).contains("Ascultă înregistrarea"))
+        assertTrue(mediaConfirmationMessage(true, MediaConfirmationStep.BLUETOOTH_OBSERVATION).contains("Accessory plays audio"))
+    }
+
 }

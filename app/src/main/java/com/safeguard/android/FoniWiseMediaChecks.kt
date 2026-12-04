@@ -72,6 +72,34 @@ internal fun microphoneCheckStatus(e: PhoneCheckEvidence): PhoneCheckStatus = wh
     e.audioSamples > 0 && e.audioPeak > 0 && e.accepted && e.observation == 0 -> PhoneCheckStatus.OBSERVED
     else -> PhoneCheckStatus.INCOMPLETE
 }
+internal enum class MediaConfirmationStep { BLUETOOTH_OBSERVATION, MICROPHONE_PLAYBACK, MICROPHONE_OBSERVATION }
+
+// Guidance only: never changes the evidence or the classification of a test.
+internal fun mediaConfirmationStep(id: Int?, e: PhoneCheckEvidence): MediaConfirmationStep? {
+    if (!e.attempted || e.skipped || e.permissionDenied || e.mediaError) return null
+    return when {
+        id == 10 && e.bluetoothState == PhoneBluetoothState.AUDIO_PROFILE_CONNECTED && e.observation !in 0..2 ->
+            MediaConfirmationStep.BLUETOOTH_OBSERVATION
+        id == 11 && e.available > 0 && e.audioSamples > 0 && !e.accepted ->
+            MediaConfirmationStep.MICROPHONE_PLAYBACK
+        id == 11 && e.available > 0 && e.audioSamples > 0 && e.accepted && e.observation !in 0..2 ->
+            MediaConfirmationStep.MICROPHONE_OBSERVATION
+        else -> null
+    }
+}
+
+internal fun mediaConfirmationMessage(en: Boolean, step: MediaConfirmationStep): String = when (step) {
+    MediaConfirmationStep.BLUETOOTH_OBSERVATION -> m(en,
+        "Profilul audio este conectat. După ce asculți un sunet cunoscut, alege «Accesoriul redă sunet», «Am observat o problemă» sau «Nu sunt sigur».",
+        "The audio profile is connected. After listening to familiar audio, choose “Accessory plays audio”, “I observed a problem” or “Not sure”.")
+    MediaConfirmationStep.MICROPHONE_PLAYBACK -> m(en,
+        "Sunetul a fost captat. Apasă «Ascultă înregistrarea» și așteaptă terminarea redării, apoi alege ce ai observat.",
+        "Audio was captured. Tap “Play recording” and wait for playback to finish, then choose what you observed.")
+    MediaConfirmationStep.MICROPHONE_OBSERVATION -> m(en,
+        "Redarea s-a terminat. Alege «Vocea se aude clar», «Sunet absent sau neclar» sau «Nu sunt sigur».",
+        "Playback has finished. Choose “Voice is clear”, “Sound absent or unclear” or “Not sure”.")
+}
+
 internal fun pcmPeak(samples: ShortArray, length: Int): Int {
     var peak = 0
     for (i in 0 until length.coerceIn(0, samples.size)) peak = maxOf(peak, abs(samples[i].toInt()))
@@ -230,8 +258,8 @@ internal fun BluetoothPhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEv
                 }
             }
             if (evidence.bluetoothState == PhoneBluetoothState.AUDIO_PROFILE_CONNECTED) {
-                Text(m(en, "Testează sunetul prin accesoriul conectat, folosind un material audio cunoscut, apoi confirmă ce ai observat.",
-                    "Test sound through the connected accessory using familiar audio, then confirm what you observed."))
+                Text(m(en, "Pasul final: ascultă un material audio cunoscut prin accesoriul conectat, apoi selectează una dintre cele trei observații de mai jos înainte de a înregistra rezultatul.",
+                    "Final step: listen to familiar audio through the connected accessory, then select one of the three observations below before recording the result."), fontWeight = FontWeight.SemiBold, color = mediaNavy)
                 MediaObservation(en, evidence.observation, m(en, "Accesoriul redă sunet", "Accessory plays audio"),
                     m(en, "Am observat o problemă", "I observed a problem")) { currentEvidence(evidence.copy(observation = it)) }
             }
@@ -248,13 +276,18 @@ private const val MAX_RECORD_MS = 5000L
 private const val MAX_SAMPLES = 80000
 
 @Composable
-internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onEvidence: (PhoneCheckEvidence) -> Unit) {
+internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onBusyChange: (Boolean) -> Unit, onEvidence: (PhoneCheckEvidence) -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
     val supported = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE) }
     val currentEvidence by rememberUpdatedState(onEvidence)
+    val currentBusyChange by rememberUpdatedState(onBusyChange)
     val operationJob = remember { arrayOfNulls<Job>(1) }
     var mode by remember { mutableIntStateOf(0) } // 0 idle, 1 capture, 2 playback
+    fun changeMode(next: Int) {
+        mode = next
+        currentBusyChange(next != 0)
+    }
     var clip by remember { mutableStateOf<ShortArray?>(null) }
     var livePeak by remember { mutableIntStateOf(0) }
     var envelope by remember { mutableStateOf(emptyList<MicrophoneEnvelope>()) }
@@ -283,7 +316,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
                 operationJob[0]?.cancel()
-                mode = 0
+                changeMode(0)
                 clearClip()
                 notice = 3
             }
@@ -299,7 +332,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
         if (mode == 0) return@LaunchedEffect
         operationJob[0] = currentCoroutineContext()[Job]
         if (lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) {
-            mode = 0
+            changeMode(0)
             return@LaunchedEffect
         }
         if (mode == 1) {
@@ -398,7 +431,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
                 runCatching { track?.release() }
             }
         }
-        mode = 0
+        changeMode(0)
     }
     // A clip waiting to be played must not survive a detected permission loss.
     LaunchedEffect(clip != null, mode) {
@@ -426,7 +459,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
                 context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED -> request.launch(Manifest.permission.RECORD_AUDIO)
                 lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true -> {
                     currentEvidence(PhoneCheckEvidence(attempted = true, available = 1))
-                    mode = 1
+                    changeMode(1)
                 }
                 else -> notice = 4
             }
@@ -437,7 +470,7 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
             Text(if (mode == 1) m(en, "Se înregistrează…", "Recording…") else m(en, "Se redă…", "Playing…"), fontWeight = FontWeight.Bold, color = mediaNavy)
             FoniWiseNeonOutlinedButton(onClick = {
                 operationJob[0]?.cancel()
-                mode = 0
+                changeMode(0)
                 clearClip()
                 currentEvidence(PhoneCheckEvidence(attempted = true, available = 1))
             }, modifier = Modifier.fillMaxWidth()) { Text(m(en, "Oprește și elimină înregistrarea", "Stop and discard recording")) }
@@ -468,9 +501,11 @@ internal fun MicrophonePhoneCheck(en: Boolean, evidence: PhoneCheckEvidence, onE
             }
         }
         if (clip != null && mode == 0) {
+            Text(if (evidence.accepted) m(en, "Pasul final: confirmă ce ai auzit, apoi înregistrează rezultatul.", "Final step: confirm what you heard, then record the result.")
+                else m(en, "Pasul următor: ascultă înregistrarea până la final. Opțiunile de confirmare vor apărea după redare.", "Next step: listen to the entire recording. Confirmation options will appear after playback."), fontWeight = FontWeight.SemiBold, color = mediaNavy)
             FoniWiseNeonButton(onClick = {
                 currentEvidence(evidence.copy(accepted = false, observation = -1, mediaError = false))
-                mode = 2
+                changeMode(2)
             }, modifier = Modifier.fillMaxWidth()) { Text(m(en, "Ascultă înregistrarea", "Play recording")) }
             if (evidence.accepted) MediaObservation(en, evidence.observation,
                 m(en, "Vocea se aude clar", "Voice is clear"), m(en, "Sunet absent sau neclar", "Sound absent or unclear")) {

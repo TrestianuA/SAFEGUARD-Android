@@ -560,9 +560,13 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
     var retesting by remember { mutableStateOf(false) }
     var reviewingDisplay by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
+    var mediaBusy by remember { mutableStateOf(false) }
+    var confirmIncompleteMedia by remember { mutableStateOf(false) }
     val results = session.results
     var evidence by remember { mutableStateOf(PhoneCheckEvidence()) }
     fun openTest(index: Int) {
+        mediaBusy = false
+        confirmIncompleteMedia = false
         session.beginAttempt()
         evidence = PhoneCheckEvidence()
         reviewingDisplay = false
@@ -626,6 +630,14 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
         }
     }
     BackHandler(onBack = back)
+    val pendingMediaStep = mediaConfirmationStep(PHONE_CHECK_IDS.getOrNull(test), evidence)
+    if (confirmIncompleteMedia && pendingMediaStep != null && !mediaBusy) AlertDialog(
+        onDismissRequest = { confirmIncompleteMedia = false },
+        title = { Text(tr(english, "Confirmare lipsă", "Missing confirmation")) },
+        text = { Text(mediaConfirmationMessage(english, pendingMediaStep) + "\n\n" + tr(english, "Poți reveni la test sau înregistra rezultatul cu informațiile disponibile. Confirmarea nu este obligatorie.", "You can return to the check or record the result with the available information. Confirmation is optional.")) },
+        confirmButton = { FoniWiseNeonTextButton(onClick = { confirmIncompleteMedia = false }) { Text(tr(english, "Revino la test", "Return to check")) } },
+        dismissButton = { FoniWiseNeonTextButton(onClick = { confirmIncompleteMedia = false; if (!mediaBusy) finish(evidence) }) { Text(tr(english, "Înregistrează fără confirmare", "Record without confirmation")) } }
+    )
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
     val compact = maxHeight < 520.dp || LocalConfiguration.current.fontScale >= 1.3f
     val footerLimit = maxHeight * 0.30f
@@ -673,7 +685,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                         6 -> ChargingCheck(english, evidence, onAutonomy = { session.endAttempt(); onAutonomy() }) { evidence = it }
                         9 -> WifiCheck(english, evidence) { evidence = it }
                         10 -> BluetoothPhoneCheck(english, evidence) { evidence = it }
-                        11 -> MicrophonePhoneCheck(english, evidence) { evidence = it }
+                        11 -> MicrophonePhoneCheck(english, evidence, onBusyChange = { mediaBusy = it }) { evidence = it }
                         14 -> GpsPhoneCheck(english, evidence) { evidence = it }
                         15 -> MobileNetworkCheck(english, evidence) { evidence = it }
                         16 -> PerformancePhoneCheck(english, evidence) { evidence = it }
@@ -689,10 +701,17 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                     if (results.getOrNull(test) != null && (test != 1 || reviewingDisplay)) Text(
                         tr(english, "Înregistrarea înlocuiește rezultatul anterior.", "Recording replaces the previous result."),
                         style = MaterialTheme.typography.bodySmall, color = testNavy)
+                    if (PHONE_CHECK_IDS.getOrNull(test) == 11 && mediaBusy) Text(
+                        tr(english, "Așteaptă terminarea capturii sau redării înainte de a înregistra rezultatul.", "Wait for recording or playback to finish before recording the result."),
+                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF795000))
+                    else if (pendingMediaStep != null) Text(mediaConfirmationMessage(english, pendingMediaStep),
+                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF795000))
                     FoniWiseNeonButton(onClick = {
-                        if (test == 1 && !reviewingDisplay) reviewingDisplay = true
+                        if (PHONE_CHECK_IDS.getOrNull(test) == 11 && mediaBusy) Unit
+                        else if (test == 1 && !reviewingDisplay) reviewingDisplay = true
+                        else if (mediaConfirmationStep(PHONE_CHECK_IDS.getOrNull(test), evidence) != null) confirmIncompleteMedia = true
                         else finish(evidence)
-                    }, modifier = Modifier.fillMaxWidth()) {
+                    }, enabled = PHONE_CHECK_IDS.getOrNull(test) != 11 || !mediaBusy, modifier = Modifier.fillMaxWidth()) {
                         Text(if (test == 1 && !reviewingDisplay) tr(english, "Notează observația", "Record observation")
                             else if (!guided) tr(english, "Înregistrează în raport", "Record in report")
                             else if (retesting || test == results.lastIndex) tr(english, "Înregistrează și vezi raportul", "Record and view report")
