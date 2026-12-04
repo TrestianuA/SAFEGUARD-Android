@@ -55,14 +55,14 @@ internal fun FoniWiseGlossary(english: Boolean, onBack: () -> Unit, onLanguageCh
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedButton(onClick = onBack) { Text(if (english) "← Home" else "← Acasă") }
+        FoniWiseNeonOutlinedButton(onClick = onBack) { Text(if (english) "← Home" else "← Acasă") }
         Text(if (english) "Know Your Phone" else "Cunoaște-ți telefonul",
             style = MaterialTheme.typography.headlineSmall, color = Color(0xFF064D2B), fontWeight = FontWeight.Bold)
         Text(if (english) "FoniWise explanatory dictionary" else "Dicționarul explicativ FoniWise",
             style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !english, onClick = { onLanguageChange(false) }, label = { Text("RO") })
-            FilterChip(selected = english, onClick = { onLanguageChange(true) }, label = { Text("EN") })
+            FoniWiseNeonFilterChip(selected = !english, onClick = { onLanguageChange(false) }, label = { Text("RO") })
+            FoniWiseNeonFilterChip(selected = english, onClick = { onLanguageChange(true) }, label = { Text("EN") })
         }
         OutlinedTextField(
             value = query, onValueChange = { query = it },
@@ -73,7 +73,8 @@ internal fun FoniWiseGlossary(english: Boolean, onBack: () -> Unit, onLanguageCh
             style = MaterialTheme.typography.bodySmall)
         matching.forEach { entry ->
             val title = if (english) entry.titleEn else entry.titleRo
-            Card(
+            FoniWiseNeonCard(
+                active = expanded == entry.titleRo,
                 onClick = { expanded = if (expanded == entry.titleRo) null else entry.titleRo },
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFE7F8DB)),
@@ -93,7 +94,7 @@ internal fun FoniWiseGlossary(english: Boolean, onBack: () -> Unit, onLanguageCh
                         }
                         if (settingsDestination != null) {
                             Text(settingsDestination.second, style = MaterialTheme.typography.bodySmall)
-                            OutlinedButton(onClick = {
+                            FoniWiseNeonOutlinedButton(onClick = {
                                 runCatching { context.startActivity(Intent(settingsDestination.first)) }
                                     .onFailure {
                                         runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
