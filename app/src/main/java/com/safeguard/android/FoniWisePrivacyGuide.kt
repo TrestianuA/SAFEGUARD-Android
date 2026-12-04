@@ -29,7 +29,7 @@ private fun PrivacyPage(title: String, en: Boolean, back: () -> Unit, content: @
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Surface(color = privacyNavy, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FoniWiseNeonIconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, p(en, "Înapoi", "Back"), tint = Color.White) }
+                FoniWiseNeonIconButton(onClick = back, focusBackground = privacyNavy) { Icon(Icons.Filled.ArrowBack, p(en, "Înapoi", "Back"), tint = Color.White) }
                 Text(title, Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
             }
         }

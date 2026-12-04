@@ -644,7 +644,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
     Column(Modifier.fillMaxSize()) {
         Surface(color = testNavy, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FoniWiseNeonIconButton(onClick = back) {
+                FoniWiseNeonIconButton(onClick = back, focusBackground = testNavy) {
                     Icon(Icons.Filled.ArrowBack, contentDescription = tr(english, "Înapoi", "Back"), tint = Color.White)
                 }
                 Text(if (report) tr(english, "Raportul verificării", "Check report") else

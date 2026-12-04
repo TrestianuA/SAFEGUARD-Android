@@ -22,6 +22,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.ViewModelProvider
@@ -177,6 +178,9 @@ private fun FoniWiseTheme(content: @Composable () -> Unit) {
 }
 
 internal fun validFoniWiseLanguage(value: String?): String? = value?.takeIf { it == "ro" || it == "en" }
+
+internal fun foniWiseLanguageActionLabel(english: Boolean): String =
+    if (english) "Switch language to Romanian" else "Schimbă limba în engleză"
 
 // Secondary pages share the same parent for system Back and the header arrow.
 internal fun foniWiseParentTab(tab: Int): Int? = when (tab) {
@@ -436,7 +440,7 @@ private fun SafeguardScreen(
                 } else {
                     Surface(color = navy, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-                            FoniWiseNeonIconButton(onClick = ::backFromPage) {
+                            FoniWiseNeonIconButton(onClick = ::backFromPage, focusBackground = navy) {
                                 Icon(Icons.Filled.ArrowBack, contentDescription = if (helpEnglish) "Back" else "Înapoi", tint = Color.White)
                             }
                             Text(
@@ -1047,7 +1051,7 @@ private fun FoniWiseLanguageWelcome(onChooseLanguage: (Boolean) -> Unit) {
 private fun BrandLogo(size: androidx.compose.ui.unit.Dp) {
     Image(
         painter = painterResource(R.drawable.foniwise_symbol_original_approved),
-        contentDescription = "Simbolul original FoniWise",
+        contentDescription = null, // Brand name is already announced by adjacent text.
         modifier = Modifier.size(size).clip(RoundedCornerShape(12.dp)),
         contentScale = ContentScale.Fit
     )
@@ -1171,7 +1175,7 @@ private fun FoniWiseGuidePage(
             Surface(color = navy, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    FoniWiseNeonIconButton(onClick = onBack) {
+                    FoniWiseNeonIconButton(onClick = onBack, focusBackground = navy) {
                         Icon(Icons.Filled.ArrowBack,
                             contentDescription = if (english) "Back" else "Înapoi",
                             tint = Color.White)
@@ -1722,8 +1726,11 @@ private fun FoniWiseHeader(onHelp: () -> Unit, onLanguage: () -> Unit, helpEngli
                 Text("FoniWise", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(if (helpEnglish) "Know Your Phone" else "Cunoaște-ți telefonul", style = MaterialTheme.typography.labelSmall, color = Color(0xFFD1F5C5))
             }
-            FoniWiseNeonIconButton(onClick = onHelp) { Icon(Icons.Filled.Settings, contentDescription = if (helpEnglish) "About and settings" else "Despre și setări", tint = Color.White, modifier = Modifier.size(30.dp)) }
-            if (showLanguage) FoniWiseNeonTextButton(onClick = onLanguage, contentPadding = PaddingValues(2.dp)) { Text(if (helpEnglish) "EN" else "RO", color = Color.White, fontWeight = FontWeight.Bold) }
+            FoniWiseNeonIconButton(onClick = onHelp, focusBackground = navy) { Icon(Icons.Filled.Settings, contentDescription = if (helpEnglish) "About and settings" else "Despre și setări", tint = Color.White, modifier = Modifier.size(30.dp)) }
+            if (showLanguage) FoniWiseNeonTextButton(onClick = onLanguage, contentPadding = PaddingValues(2.dp), focusBackground = navy) {
+                Text(if (helpEnglish) "EN" else "RO", color = Color.White, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = foniWiseLanguageActionLabel(helpEnglish) })
+            }
         }
     }
 }

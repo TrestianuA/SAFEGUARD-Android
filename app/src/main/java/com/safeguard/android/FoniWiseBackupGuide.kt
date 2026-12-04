@@ -131,7 +131,7 @@ internal fun FoniWiseBackupGuide(en: Boolean, onBack: () -> Unit, onSettings: ()
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Surface(color = backupNavy, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FoniWiseNeonIconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, b(en, "Înapoi", "Back"), tint = Color.White) }
+                FoniWiseNeonIconButton(onClick = back, focusBackground = backupNavy) { Icon(Icons.Filled.ArrowBack, b(en, "Înapoi", "Back"), tint = Color.White) }
                 Text(if (page == checklistPage) b(en, "Verifică datele salvate", "Review backed-up data")
                     else methods.getOrNull(page)?.title ?: b(en, "Copii de siguranță", "Backups"),
                     Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)

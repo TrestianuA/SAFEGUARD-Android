@@ -1,9 +1,31 @@
 package com.safeguard.android
 
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.*
 import org.junit.Test
 
 class FoniWisePresentationTest {
+    @Test fun languageActionAnnouncesDestinationNotCurrentAbbreviation() {
+        assertEquals("Schimbă limba în engleză", foniWiseLanguageActionLabel(false))
+        assertEquals("Switch language to Romanian", foniWiseLanguageActionLabel(true))
+    }
+
+    @Test fun secondaryFocusOnlyAppearsOnLowContrastSurfacesWithoutTouchOrClick() {
+        assertTrue(foniWiseNeedsSecondaryFocus(true, true, false, false, false, Color.White))
+        assertTrue(foniWiseNeedsSecondaryFocus(true, true, false, false, false, Color(0xFFE7F8DB)))
+        assertTrue(foniWiseNeedsSecondaryFocus(true, true, false, false, false, Color.Transparent))
+        assertFalse(foniWiseNeedsSecondaryFocus(true, true, false, false, false, Color(0xFF064D2B)))
+        assertFalse(foniWiseNeedsSecondaryFocus(true, true, false, false, false, Color(0xFF087C26)))
+        assertFalse(foniWiseNeedsSecondaryFocus(false, true, false, false, false, Color.White))
+        assertFalse(foniWiseNeedsSecondaryFocus(true, false, false, false, false, Color.White))
+        assertFalse(foniWiseNeedsSecondaryFocus(true, true, true, false, false, Color.White))
+        assertFalse(foniWiseNeedsSecondaryFocus(true, true, false, true, false, Color.White))
+        assertFalse(foniWiseNeedsSecondaryFocus(true, true, false, false, true, Color.White))
+        assertEquals(4f, FoniWiseNeonWidth.value, 0f)
+        assertEquals(2f, FoniWiseFocusWidth.value, 0f)
+        assertEquals(150L, FONIWISE_NEON_HOLD_MS)
+    }
+
     @Test fun languageChoiceOnlyAcceptsSupportedValues() {
         assertNull(validFoniWiseLanguage(null))
         assertNull(validFoniWiseLanguage(""))

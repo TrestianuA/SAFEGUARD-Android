@@ -131,7 +131,7 @@ internal fun ScanGroupPage(en: Boolean, report: ScanReport, group: ScanAppGroup,
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Surface(color = scanNavy, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FoniWiseNeonIconButton(onClick = onBack) {
+                FoniWiseNeonIconButton(onClick = onBack, focusBackground = scanNavy) {
                     Icon(Icons.Filled.ArrowBack, contentDescription = sl(en, "Înapoi", "Back"), tint = Color.White)
                 }
                 Text(group.title(en), Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
