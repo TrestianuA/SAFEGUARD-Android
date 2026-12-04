@@ -490,7 +490,7 @@ class FoniWiseRecommendationsTest {
         assertTrue(en[2].detail!!.steps.last().description.contains("Clear data"))
         assertTrue(en[3].verification.contains("Do not perform repeated writes"))
         assertTrue(en[3].detail!!.warning.contains("Do not factory-reset"))
-        assertEquals(10, listOf(batteryPracticalPaths(true), connectivityPracticalPaths(true),
+        assertEquals(5, listOf(batteryPracticalPaths(true), connectivityPracticalPaths(true),
             securityPracticalPaths(true), backupPracticalPaths(true)).flatten().count { it.detail == null })
     }
 
@@ -636,6 +636,55 @@ class FoniWiseRecommendationsTest {
             bluetoothState = PhoneBluetoothState.AUDIO_PROFILE_CONNECTED, observation = 2))).single()
         assertEquals(RecommendationPriority.LIMITED, bt.priority)
         assertTrue(bt.meaning.contains("does not establish a fault"))
+    }
+
+
+    @Test fun securityGuidesAreExpandedBilingualAndKeepSafetyFirst() {
+        val ro = securityPracticalPaths(false)
+        val en = securityPracticalPaths(true)
+        assertEquals(5, ro.size)
+        assertEquals(List(5) { 4 }, ro.map { it.detail!!.causes.size })
+        assertEquals(List(5) { 4 }, ro.map { it.detail!!.steps.size })
+        assertEquals(List(5) { 3 }, ro.map { it.detail!!.checks.size })
+        for ((r,e) in ro.zip(en)) {
+            assertEquals(r.action, e.action)
+            val a = r.detail!!
+            val b = e.detail!!
+            assertTrue(a.explanationTitle != b.explanationTitle && a.verificationTitle != b.verificationTitle)
+            assertTrue(a.causes.zip(b.causes).all { (x,y) -> x.title != y.title && x.description != y.description && x.icon != null && x.icon == y.icon })
+            assertTrue(a.steps.zip(b.steps).all { (x,y) -> x.description != y.description })
+            assertTrue(a.checks.zip(b.checks).all { (x,y) -> x != y })
+            assertTrue(a.warning != b.warning && a.actionLabel != b.actionLabel)
+        }
+        assertTrue(en.last().detail!!.steps.first().description.contains("another safe device"))
+        assertTrue(en.last().detail!!.warning.contains("cannot confirm or rule out monitoring"))
+    }
+
+    @Test fun securityTitlesAndExpandedAdvicePreserveCoverageAndEvidence() {
+        val ids = listOf("security-access", "security-coverage", "security-no-findings")
+        assertEquals(3, ids.map { securityRecommendationTitle(false, it)!! }.toSet().size)
+        assertEquals(3, ids.map { securityRecommendationTitle(true, it)!! }.toSet().size)
+        assertTrue(ids.all { securityRecommendationTitle(false, it) != securityRecommendationTitle(true, it) })
+        assertNull(securityRecommendationTitle(true, "wifi"))
+        val limited = buildRecommendations(true, emptyList(), scan = securityReport()).single()
+        assertEquals(RecommendationPriority.LIMITED, limited.priority)
+        assertEquals(RecommendationAction.PRIVACY_GUIDE, limited.action)
+        assertTrue(limited.meaning.contains("not apps or threats"))
+        assertTrue(limited.advice.contains("Do not grant permissions"))
+        val full = ScanCheck.values().associateWith { ScanCoverage(checked = 1) }
+        val clean = buildRecommendations(true, emptyList(), scan = securityReport(full)).single()
+        assertEquals(RecommendationPriority.INFORMATION, clean.priority)
+        assertEquals(RecommendationAction.SECURITY_STEPS, clean.action)
+        assertTrue(clean.meaning.contains("not a safety certification"))
+        assertNotNull(clean.verification)
+        val scan = securityReport(full, apps = listOf(PermissionApp("Private app", "private.package",
+            listOf("Microfon", "Cameră"))))
+        val access = buildRecommendations(true, emptyList(), scan = scan).single()
+        assertEquals(RecommendationPriority.REVIEW, access.priority)
+        assertEquals(RecommendationAction.SCAN, access.action)
+        assertTrue(access.finding.contains("Microphone: 1"))
+        assertTrue(access.advice.startsWith("If you suspect abusive monitoring"))
+        assertFalse(access.toString().contains("private.package"))
     }
 
 }
