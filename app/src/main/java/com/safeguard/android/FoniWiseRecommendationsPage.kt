@@ -239,18 +239,18 @@ private fun RecommendationFindingDetail(en: Boolean, item: RecommendationItem,
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             val storageTitle = recStorageTitle(en, item.id)
             val storageOverview = if (storageTitle != null) recommendationStorageOverview(device) else null
-            Text(storageTitle ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
+            Text(performanceRecommendationTitle(en, item.id) ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
             Text(rt(en, "Sursă: ", "Source: ") + item.source, style = MaterialTheme.typography.bodySmall, color = recNavy)
             if (storageOverview != null) RecommendationStorageGraphic(en, storageOverview)
             if (item.id != "space-info" || storageOverview == null) {
                 Text(rt(en, "Ce am observat", "What was observed"), fontWeight = FontWeight.SemiBold, color = recNavy)
                 Text(item.finding, color = recNavy)
             }
-            Text(if (storageTitle != null) rt(en, "Ce înseamnă pentru tine?", "What does this mean for you?") else rt(en, "Ce ar putea însemna", "What it could mean"), fontWeight = FontWeight.SemiBold, color = recNavy)
+            Text(if (item.category == RecommendationCategory.PERFORMANCE) rt(en, "Ce înseamnă pentru tine?", "What does this mean for you?") else rt(en, "Ce ar putea însemna", "What it could mean"), fontWeight = FontWeight.SemiBold, color = recNavy)
             Text(item.meaning, color = recNavy)
             Surface(color = Color.White, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (storageTitle != null) rt(en, "Ce îți recomand", "What we recommend") else rt(en, "Ce poți face", "What you can do"), fontWeight = FontWeight.Bold, color = recGreen)
+                    Text(if (item.category == RecommendationCategory.PERFORMANCE) rt(en, "Ce poți face, pas cu pas?", "What can you do, step by step?") else rt(en, "Ce poți face", "What you can do"), fontWeight = FontWeight.Bold, color = recGreen)
                     Text(item.advice, color = recNavy)
                     if (storageTitle != null && item.action == RecommendationAction.STORAGE_SETTINGS) {
                         FoniWiseNeonButton(onClick = { onAction(RecommendationAction.STORAGE_SETTINGS) }, modifier = Modifier.fillMaxWidth()) {
@@ -258,7 +258,7 @@ private fun RecommendationFindingDetail(en: Boolean, item: RecommendationItem,
                         }
                     }
                     item.verification?.let { verification ->
-                        Text(if (storageTitle != null) rt(en, "Cum verifici dacă ai reușit?", "How do you check if it helped?") else rt(en, "Cum verifici efectul", "How to check the effect"), fontWeight = FontWeight.Bold, color = recGreen)
+                        Text(if (item.category == RecommendationCategory.PERFORMANCE) rt(en, "Cum verifici dacă soluția a ajutat?", "How can you check if the solution helped?") else rt(en, "Cum verifici efectul", "How to check the effect"), fontWeight = FontWeight.Bold, color = recGreen)
                         Text(verification, color = recNavy)
                     }
                     if (storageTitle != null) {
@@ -402,7 +402,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 val storageTitle = recStorageTitle(en, item.id)
                 val storageOverview = if (storageTitle != null) recommendationStorageOverview(device) else null
-                Text(storageTitle ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
+                Text(performanceRecommendationTitle(en, item.id) ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
                 if (storageOverview != null) {
                     RecommendationStorageGraphic(en, storageOverview, compact = true)
                     Text(rt(en, "Ultima citire partajată, nu în timp real.", "Last shared reading, not live."), style = MaterialTheme.typography.bodySmall, color = recNavy)

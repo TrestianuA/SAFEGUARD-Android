@@ -508,4 +508,39 @@ class FoniWiseRecommendationsTest {
         assertEquals("phone-slow", ro[1].first().id)
         assertNotEquals(recommendationGuideKey("space-info"), recommendationResultKey("space-info"))
     }
+
+    @Test fun performanceRecommendationTitlesCoverAllExistingKinds() {
+        val ids = listOf("space", "space-info", "ram", "storage-error", "performance-limit",
+            "performance-incomplete", "storage-incomplete", "touch", "display", "sensors",
+            "multitouch", "mic-clipping", "mic-review")
+        val ro = ids.map { performanceRecommendationTitle(false, it)!! }
+        val en = ids.map { performanceRecommendationTitle(true, it)!! }
+        assertEquals(13, ro.toSet().size)
+        assertEquals(13, en.toSet().size)
+        assertTrue(ro.zip(en).all { (r,e) -> r.isNotBlank() && e.isNotBlank() && r != e })
+        assertNull(performanceRecommendationTitle(false, "thermal"))
+    }
+    @Test fun expandedPerformanceAdviceRetainsActionsAndEvidence() {
+        val ram = buildRecommendations(false, emptyList(), RecommendationDeviceReadings(true, null, null)).single()
+        assertEquals("ram", ram.id)
+        assertEquals(RecommendationPriority.REVIEW, ram.priority)
+        assertEquals(RecommendationAction.APPS_SETTINGS, ram.action)
+        assertTrue(ram.advice.contains("1.") && ram.advice.contains("3."))
+        assertTrue(ram.verification!!.contains("Actualizează RAM"))
+        val storage = buildRecommendations(true, results(17 to PhoneCheckEvidence(attempted = true,
+            storageProbe = StorageProbeResult(StorageProbeState.MISMATCH)))).single()
+        assertEquals(RecommendationAction.BACKUP, storage.action)
+        assertTrue(storage.advice.contains("Do not start with a factory reset") || storage.advice.contains("Do not start with a factory reset."))
+        assertTrue(storage.verification!!.contains("does not guarantee"))
+        val touch = buildRecommendations(true, results(0 to PhoneCheckEvidence(attempted = true, count = 12))).single()
+        assertEquals("touch", touch.id)
+        assertEquals(RecommendationAction.TOUCH_CHECK, touch.action)
+        assertTrue(touch.finding.contains("12/48"))
+        assertTrue(touch.meaning.contains("not 48 pixels"))
+        val incomplete = buildRecommendations(true, results(16 to PhoneCheckEvidence(attempted = true,
+            performance = PerformanceResult(PerformanceState.BATTERY_STOP)))).single()
+        assertEquals(RecommendationPriority.LIMITED, incomplete.priority)
+        assertTrue(incomplete.finding.contains("20%"))
+        assertTrue(incomplete.advice.contains("Do not bypass safeguards"))
+    }
 }
