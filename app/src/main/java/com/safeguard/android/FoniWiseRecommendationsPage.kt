@@ -42,6 +42,7 @@ private fun recAction(en: Boolean, a: RecommendationAction): String = when (a) {
     RecommendationAction.PERFORMANCE -> rt(en, "Citiri Android: RAM și stocare", "Android readings: RAM and storage")
     RecommendationAction.BACKUP -> rt(en, "Asistent pentru copii de siguranță", "Backup assistant")
     RecommendationAction.SECURITY_STEPS -> rt(en, "Asistent de securitate în 3 pași", "Three-step security assistant")
+    RecommendationAction.PRIVACY_GUIDE -> rt(en, "Verificarea confidențialității", "Privacy review")
     RecommendationAction.CACHE -> rt(en, "Curățare manuală cache: pași și avertismente", "Manual cache cleaning: steps and warnings")
     RecommendationAction.PERMISSIONS_LESSON -> rt(en, "Înțelege permisiunile aplicațiilor", "Understand app permissions")
     RecommendationAction.APPS_SETTINGS -> rt(en, "Deschide Setări aplicații", "Open Apps settings")
@@ -68,7 +69,7 @@ private fun recActionIcon(a: RecommendationAction): ImageVector = when (a) {
     RecommendationAction.RAM_LESSON -> Icons.Filled.Storage
     RecommendationAction.CACHE, RecommendationAction.STORAGE_SETTINGS -> Icons.Filled.Storage
     RecommendationAction.BACKUP -> Icons.Filled.CloudUpload
-    RecommendationAction.SECURITY_STEPS, RecommendationAction.SCAN -> Icons.Filled.Security
+    RecommendationAction.SECURITY_STEPS, RecommendationAction.SCAN, RecommendationAction.PRIVACY_GUIDE -> Icons.Filled.Security
     RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS -> Icons.Filled.Apps
     RecommendationAction.WIFI_SETTINGS -> Icons.Filled.Wifi
     RecommendationAction.TESTS -> Icons.Filled.Smartphone
@@ -84,6 +85,7 @@ private fun recGuideSubtitle(en: Boolean, a: RecommendationAction): String = whe
     RecommendationAction.STORAGE_SETTINGS -> rt(en, "Verifică spațiul disponibil și conținutul înainte de ștergere.", "Review available space and content before deleting.")
     RecommendationAction.BACKUP -> rt(en, "Alege o metodă de backup și verifică datele salvate înainte de resetare.", "Choose a backup method and review saved data before resetting.")
     RecommendationAction.SECURITY_STEPS -> rt(en, "Trei verificări manuale: blocarea ecranului, actualizările Android și accesările speciale. FoniWise nu pretinde că citește setări inaccesibile.", "Three manual checks: screen lock, Android updates and special access. FoniWise does not claim to read inaccessible settings.")
+    RecommendationAction.PRIVACY_GUIDE -> rt(en, "Localizare, microfon, cameră, accesibilitate, conturi și VPN. Nu confirmă sau exclude monitorizarea.", "Location, microphone, camera, accessibility, accounts and VPN. Does not confirm or rule out monitoring.")
     RecommendationAction.CACHE -> rt(en, "Verificarea cache-ului poate ajuta când o aplicație ocupă prea mult spațiu. Ștergerea cache-ului diferă de ștergerea datelor aplicației.", "Checking an app's cache may help when it uses too much storage. Clearing cache differs from clearing app data.")
     RecommendationAction.PERMISSIONS_LESSON -> rt(en, "Verifică permisiunile de care aplicațiile nu mai au nevoie. Modificarea lor poate afecta unele funcții.", "Review permissions you no longer need. Changing them may affect app features.")
     else -> ""
@@ -189,6 +191,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
         RecommendationCategory.BATTERY -> batteryPracticalPaths(en)
         RecommendationCategory.PERFORMANCE -> performancePracticalPaths(en)
         RecommendationCategory.CONNECTIVITY -> connectivityPracticalPaths(en)
+        RecommendationCategory.SECURITY -> securityPracticalPaths(en)
         else -> emptyList()
     }
     if (practicalPaths.isNotEmpty()) {
@@ -218,7 +221,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
         RecommendationCategory.BATTERY -> listOf(RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS, RecommendationAction.BATTERY_LESSON)
         RecommendationCategory.PERFORMANCE -> listOf(RecommendationAction.PERFORMANCE, RecommendationAction.CACHE, RecommendationAction.RAM_LESSON, RecommendationAction.STORAGE_SETTINGS, RecommendationAction.BACKUP)
         RecommendationCategory.CONNECTIVITY -> listOf(RecommendationAction.WIFI_SETTINGS, RecommendationAction.TESTS)
-        RecommendationCategory.SECURITY -> listOf(RecommendationAction.SECURITY_STEPS, RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS, RecommendationAction.SCAN)
+        RecommendationCategory.SECURITY -> listOf(RecommendationAction.SECURITY_STEPS, RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS, RecommendationAction.SCAN, RecommendationAction.PRIVACY_GUIDE)
         RecommendationCategory.BACKUP -> listOf(RecommendationAction.BACKUP)
     }
     if (category == RecommendationCategory.BACKUP) Text(rt(en, "FoniWise nu confirmă existența copiilor tale de siguranță. Verifică-le personal înainte de ștergere sau resetare.",

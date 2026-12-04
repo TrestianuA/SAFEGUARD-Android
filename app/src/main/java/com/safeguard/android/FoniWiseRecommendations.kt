@@ -3,7 +3,7 @@ package com.safeguard.android
 import java.util.Locale
 
 internal enum class RecommendationCategory { BATTERY, PERFORMANCE, CONNECTIVITY, SECURITY, BACKUP }
-internal enum class RecommendationAction { AUTONOMY, PERFORMANCE, BACKUP, SECURITY_STEPS, CACHE, PERMISSIONS_LESSON, APPS_SETTINGS, STORAGE_SETTINGS, WIFI_SETTINGS, BATTERY_SETTINGS, SCAN, TESTS, BATTERY_LESSON, RAM_LESSON }
+internal enum class RecommendationAction { AUTONOMY, PERFORMANCE, BACKUP, SECURITY_STEPS, CACHE, PERMISSIONS_LESSON, APPS_SETTINGS, STORAGE_SETTINGS, WIFI_SETTINGS, BATTERY_SETTINGS, SCAN, TESTS, BATTERY_LESSON, RAM_LESSON, PRIVACY_GUIDE }
 internal enum class RecommendationPriority { SAFETY, REVIEW, INFORMATION, LIMITED }
 internal data class RecommendationDeviceReadings(val lowMemory: Boolean?, val totalBytes: Long?, val availableBytes: Long?)
 internal data class RecommendationItem(
@@ -328,17 +328,70 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
     if (scan != null) {
         val special = scan.specialAccess.size
         val sensitive = scan.permissionApps.size
-        val unknown = ScanCheck.values().count { scan.coverageFor(it).hasUnknown() }
-        if (special > 0 || sensitive > 0) add("security-access", RecommendationCategory.SECURITY, RecommendationPriority.REVIEW,
-            rr(en, "Scanare de securitate locală", "Local security scan"),
-            rr(en, "Accesări speciale raportate: ", "Reported special access entries: ") + special + rr(en, "; aplicații cu permisiuni sensibile: ", "; apps with sensitive permissions: ") + sensitive + ".",
-            rr(en, "O permisiune sau accesare specială nu dovedește o amenințare. Analiza acoperă numai datele accesibile.", "A permission or special access does not prove a threat. The review covers only accessible data."),
-            rr(en, "Consultă constatările scanării și verifică dacă recunoști aplicațiile și scopul accesului. Nu revoca permisiuni necesare sau servicii de accesibilitate fără a înțelege efectul.", "Review scan findings and check whether you recognize the apps and purpose of access. Do not revoke necessary permissions or accessibility services without understanding the effect."), RecommendationAction.SCAN)
-        if (unknown > 0) add("security-coverage", RecommendationCategory.SECURITY, RecommendationPriority.LIMITED,
-            rr(en, "Scanare de securitate locală", "Local security scan"),
-            rr(en, "Categorii parțiale sau indisponibile: ", "Partial or unavailable categories: ") + unknown + ".",
-            rr(en, "Lipsa citirilor nu dovedește nici siguranță, nici o amenințare.", "Missing readings prove neither safety nor a threat."),
-            rr(en, "Consultă categoriile incomplete manual dacă dorești; nu acorda permisiuni doar pentru a elimina această stare.", "Review incomplete categories manually if desired; do not grant permissions merely to remove this state."), RecommendationAction.SECURITY_STEPS)
+        val coverage = ScanCheck.values().associateWith { scan.coverageFor(it).state }
+        val checked = coverage.count { it.value == ScanCoverageState.CHECKED }
+        val partial = coverage.filterValues { it == ScanCoverageState.PARTIAL }.keys
+        val unavailable = coverage.filterValues { it == ScanCoverageState.UNAVAILABLE }.keys
+        val notApplicable = coverage.count { it.value == ScanCoverageState.NOT_APPLICABLE }
+        val unknown = partial.size + unavailable.size
+        val source = rr(en, "Scanare de securitate locală", "Local security scan")
+        val recheck = rr(en, "Dacă ai făcut o modificare în siguranță, repetă scanarea la alegerea ta și compară aceleași categorii. Verifică dacă funcția necesară a aplicației continuă să meargă. O listă mai scurtă nu dovedește siguranța telefonului.",
+            "If you made a change safely, rerun the scan if you choose and compare the same categories. Check that the app's necessary function still works. A shorter list does not prove phone safety.")
+        if (special > 0 || sensitive > 0) {
+            // Aggregate only, use the same permission labels and settings targets as the local scanner.
+            val location = scan.permissionApps.count { app -> app.grantedPermissions.any { it in setOf("Locație precisă", "Locație aproximativă", "Locație în fundal") } }
+            val background = scan.permissionApps.count { "Locație în fundal" in it.grantedPermissions }
+            val microphone = scan.permissionApps.count { "Microfon" in it.grantedPermissions }
+            val camera = scan.permissionApps.count { "Cameră" in it.grantedPermissions }
+            val detail = listOf(
+                rr(en, "Locație", "Location") to location,
+                rr(en, "Locație în fundal", "Background location") to background,
+                rr(en, "Microfon", "Microphone") to microphone,
+                rr(en, "Cameră", "Camera") to camera
+            ).filter { it.second > 0 }.joinToString(" · ") { (label, n) -> "$label: $n" }
+            val accessChecks = listOf(
+                SettingsTarget.ACCESSIBILITY to ScanCheck.ACCESSIBILITY,
+                SettingsTarget.NOTIFICATION_LISTENERS to ScanCheck.NOTIFICATIONS,
+                SettingsTarget.DEVICE_SECURITY to ScanCheck.ADMINS,
+                SettingsTarget.OVERLAY to ScanCheck.OVERLAY,
+                SettingsTarget.UNKNOWN_APP_SOURCES to ScanCheck.INSTALL,
+                SettingsTarget.ALL_FILES_ACCESS to ScanCheck.ALL_FILES,
+                SettingsTarget.USAGE_ACCESS to ScanCheck.USAGE
+            )
+            val accessDetail = accessChecks.map { (target, check) ->
+                rr(en, check.ro, check.en) to scan.specialAccess.count { it.settingsTarget == target }
+            }.filter { it.second > 0 }.joinToString(" · ") { (label, n) -> "$label: $n" }
+            add("security-access", RecommendationCategory.SECURITY, RecommendationPriority.REVIEW, source,
+                rr(en, "Accesări speciale raportate: ", "Reported special access entries: ") + special + rr(en, "; aplicații cu permisiuni sensibile: ", "; apps with sensitive permissions: ") + sensitive + "." +
+                    (if (detail.isNotEmpty()) "\n" + rr(en, "Aplicații terțe vizibile cu permisiuni acordate (categoriile se pot suprapune): ", "Visible third-party apps with granted permissions (categories can overlap): ") + detail else "") +
+                    (if (accessDetail.isNotEmpty()) "\n" + rr(en, "Intrări de acces special: ", "Special access entries: ") + accessDetail else ""),
+                rr(en, "O permisiune sau accesare specială nu dovedește o amenințare. Analiza acoperă numai datele accesibile. Permisiunea acordată nu dovedește utilizarea efectivă; accesul poate fi legitim. Intrările speciale nu sunt un număr de aplicații unice.",
+                    "A permission or special access does not prove a threat. The review covers only accessible data. A granted permission does not prove actual use; access may be legitimate. Special access entries are not a count of unique apps."),
+                rr(en, "Consultă constatările scanării și verifică dacă recunoști aplicațiile și scopul accesului. Nu revoca permisiuni necesare, servicii de accesibilitate ori administrarea autorizată fără a înțelege efectul. Dacă suspectezi monitorizare abuzivă, schimbările pot alerta persoana; folosește un dispozitiv sigur și caută sprijin înainte de modificări.",
+                    "Review scan findings and check whether you recognize the apps and purpose of access. Do not revoke necessary permissions, accessibility services or authorized management without understanding the effect. If you suspect abusive monitoring, changes may alert the person; use a safe device and seek support before making changes."), RecommendationAction.SCAN, recheck)
+        }
+        if (unknown > 0) {
+            val partialNames = partial.joinToString(" · ") { rr(en, it.ro, it.en) }
+            val unavailableNames = unavailable.joinToString(" · ") { rr(en, it.ro, it.en) }
+            add("security-coverage", RecommendationCategory.SECURITY, RecommendationPriority.LIMITED, source,
+                rr(en, "Categorii parțiale sau indisponibile: ", "Partial or unavailable categories: ") + unknown + "/" + coverage.size + "." +
+                    (if (partial.isNotEmpty()) "\n" + rr(en, "Parțiale: ", "Partial: ") + partialNames else "") +
+                    (if (unavailable.isNotEmpty()) "\n" + rr(en, "Indisponibile: ", "Unavailable: ") + unavailableNames else "") +
+                    "\n" + rr(en, "Verificate în limitele analizei: ", "Checked within scope: ") + checked +
+                    rr(en, "; nu se aplică: ", "; not applicable: ") + notApplicable + ".",
+                rr(en, "Lipsa citirilor nu dovedește nici siguranță, nici o amenințare. Categoriile neaplicabile nu sunt verificări eșuate. Vizibilitatea Android limitează inventarul chiar și când citirile disponibile au reușit.",
+                    "Missing readings prove neither safety nor a threat. Not-applicable categories are not failed checks. Android visibility limits the inventory even when available readings succeeded."),
+                rr(en, "Consultă categoriile incomplete manual dacă dorești; nu acorda permisiuni doar pentru a elimina această stare. Ghidul existent explică localizarea, microfonul, camera, administratorii și accesibilitatea.",
+                    "Review incomplete categories manually if desired; do not grant permissions merely to remove this state. The existing guide explains location, microphone, camera, administrators and accessibility."), RecommendationAction.PRIVACY_GUIDE,
+                rr(en, "Dacă repeți scanarea, compară acoperirea aceleiași categorii, nu doar numărul de intrări. O acoperire diferită poate schimba lista fără ca setările să se fi modificat.",
+                    "If you rerun the scan, compare coverage of the same category, not just the number of entries. Different coverage may change the list without any settings changing."))
+        } else if (checked > 0 && special == 0 && sensitive == 0) {
+            add("security-no-findings", RecommendationCategory.SECURITY, RecommendationPriority.INFORMATION, source,
+                rr(en, "Nicio intrare de acces special sau aplicație cu permisiuni sensibile nu a fost raportată în citirile disponibile.", "No special access entries or apps with sensitive permissions were reported in available readings."),
+                rr(en, "Nu este o certificare de siguranță. Analiza nu detectează toate amenințările, nu citește datele aplicațiilor și nu confirmă sau exclude monitorizarea.", "This is not a safety certification. The review does not detect all threats, read app data, or confirm or rule out monitoring."),
+                rr(en, "Dacă nu ai o problemă concretă, nu este necesară o modificare pe baza acestui rezultat. Ghidurile de protecție rămân opționale.", "If you have no specific concern, no change is necessary based on this result. Protection guides remain optional."), RecommendationAction.SECURITY_STEPS,
+                rr(en, "Verifică periodic setările pe care le folosești, fără a interpreta absența intrărilor ca dovadă de siguranță.", "Review settings you use periodically, without treating absence of entries as proof of safety."))
+        }
     }
     return items.sortedWith(compareBy<RecommendationItem> { it.priority.ordinal }.thenBy { it.category.ordinal })
 }
@@ -426,4 +479,32 @@ internal fun connectivityPracticalPaths(en: Boolean): List<RecommendationPractic
         rr(en, "Asocierea, profilul audio și ieșirea selectată sunt distincte. Un accesoriu non-audio poate funcționa fără un profil audio raportat.", "Pairing, the audio profile and selected output are distinct. A non-audio accessory can work without a reported audio profile."),
         rr(en, "Verifică încărcarea și dacă accesoriul este conectat la alt dispozitiv. Alege ieșirea audio potrivită și încearcă la volum confortabil; evită resetarea conexiunilor.", "Check charge and whether the accessory is connected to another device. Select the appropriate audio output and try at comfortable volume; avoid resetting connections."),
         rr(en, "Repetă aceeași funcție audio cu același accesoriu și partajează observația. Dacă este posibil, compară cu un accesoriu cunoscut, fără a testa la volum ridicat.", "Repeat the same audio function with the same accessory and share the observation. If possible, compare with a known accessory, without testing at high volume."), RecommendationAction.TESTS)
+)
+
+internal fun securityPracticalPaths(en: Boolean): List<RecommendationPracticalPath> = listOf(
+    RecommendationPracticalPath(
+        rr(en, "Cine are acces la cameră, microfon și locație?", "Who has access to camera, microphone and location?"),
+        rr(en, "Permisiunea permite anumite operații; nu arată când sau dacă au fost efectuate. Panoul de confidențialitate poate afișa utilizarea recentă pe versiunile compatibile.", "Permission allows certain operations; it does not show when or whether they occurred. The privacy dashboard may show recent use on supported versions."),
+        rr(en, "Consultă ghidul de confidențialitate și managerul de permisiuni. Verifică motivul accesului; modifică doar permisiunea unei aplicații pe care o cunoști, dacă înțelegi consecințele.", "Review the privacy guide and permission manager. Check why access is needed; change only a permission of an app you know, if you understand the consequences."),
+        rr(en, "Verifică setarea și funcția necesară a aplicației. Dacă alegi să repeți scanarea, compară aceleași categorii și acoperirea lor; permisiunea nu dovedește utilizarea efectivă.", "Check the setting and the app's necessary function. If you choose to rerun the scan, compare the same categories and coverage; permission does not prove actual use."), RecommendationAction.PRIVACY_GUIDE),
+    RecommendationPracticalPath(
+        rr(en, "Nu recunosc o accesare specială", "I do not recognize a special access entry"),
+        rr(en, "Accesibilitatea, accesul la notificări, administrarea și alte accesări speciale pot avea scopuri legitime. O intrare necunoscută nu înseamnă automat aplicație periculoasă.", "Accessibility, notification access, management and other special access can have legitimate purposes. An unfamiliar entry does not automatically mean a dangerous app."),
+        rr(en, "Consultă scanarea și explicațiile existente. Verifică identitatea și rolul aplicației; nu dezactiva TalkBack, servicii esențiale sau administrarea de serviciu/școală fără autorizare. Dacă suspectezi monitorizare abuzivă, folosește întâi un dispozitiv sigur.", "Review the scan and existing explanations. Check the app's identity and role; do not disable TalkBack, essential services or work/school management without authorization. If you suspect abusive monitoring, use a safe device first."),
+        rr(en, "După o modificare sigură și autorizată, verifică funcția afectată și, opțional, repetă scanarea. O listă mai scurtă nu garantează protecția.", "After a safe and authorized change, check the affected function and optionally rerun the scan. A shorter list does not guarantee protection."), RecommendationAction.SCAN),
+    RecommendationPracticalPath(
+        rr(en, "Vreau să îmbunătățesc protecția telefonului", "I want to improve phone protection"),
+        rr(en, "Blocarea ecranului, actualizările de securitate și controlul accesărilor speciale reduc riscuri diferite. Niciuna nu garantează protecția absolută.", "Screen lock, security updates and special access controls reduce different risks. None guarantees absolute protection."),
+        rr(en, "Folosește asistentul în trei pași și verifică manual setările. Înainte de actualizări importante, verifică dacă ai o copie accesibilă a datelor; păstrează metoda de recuperare a contului.", "Use the three-step assistant and review settings manually. Before major updates, check that you have an accessible backup; retain your account recovery method."),
+        rr(en, "Confirmă personal blocarea ecranului și actualizările în Android. FoniWise nu pretinde că citește setările inaccesibile.", "Confirm screen lock and updates yourself in Android. FoniWise does not claim to read inaccessible settings."), RecommendationAction.SECURITY_STEPS),
+    RecommendationPracticalPath(
+        rr(en, "Am primit un mesaj sau un link suspect", "I received a suspicious message or link"),
+        rr(en, "Mesajele frauduloase pot imita persoane și instituții cunoscute. Un aspect familiar sau HTTPS nu confirmă identitatea expeditorului.", "Fraudulent messages can imitate familiar people and institutions. A familiar appearance or HTTPS does not verify the sender's identity."),
+        rr(en, "Nu deschide linkul și nu furniza parole sau coduri. Verifică solicitarea printr-un canal oficial ales independent. Dacă ai instalat o aplicație, consultă lista de aplicații și protecția oficială Play Protect; nu instala un instrument necunoscut de curățare.", "Do not open the link or provide passwords or codes. Verify the request through an independently chosen official channel. If you installed an app, review the app list and official Play Protect; do not install an unfamiliar cleaning tool."),
+        rr(en, "Dacă ai transmis date, contactează serviciul afectat prin canalul oficial și verifică activitatea contului de pe un dispozitiv sigur. Scanarea locală nu confirmă că un mesaj sau un site este sigur.", "If you disclosed data, contact the affected service through its official channel and review account activity from a safe device. The local scan cannot certify that a message or website is safe."), RecommendationAction.PRIVACY_GUIDE),
+    RecommendationPracticalPath(
+        rr(en, "Suspectez monitorizare sau acces la cont", "I suspect monitoring or account access"),
+        rr(en, "Partajarea locației, conturile conectate și unele servicii pot permite acces fără să apară în toate citirile locale. FoniWise nu poate confirma sau exclude urmărirea.", "Location sharing, signed-in accounts and some services can allow access without appearing in all local readings. FoniWise cannot confirm or rule out monitoring."),
+        rr(en, "Dacă există riscul monitorizării abuzive, folosește un alt dispozitiv sigur, caută sprijin de încredere și păstrează dovezile în siguranță. Nu revoca accesul, schimba parole sau reseta telefonul în grabă: schimbările pot alerta persoana care monitorizează.", "If abusive monitoring is a risk, use another safe device, seek trusted support and preserve evidence safely. Do not rush to revoke access, change passwords or reset the phone: changes may alert the person monitoring it."),
+        rr(en, "Numai când este sigur, consultă ghidul existent despre conturi, partajare, VPN și accesări speciale. Absența unei intrări sau o scanare fără avertismente nu exclude monitorizarea.", "Only when safe, consult the existing guide about accounts, sharing, VPN and special access. Absence of an entry or a scan without warnings does not rule out monitoring."), RecommendationAction.PRIVACY_GUIDE)
 )

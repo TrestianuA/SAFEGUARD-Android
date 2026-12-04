@@ -445,6 +445,7 @@ private fun SafeguardScreen(
                                 RecommendationAction.PERFORMANCE -> selectedTab = 6
                                 RecommendationAction.BACKUP -> showBackupGuide = true
                                 RecommendationAction.SECURITY_STEPS -> showSecuritySteps = true
+                                RecommendationAction.PRIVACY_GUIDE -> showPrivacyGuide = true
                                 RecommendationAction.CACHE -> showCacheGuide = true
                                 RecommendationAction.PERMISSIONS_LESSON -> {
                                     selectedTab = 1; libraryCategory = 5; libraryTopic = 0

@@ -252,6 +252,74 @@ class FoniWiseRecommendationsTest {
         assertTrue(buildRecommendations(true, emptyList()).isEmpty())
     }
 
+
+    private fun securityReport(coverage: Map<ScanCheck, ScanCoverage> = emptyMap(),
+        apps: List<PermissionApp> = emptyList(), access: List<SpecialAccessItem> = emptyList()) =
+        ScanReport("model", "14", 34, "", 3, 2, apps, access, coverage)
+
+    @Test fun securityCoverageDistinguishesPartialUnavailableAndNotApplicable() {
+        val coverage = ScanCheck.values().associateWith { ScanCoverage(checked = 1) }.toMutableMap()
+        coverage[ScanCheck.PERMISSIONS] = ScanCoverage(checked = 1, unknown = 2)
+        coverage[ScanCheck.NOTIFICATIONS] = ScanCoverage(unknown = 1)
+        coverage[ScanCheck.ALL_FILES] = ScanCoverage(applicable = false)
+        val en = buildRecommendations(true, emptyList(), scan = securityReport(coverage)).single()
+        val ro = buildRecommendations(false, emptyList(), scan = securityReport(coverage)).single()
+        assertEquals("security-coverage", en.id)
+        assertEquals(RecommendationPriority.LIMITED, en.priority)
+        assertTrue(en.finding.contains("2/8"))
+        assertTrue(en.finding.contains("Partial: Sensitive permissions"))
+        assertTrue(en.finding.contains("Unavailable: Notification access"))
+        assertTrue(en.finding.contains("not applicable: 1"))
+        assertNotEquals(ro.finding, en.finding)
+        assertEquals(RecommendationAction.PRIVACY_GUIDE, en.action)
+        assertNotNull(en.verification)
+    }
+
+    @Test fun securityAccessUsesAggregatesNotNamesOrUsageHistory() {
+        val scan = securityReport(apps = listOf(PermissionApp("Private app", "private.package",
+            listOf("Locație precisă", "Locație în fundal", "Microfon", "Cameră"))),
+            access = listOf(SpecialAccessItem("category", "Private app", "private.package", "private explanation", SettingsTarget.ACCESSIBILITY)))
+        val en = buildRecommendations(true, emptyList(), scan = scan)
+        val ro = buildRecommendations(false, emptyList(), scan = scan)
+        assertEquals(en.map { it.id }, ro.map { it.id })
+        val item = en.first { it.id == "security-access" }
+        assertTrue(item.finding.contains("Location: 1"))
+        assertTrue(item.finding.contains("Background location: 1"))
+        assertTrue(item.finding.contains("Microphone: 1"))
+        assertTrue(item.finding.contains("Camera: 1"))
+        assertTrue(item.finding.contains("Accessibility services: 1"))
+        assertTrue(item.meaning.contains("does not prove actual use"))
+        assertTrue(item.advice.contains("safe device"))
+        assertFalse(en.any { it.toString().contains("private.package") || it.toString().contains("Private app") })
+        assertNotNull(item.verification)
+    }
+
+    @Test fun securityNoFindingsNeverCertifiesSafety() {
+        val full = ScanCheck.values().associateWith { ScanCoverage(checked = 1) }
+        val item = buildRecommendations(true, emptyList(), scan = securityReport(full)).single()
+        assertEquals("security-no-findings", item.id)
+        assertEquals(RecommendationPriority.INFORMATION, item.priority)
+        assertTrue(item.meaning.contains("not a safety certification"))
+        val unknown = buildRecommendations(true, emptyList(), scan = securityReport()).single()
+        assertEquals("security-coverage", unknown.id)
+        val na = ScanCheck.values().associateWith { ScanCoverage(applicable = false) }
+        assertTrue(buildRecommendations(true, emptyList(), scan = securityReport(na)).isEmpty())
+        assertTrue(buildRecommendations(true, emptyList()).isEmpty())
+    }
+
+    @Test fun securityPathsOptionalBilingualAndReuseExistingGuides() {
+        val en = securityPracticalPaths(true)
+        val ro = securityPracticalPaths(false)
+        assertEquals(listOf(RecommendationAction.PRIVACY_GUIDE, RecommendationAction.SCAN,
+            RecommendationAction.SECURITY_STEPS, RecommendationAction.PRIVACY_GUIDE, RecommendationAction.PRIVACY_GUIDE), en.map { it.action })
+        assertEquals(en.map { it.action }, ro.map { it.action })
+        assertTrue(en.zip(ro).all { (a, b) -> a.title != b.title && a.explanation != b.explanation &&
+            a.advice != b.advice && a.verification != b.verification })
+        assertTrue(en.last().advice.contains("another safe device"))
+        assertTrue(en.last().advice.contains("may alert"))
+        assertTrue(buildRecommendations(true, emptyList()).isEmpty())
+    }
+
     @Test fun explicitSharingResetAndNewReadingInvalidateSharedData() {
         val session = PhoneCheckSession()
         session.beginAttempt()

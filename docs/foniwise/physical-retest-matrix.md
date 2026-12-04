@@ -616,3 +616,15 @@ Mapare ID stabilă distinctă pentru toate cele 12 teste: 0 TouchApp (ecran tact
 
 
 **Confirmare CI Internet și conectivitate — 03.12.2026:** candidatul 1db0487aa7986a5db3025c9c5c8369cc00953c4c: FoniWise #776/run 47209474657/job 144622681714 și SAFEGUARD #791/run 47209487912/job 144622728264; reconcilierea documentară 6f7fcedaf9f75f348f7678528fdc6b36adf5ee93: FoniWise #777/run 47209626370/job 144623218237 și SAFEGUARD #792/run 47209636324/job 144623254585. Captura titularului confirmată direct în GitHub Actions: toate cele patru execuții și joburi completed/success; compilare, etapa testelor unitare, verificarea și încărcarea APK în FoniWise, audit automat semnătură și permisiuni, încărcare raport și APK în SAFEGUARD, toate cu success. Numărul efectiv de teste executate nu a fost verificat; APK nu a fost descărcat și auditat independent. R12-19/20/21/22, randare, accesibilitate și validare fizică A13 rămân NE; continuarea software se face în limitele aprobării anterioare de amânare a retestării fizice. Următoarea categorie planificată: Securitate și confidențialitate. 57 lecții/50 concepte/12 verificări păstrate; această confirmare este exclusiv documentară, fără modificare de cod, Home, Canva, main, manifest sau HTML/SVG.
+
+
+**Confirmare CI la reluare — 04.12.2026:** commit documentar c67cf7ae60bb9fad2464e2abe614ecd2ee150f63: FoniWise #778/run 47210340296/job 144625724352 și SAFEGUARD #793/run 47210349745/job 144625759579, completed/success confirmate direct în GitHub Actions, inclusiv compilare, etapa testelor unitare, verificare și încărcare APK; audit automat semnătură și permisiuni, raport și APK în SAFEGUARD. Numărul efectiv de teste și auditul binar independent nu au fost verificate. R12-19/20/21/22, A13, accesibilitate și randare rămân NE; titularul a solicitat reluarea dezvoltării software în ordinea aprobată.
+
+#### Retest R12-23 — Recomandări: Securitate și confidențialitate
+| ID | Criteriu | Stare |
+|---|---|---|
+| R12-23a | Fără scanare, toate categoriile neaplicabile, zero intrări cu acoperire verificată, acoperire parțială/indisponibilă: fără verdict de siguranță/amenințare; delimitarea celor patru stări | NE |
+| R12-23b | Agregate cameră/microfon/localizare/fundal și cele șapte accesări speciale după ținte; suprapuneri explicate, fără nume/pachete în recomandare, fără inferență despre folosirea efectivă; verificare RO/EN | NE |
+| R12-23c | Cinci trasee disponibile fără scanare, legături la ghid confidențialitate/scanare/asistent trei pași; navigare/revenire corecte; nicio pornire automată de scanare sau modificare de setări | NE |
+| R12-23d | Acțiune și reverificare opționale, comparație acoperire similară, protejarea serviciilor esențiale/TalkBack/administrare autorizată; suspiciune monitorizare: dispozitiv sigur și sprijin înainte de schimbări; fără scenarii reale nesigure | NE |
+| R12-23e | A13, RO/EN, contrast, TalkBack, font mărit, derulare, neon 4 dp; fără suprapuneri, permisiuni noi, rețea sau regresii; R12-19/20/21/22 rămân deschise | NE |
