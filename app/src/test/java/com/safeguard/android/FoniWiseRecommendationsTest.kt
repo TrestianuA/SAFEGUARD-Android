@@ -490,7 +490,7 @@ class FoniWiseRecommendationsTest {
         assertTrue(en[2].detail!!.steps.last().description.contains("Clear data"))
         assertTrue(en[3].verification.contains("Do not perform repeated writes"))
         assertTrue(en[3].detail!!.warning.contains("Do not factory-reset"))
-        assertEquals(5, listOf(batteryPracticalPaths(true), connectivityPracticalPaths(true),
+        assertEquals(0, listOf(batteryPracticalPaths(true), connectivityPracticalPaths(true),
             securityPracticalPaths(true), backupPracticalPaths(true)).flatten().count { it.detail == null })
     }
 
@@ -685,6 +685,54 @@ class FoniWiseRecommendationsTest {
         assertTrue(access.finding.contains("Microphone: 1"))
         assertTrue(access.advice.startsWith("If you suspect abusive monitoring"))
         assertFalse(access.toString().contains("private.package"))
+    }
+
+
+    @Test fun backupGuidesAreExpandedBilingualAndAvoidDestructiveVerification() {
+        val ro = backupPracticalPaths(false)
+        val en = backupPracticalPaths(true)
+        assertEquals(5, ro.size)
+        assertEquals(List(5) { 4 }, ro.map { it.detail!!.causes.size })
+        assertEquals(List(5) { 4 }, ro.map { it.detail!!.steps.size })
+        assertEquals(List(5) { 3 }, ro.map { it.detail!!.checks.size })
+        for ((r,e) in ro.zip(en)) {
+            assertEquals(r.action, e.action)
+            val a = r.detail!!
+            val b = e.detail!!
+            assertTrue(a.explanationTitle.isNotBlank() && b.explanationTitle.isNotBlank() && a.explanationTitle != b.explanationTitle)
+            assertTrue(a.verificationTitle.isNotBlank() && b.verificationTitle.isNotBlank() && a.verificationTitle != b.verificationTitle)
+            assertTrue(a.causes.zip(b.causes).all { (x,y) -> x.title.isNotBlank() && y.title.isNotBlank() && x.description.isNotBlank() && y.description.isNotBlank() && x.title != y.title && x.description != y.description && x.icon != null && x.icon == y.icon })
+            assertTrue(a.steps.zip(b.steps).all { (x,y) -> x.title.isNotBlank() && y.title.isNotBlank() && x.description.isNotBlank() && y.description.isNotBlank() && x.title != y.title && x.description != y.description })
+            assertTrue(a.checks.zip(b.checks).all { (x,y) -> x.isNotBlank() && y.isNotBlank() && x != y })
+            assertTrue(a.warning.isNotBlank() && b.warning.isNotBlank() && a.warning != b.warning)
+            assertTrue(a.actionLabel.isNotBlank() && b.actionLabel.isNotBlank() && a.actionLabel != b.actionLabel)
+        }
+        assertTrue(en[0].detail!!.warning.contains("does not perform backups"))
+        assertTrue(en[1].detail!!.warning.contains("cannot infer backup status"))
+        assertTrue(en[2].detail!!.warning.contains("Do not reset the phone merely to test restoration"))
+        assertTrue(en[3].detail!!.steps.first().description.contains("Do not attempt to bypass FRP"))
+        assertTrue(en[3].detail!!.warning.contains("Do not reset for testing"))
+        assertTrue(en[4].detail!!.warning.contains("FoniWise does not read accounts, keys or backup contents"))
+        assertTrue(en[4].detail!!.steps.last().description.contains("another safe device"))
+    }
+
+    @Test fun allTwentyTwoGuidesHaveBilingualDetailsAndStableRoutes() {
+        val categories = RecommendationCategory.values()
+        val ro = categories.flatMap { recommendationPathLinks(false, it) }
+        val en = categories.flatMap { recommendationPathLinks(true, it) }
+        assertEquals(22, ro.size)
+        assertEquals(22, ro.map { it.id }.toSet().size)
+        assertEquals(ro.map { it.id }, en.map { it.id })
+        assertEquals(ro.map { it.path.action }, en.map { it.path.action })
+        assertEquals(ro.map { it.icon }, en.map { it.icon })
+        assertTrue(ro.zip(en).all { (r,e) ->
+            val a = r.path.detail!!
+            val b = e.path.detail!!
+            a.causes.isNotEmpty() && a.steps.isNotEmpty() && a.checks.isNotEmpty() &&
+                a.causes.size == b.causes.size && a.steps.size == b.steps.size && a.checks.size == b.checks.size &&
+                a.warning.isNotBlank() && b.warning.isNotBlank() && a.actionLabel.isNotBlank() && b.actionLabel.isNotBlank()
+        })
+        assertTrue(buildRecommendations(false, emptyList()).isEmpty())
     }
 
 }
