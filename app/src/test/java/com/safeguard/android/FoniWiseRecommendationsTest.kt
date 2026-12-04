@@ -338,4 +338,30 @@ class FoniWiseRecommendationsTest {
         session.reset()
         assertTrue(session.recommendationResults.isEmpty())
     }
+
+    @Test fun backupPathsAreOptionalBilingualAndReuseExistingGuidesAndLesson() {
+        val en = backupPracticalPaths(true)
+        val ro = backupPracticalPaths(false)
+        assertEquals(5, en.size)
+        assertEquals(listOf(RecommendationAction.BACKUP, RecommendationAction.BACKUP_LESSON,
+            RecommendationAction.BACKUP, RecommendationAction.PHONE_GUIDE, RecommendationAction.PRIVACY_GUIDE), en.map { it.action })
+        assertEquals(en.map { it.action }, ro.map { it.action })
+        assertTrue(en.zip(ro).all { (a, b) -> a.title != b.title && a.explanation != b.explanation &&
+            a.advice != b.advice && a.verification != b.verification })
+        assertTrue(en.all { it.title.isNotBlank() && it.explanation.isNotBlank() && it.advice.isNotBlank() && it.verification.isNotBlank() })
+        assertTrue(en[2].verification.contains("do not reset"))
+        assertTrue(en[3].verification.contains("does not initiate or perform a reset"))
+        assertTrue(en[4].advice.contains("safe device"))
+    }
+
+    @Test fun sharedReadingsCannotConfirmBackupStatusOrInventBackupFindings() {
+        assertTrue(buildRecommendations(true, emptyList()).isEmpty())
+        val low = buildRecommendations(false, emptyList(), RecommendationDeviceReadings(true, 10L*1024*1024*1024, 100L*1024*1024))
+        assertEquals(setOf("space", "ram"), low.map { it.id }.toSet())
+        assertFalse(low.any { it.category == RecommendationCategory.BACKUP })
+        val error = buildRecommendations(true, results(17 to PhoneCheckEvidence(attempted = true,
+            storageProbe = StorageProbeResult(StorageProbeState.ERROR))))
+        assertTrue(error.any { it.action == RecommendationAction.BACKUP })
+        assertFalse(error.any { it.category == RecommendationCategory.BACKUP })
+    }
 }

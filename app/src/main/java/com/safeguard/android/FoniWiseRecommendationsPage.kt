@@ -41,6 +41,9 @@ private fun recAction(en: Boolean, a: RecommendationAction): String = when (a) {
     RecommendationAction.AUTONOMY -> rt(en, "Asistent pentru autonomie", "Battery life assistant")
     RecommendationAction.PERFORMANCE -> rt(en, "Citiri Android: RAM și stocare", "Android readings: RAM and storage")
     RecommendationAction.BACKUP -> rt(en, "Asistent pentru copii de siguranță", "Backup assistant")
+    RecommendationAction.PHONE_GUIDE -> rt(en, "Verificarea telefonului și pregătirea resetării", "Phone check and reset preparation")
+    RecommendationAction.BACKUP_LESSON -> rt(en, "Înțelege copiile de siguranță", "Understand backups")
+    RecommendationAction.RESET_LESSON -> rt(en, "Înțelege resetarea telefonului", "Understand factory reset")
     RecommendationAction.SECURITY_STEPS -> rt(en, "Asistent de securitate în 3 pași", "Three-step security assistant")
     RecommendationAction.PRIVACY_GUIDE -> rt(en, "Verificarea confidențialității", "Privacy review")
     RecommendationAction.CACHE -> rt(en, "Curățare manuală cache: pași și avertismente", "Manual cache cleaning: steps and warnings")
@@ -68,7 +71,8 @@ private fun recActionIcon(a: RecommendationAction): ImageVector = when (a) {
     RecommendationAction.PERFORMANCE -> Icons.Filled.Assessment
     RecommendationAction.RAM_LESSON -> Icons.Filled.Storage
     RecommendationAction.CACHE, RecommendationAction.STORAGE_SETTINGS -> Icons.Filled.Storage
-    RecommendationAction.BACKUP -> Icons.Filled.CloudUpload
+    RecommendationAction.BACKUP, RecommendationAction.BACKUP_LESSON -> Icons.Filled.CloudUpload
+    RecommendationAction.PHONE_GUIDE, RecommendationAction.RESET_LESSON -> Icons.Filled.Smartphone
     RecommendationAction.SECURITY_STEPS, RecommendationAction.SCAN, RecommendationAction.PRIVACY_GUIDE -> Icons.Filled.Security
     RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS -> Icons.Filled.Apps
     RecommendationAction.WIFI_SETTINGS -> Icons.Filled.Wifi
@@ -84,6 +88,9 @@ private fun recGuideSubtitle(en: Boolean, a: RecommendationAction): String = whe
     RecommendationAction.RAM_LESSON -> rt(en, "Lecția existentă despre memoria de lucru și rolul Android.", "Existing lesson on working memory and Android\u0027s role.")
     RecommendationAction.STORAGE_SETTINGS -> rt(en, "Verifică spațiul disponibil și conținutul înainte de ștergere.", "Review available space and content before deleting.")
     RecommendationAction.BACKUP -> rt(en, "Alege o metodă de backup și verifică datele salvate înainte de resetare.", "Choose a backup method and review saved data before resetting.")
+    RecommendationAction.PHONE_GUIDE -> rt(en, "Ghidul existent pentru verificarea telefonului și pregătirea resetării în siguranță.", "Existing guide for checking the phone and preparing safely for reset.")
+    RecommendationAction.BACKUP_LESSON -> rt(en, "Lecția și simularea educativă existente despre copii independente și recuperare.", "Existing educational lesson and simulation about independent copies and recovery.")
+    RecommendationAction.RESET_LESSON -> rt(en, "Lecția și simularea existente despre efectele resetării, fără operații reale.", "Existing lesson and simulation about reset effects, without real operations.")
     RecommendationAction.SECURITY_STEPS -> rt(en, "Trei verificări manuale: blocarea ecranului, actualizările Android și accesările speciale. FoniWise nu pretinde că citește setări inaccesibile.", "Three manual checks: screen lock, Android updates and special access. FoniWise does not claim to read inaccessible settings.")
     RecommendationAction.PRIVACY_GUIDE -> rt(en, "Localizare, microfon, cameră, accesibilitate, conturi și VPN. Nu confirmă sau exclude monitorizarea.", "Location, microphone, camera, accessibility, accounts and VPN. Does not confirm or rule out monitoring.")
     RecommendationAction.CACHE -> rt(en, "Verificarea cache-ului poate ajuta când o aplicație ocupă prea mult spațiu. Ștergerea cache-ului diferă de ștergerea datelor aplicației.", "Checking an app's cache may help when it uses too much storage. Clearing cache differs from clearing app data.")
@@ -192,7 +199,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
         RecommendationCategory.PERFORMANCE -> performancePracticalPaths(en)
         RecommendationCategory.CONNECTIVITY -> connectivityPracticalPaths(en)
         RecommendationCategory.SECURITY -> securityPracticalPaths(en)
-        else -> emptyList()
+        RecommendationCategory.BACKUP -> backupPracticalPaths(en)
     }
     if (practicalPaths.isNotEmpty()) {
         Text(rt(en, "Situații frecvente", "Common situations"), fontWeight = FontWeight.Bold, color = recNavy)
@@ -222,10 +229,11 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
         RecommendationCategory.PERFORMANCE -> listOf(RecommendationAction.PERFORMANCE, RecommendationAction.CACHE, RecommendationAction.RAM_LESSON, RecommendationAction.STORAGE_SETTINGS, RecommendationAction.BACKUP)
         RecommendationCategory.CONNECTIVITY -> listOf(RecommendationAction.WIFI_SETTINGS, RecommendationAction.TESTS)
         RecommendationCategory.SECURITY -> listOf(RecommendationAction.SECURITY_STEPS, RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS, RecommendationAction.SCAN, RecommendationAction.PRIVACY_GUIDE)
-        RecommendationCategory.BACKUP -> listOf(RecommendationAction.BACKUP)
+        RecommendationCategory.BACKUP -> listOf(RecommendationAction.BACKUP, RecommendationAction.BACKUP_LESSON,
+            RecommendationAction.PHONE_GUIDE, RecommendationAction.RESET_LESSON, RecommendationAction.PRIVACY_GUIDE)
     }
-    if (category == RecommendationCategory.BACKUP) Text(rt(en, "FoniWise nu confirmă existența copiilor tale de siguranță. Verifică-le personal înainte de ștergere sau resetare.",
-        "FoniWise does not confirm that your backups exist. Check them yourself before deletion or reset."), color = recNavy)
+    if (category == RecommendationCategory.BACKUP) Text(rt(en, "FoniWise nu citește fișierele, conturile sau starea copiilor tale de siguranță. Nu confirmă existența, integritatea ori posibilitatea restaurării lor. Verifică-le personal înainte de ștergere sau resetare.",
+        "FoniWise does not read your files, accounts or backup status. It does not confirm their existence, integrity or recoverability. Check them yourself before deletion or reset."), color = recNavy)
     if (category == RecommendationCategory.PERFORMANCE) Text(rt(en, "Ștergerea cache-ului diferă de ștergerea datelor aplicației. Nu șterge date fără să înțelegi consecințele.",
         "Clearing cache differs from clearing app data. Do not delete data without understanding the consequences."), color = recNavy)
     if (category == RecommendationCategory.SECURITY) Text(rt(en, "Modificarea permisiunilor poate afecta funcțiile aplicațiilor.", "Changing permissions may affect app features."), color = recNavy)

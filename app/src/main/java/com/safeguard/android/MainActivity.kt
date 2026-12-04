@@ -444,6 +444,13 @@ private fun SafeguardScreen(
                                 RecommendationAction.AUTONOMY -> showAutonomy = true
                                 RecommendationAction.PERFORMANCE -> selectedTab = 6
                                 RecommendationAction.BACKUP -> showBackupGuide = true
+                                RecommendationAction.PHONE_GUIDE -> showSecondHandGuide = true
+                                RecommendationAction.BACKUP_LESSON -> {
+                                    selectedTab = 1; libraryCategory = 4; libraryTopic = 5
+                                }
+                                RecommendationAction.RESET_LESSON -> {
+                                    selectedTab = 1; libraryCategory = 8; libraryTopic = 4
+                                }
                                 RecommendationAction.SECURITY_STEPS -> showSecuritySteps = true
                                 RecommendationAction.PRIVACY_GUIDE -> showPrivacyGuide = true
                                 RecommendationAction.CACHE -> showCacheGuide = true
