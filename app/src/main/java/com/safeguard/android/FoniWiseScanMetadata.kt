@@ -37,11 +37,12 @@ internal fun scanInstallerLabel(pkg: String?, en: Boolean): String = when (pkg) 
     else -> pkg
 }
 
-internal fun scanAppTypeLabel(system: Boolean?, en: Boolean): String = when (system) {
-    true -> sm(en, "Aplicație de sistem", "System app")
-    false -> sm(en, "Aplicație care nu face parte din sistem", "App that is not part of the system")
-    null -> scanMetadataUnavailable(en)
-}
+internal fun scanAppTypeLabel(system: Boolean?, en: Boolean): String =
+    sm(en, "Face parte din sistemul telefonului? ", "Is it part of the phone's system? ") + when (system) {
+        true -> sm(en, "Da", "Yes")
+        false -> sm(en, "Nu", "No")
+        null -> scanMetadataUnavailable(en)
+    }
 
 internal fun scanAppEnabledLabel(enabled: Boolean?, en: Boolean): String = when (enabled) {
     true -> sm(en, "Activată", "Enabled")
@@ -50,9 +51,9 @@ internal fun scanAppEnabledLabel(enabled: Boolean?, en: Boolean): String = when 
 }
 
 internal fun scanAppTypeExplanation(system: Boolean?, en: Boolean): String? = when (system) {
-    true -> sm(en, "Face parte dintre aplicațiile incluse în sistemul telefonului. Poate primi actualizări.",
-        "It is one of the apps included in the phone's system. It may receive updates.")
-    false -> sm(en, "Nu face parte din sistemul telefonului.", "It is not part of the phone's system.")
+    true -> sm(en, "Este inclusă în sistemul telefonului și poate primi actualizări.",
+        "It is included in the phone's system and may receive updates.")
+    false -> sm(en, "Este o aplicație separată de sistemul Android.", "It is an app separate from the Android system.")
     null -> null
 }
 

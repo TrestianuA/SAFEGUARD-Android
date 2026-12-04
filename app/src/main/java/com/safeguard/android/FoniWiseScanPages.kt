@@ -197,7 +197,7 @@ internal fun ScanAppDetailContent(en: Boolean, row: ScanAppRow, install: ScanIns
             Text(sl(en, "Versiunea instalată: ", "Installed version: ") +
                 (install?.versionName ?: scanMetadataUnavailable(en)), color = scanNavy)
             HorizontalDivider()
-            Text(sl(en, "Tip: ", "Type: ") + scanAppTypeLabel(install?.systemApp, en), color = scanNavy)
+            Text(scanAppTypeLabel(install?.systemApp, en), color = scanNavy)
             scanAppTypeExplanation(install?.systemApp, en)?.let { explanation ->
                 Text(explanation, style = MaterialTheme.typography.bodySmall, color = scanNavy)
             }
