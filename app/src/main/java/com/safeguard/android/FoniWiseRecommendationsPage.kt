@@ -242,7 +242,7 @@ private fun RecommendationFindingDetail(en: Boolean, item: RecommendationItem,
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             val storageTitle = recStorageTitle(en, item.id)
             val storageOverview = if (storageTitle != null) recommendationStorageOverview(device) else null
-            Text(performanceRecommendationTitle(en, item.id) ?: batteryRecommendationTitle(en, item.id) ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
+            Text(performanceRecommendationTitle(en, item.id) ?: batteryRecommendationTitle(en, item.id) ?: connectivityRecommendationTitle(en, item.id) ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
             Text(rt(en, "Sursă: ", "Source: ") + item.source, style = MaterialTheme.typography.bodySmall, color = recNavy)
             if (storageOverview != null) RecommendationStorageGraphic(en, storageOverview)
             if (item.id != "space-info" || storageOverview == null) {
@@ -405,7 +405,7 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 val storageTitle = recStorageTitle(en, item.id)
                 val storageOverview = if (storageTitle != null) recommendationStorageOverview(device) else null
-                Text(performanceRecommendationTitle(en, item.id) ?: batteryRecommendationTitle(en, item.id) ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
+                Text(performanceRecommendationTitle(en, item.id) ?: batteryRecommendationTitle(en, item.id) ?: connectivityRecommendationTitle(en, item.id) ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
                 if (storageOverview != null) {
                     RecommendationStorageGraphic(en, storageOverview, compact = true)
                     Text(rt(en, "Ultima citire partajată, nu în timp real.", "Last shared reading, not live."), style = MaterialTheme.typography.bodySmall, color = recNavy)

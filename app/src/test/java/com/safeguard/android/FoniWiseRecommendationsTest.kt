@@ -490,7 +490,7 @@ class FoniWiseRecommendationsTest {
         assertTrue(en[2].detail!!.steps.last().description.contains("Clear data"))
         assertTrue(en[3].verification.contains("Do not perform repeated writes"))
         assertTrue(en[3].detail!!.warning.contains("Do not factory-reset"))
-        assertEquals(15, listOf(batteryPracticalPaths(true), connectivityPracticalPaths(true),
+        assertEquals(10, listOf(batteryPracticalPaths(true), connectivityPracticalPaths(true),
             securityPracticalPaths(true), backupPracticalPaths(true)).flatten().count { it.detail == null })
     }
 
@@ -590,4 +590,52 @@ class FoniWiseRecommendationsTest {
         assertEquals("autonomy-limited", invalid.id)
         assertTrue(invalid.meaning.contains("No usable comparison percentage"))
     }
+
+    @Test fun connectivityGuidesAreExpandedAndBilingual() {
+        val ro = connectivityPracticalPaths(false)
+        val en = connectivityPracticalPaths(true)
+        assertEquals(5, ro.size)
+        assertEquals(List(5) { 4 }, ro.map { it.detail!!.causes.size })
+        assertEquals(List(5) { 4 }, ro.map { it.detail!!.steps.size })
+        assertEquals(List(5) { 3 }, ro.map { it.detail!!.checks.size })
+        for ((r,e) in ro.zip(en)) {
+            assertEquals(r.action, e.action)
+            val a = r.detail!!
+            val b = e.detail!!
+            assertTrue(a.explanationTitle != b.explanationTitle && a.verificationTitle != b.verificationTitle)
+            assertTrue(a.causes.zip(b.causes).all { (x,y) -> x.title != y.title && x.description != y.description && x.icon != null && x.icon == y.icon })
+            assertTrue(a.steps.zip(b.steps).all { (x,y) -> x.description != y.description })
+            assertTrue(a.checks.zip(b.checks).all { (x,y) -> x != y })
+            assertTrue(a.warning != b.warning && a.actionLabel != b.actionLabel)
+        }
+    }
+
+    @Test fun connectivityRecommendationTitlesAndAdviceKeepRecordedEvidenceAndLimits() {
+        val ids = listOf("wifi-portal", "wifi", "wifi-limited", "mobile-compare", "mobile-no-registration",
+            "mobile-compare-limited", "mobile-limited", "mobile-series-limited", "gps-timeout", "gps-limited", "bluetooth", "bluetooth-limited")
+        val ro = ids.map { connectivityRecommendationTitle(false, it)!! }
+        val en = ids.map { connectivityRecommendationTitle(true, it)!! }
+        assertEquals(12, ro.toSet().size)
+        assertEquals(12, en.toSet().size)
+        assertTrue(ro.zip(en).all { (r,e) -> r.isNotBlank() && e.isNotBlank() && r != e })
+        assertNull(connectivityRecommendationTitle(true, "thermal"))
+        val wifi = buildRecommendations(true, results(9 to PhoneCheckEvidence(attempted = true,
+            wifiState = PhoneWifiState.WIFI_VALIDATED, wifiRssi = -72))).single()
+        assertEquals("wifi", wifi.id)
+        assertEquals(RecommendationPriority.REVIEW, wifi.priority)
+        assertEquals(RecommendationAction.WIFI_SETTINGS, wifi.action)
+        assertTrue(wifi.finding.contains("-72 dBm"))
+        assertTrue(wifi.meaning.contains("does not measure internet speed"))
+        assertTrue(wifi.advice.contains("1.") && wifi.advice.contains("4."))
+        assertNotNull(wifi.verification)
+        val gps = buildRecommendations(true, results(14 to PhoneCheckEvidence(attempted = true,
+            gpsState = PhoneGpsState.TIMEOUT))).single()
+        assertTrue(gps.meaning.contains("60 seconds"))
+        assertEquals(RecommendationAction.TESTS, gps.action)
+        val bt = buildRecommendations(true, results(10 to PhoneCheckEvidence(attempted = true,
+            bluetoothState = PhoneBluetoothState.AUDIO_PROFILE_CONNECTED, observation = 2))).single()
+        assertEquals(RecommendationPriority.LIMITED, bt.priority)
+        assertTrue(bt.meaning.contains("does not establish a fault"))
+    }
+
 }
