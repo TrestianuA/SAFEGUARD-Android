@@ -17,6 +17,10 @@ import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -113,12 +117,14 @@ private fun recStorageTitle(en: Boolean, id: String): String? = when (id) {
 }
 
 @Composable
-private fun RecommendationStorageGraphic(en: Boolean, overview: RecommendationStorageOverview) {
+private fun RecommendationStorageGraphic(en: Boolean, overview: RecommendationStorageOverview, compact: Boolean = false) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(rt(en, "Spațiu liber", "Free space"), color = recNavy, style = MaterialTheme.typography.bodySmall)
         Text(storageAmountLabel(en, overview.freeBytes), color = recGreen, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(rt(en, "Spațiu total raportat de Android", "Total space reported by Android"), color = recNavy, style = MaterialTheme.typography.bodySmall)
-        Text(storageAmountLabel(en, overview.totalBytes), color = recNavy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        if (!compact) {
+            Text(rt(en, "Spațiu total raportat de Android", "Total space reported by Android"), color = recNavy, style = MaterialTheme.typography.bodySmall)
+            Text(storageAmountLabel(en, overview.totalBytes), color = recNavy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
         Row(Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(7.dp)).background(Color.White)) {
             if (overview.usedBytes > 0) Box(Modifier.weight(overview.usedFraction.toFloat()).fillMaxHeight().background(recGreen))
             if (overview.freeBytes > 0) Box(Modifier.weight(overview.freeFraction.toFloat()).fillMaxHeight().background(Color(0xFFB5F52C)))
@@ -131,7 +137,7 @@ private fun RecommendationStorageGraphic(en: Boolean, overview: RecommendationSt
             Box(Modifier.size(12.dp).background(Color(0xFFB5F52C), RoundedCornerShape(2.dp)))
             Text(rt(en, "Liber: ", "Free: ") + overview.freePercent(en), color = recNavy)
         }
-        Text(rt(en, "GiB și MiB sunt unități de măsură pentru spațiul de stocare; 1 GiB = 1.024 MiB. Datele sunt de la ultima citire, nu dintr-o măsurare în timp real.", "GiB and MiB measure storage space; 1 GiB = 1,024 MiB. These values are from the last reading, not a live measurement."), style = MaterialTheme.typography.bodySmall, color = recNavy)
+        if (!compact) Text(rt(en, "GiB și MiB sunt unități de măsură pentru spațiul de stocare; 1 GiB = 1.024 MiB. Datele sunt de la ultima citire, nu dintr-o măsurare în timp real.", "GiB and MiB measure storage space; 1 GiB = 1,024 MiB. These values are from the last reading, not a live measurement."), style = MaterialTheme.typography.bodySmall, color = recNavy)
     }
 }
 
@@ -204,16 +210,119 @@ private fun RecommendationExpandedPath(en: Boolean, path: RecommendationPractica
     }
 }
 
+
+private fun recRouteIcon(icon: String): ImageVector = when (icon) {
+    "BatteryChargingFull" -> Icons.Filled.BatteryChargingFull
+    "Warning" -> Icons.Filled.Warning
+    "Smartphone" -> Icons.Filled.Smartphone
+    "Storage" -> Icons.Filled.Storage
+    "Apps" -> Icons.Filled.Apps
+    "Description" -> Icons.Filled.Description
+    "Wifi" -> Icons.Filled.Wifi
+    "LocationOn" -> Icons.Filled.LocationOn
+    "Bluetooth" -> Icons.Filled.Bluetooth
+    "Security" -> Icons.Filled.Security
+    "CloudUpload" -> Icons.Filled.CloudUpload
+    else -> Icons.Filled.Smartphone
+}
 @Composable
-internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCategory?,
+private fun RecommendationDetailBack(en: Boolean, onBack: () -> Unit) {
+    FoniWiseNeonTextButton(onClick = onBack) {
+        Icon(Icons.Filled.ArrowBack, contentDescription = null)
+        Text(rt(en, "Înapoi la categorie", "Back to category"))
+    }
+}
+@Composable
+private fun RecommendationFindingDetail(en: Boolean, item: RecommendationItem,
+    device: RecommendationDeviceReadings?, onAction: (RecommendationAction) -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            val storageTitle = recStorageTitle(en, item.id)
+            val storageOverview = if (storageTitle != null) recommendationStorageOverview(device) else null
+            Text(storageTitle ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
+            Text(rt(en, "Sursă: ", "Source: ") + item.source, style = MaterialTheme.typography.bodySmall, color = recNavy)
+            if (storageOverview != null) RecommendationStorageGraphic(en, storageOverview)
+            if (item.id != "space-info" || storageOverview == null) {
+                Text(rt(en, "Ce am observat", "What was observed"), fontWeight = FontWeight.SemiBold, color = recNavy)
+                Text(item.finding, color = recNavy)
+            }
+            Text(if (storageTitle != null) rt(en, "Ce înseamnă pentru tine?", "What does this mean for you?") else rt(en, "Ce ar putea însemna", "What it could mean"), fontWeight = FontWeight.SemiBold, color = recNavy)
+            Text(item.meaning, color = recNavy)
+            Surface(color = Color.White, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(if (storageTitle != null) rt(en, "Ce îți recomand", "What we recommend") else rt(en, "Ce poți face", "What you can do"), fontWeight = FontWeight.Bold, color = recGreen)
+                    Text(item.advice, color = recNavy)
+                    if (storageTitle != null && item.action == RecommendationAction.STORAGE_SETTINGS) {
+                        FoniWiseNeonButton(onClick = { onAction(RecommendationAction.STORAGE_SETTINGS) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(rt(en, "Vezi ce ocupă spațiul telefonului", "See what uses your phone's storage"))
+                        }
+                    }
+                    item.verification?.let { verification ->
+                        Text(if (storageTitle != null) rt(en, "Cum verifici dacă ai reușit?", "How do you check if it helped?") else rt(en, "Cum verifici efectul", "How to check the effect"), fontWeight = FontWeight.Bold, color = recGreen)
+                        Text(verification, color = recNavy)
+                    }
+                    if (storageTitle != null) {
+                        FoniWiseNeonOutlinedButton(onClick = { onAction(RecommendationAction.PERFORMANCE) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(rt(en, "Actualizează și compară spațiul", "Refresh and compare storage"))
+                        }
+                    } else item.action?.let { a -> FoniWiseNeonOutlinedButton(onClick = { onAction(a) }, modifier = Modifier.fillMaxWidth()) { Text(recAction(en, a)) } }
+                }
+            }
+        }
+    }
+}
+@Composable
+private fun RecommendationPracticalDetail(en: Boolean, link: RecommendationPathLink, onAction: (RecommendationAction) -> Unit) {
+    val path = link.path
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(48.dp).background(recGreen, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(recRouteIcon(link.icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+        }
+        Text(path.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = recNavy)
+    }
+    Text(rt(en, "Ghid opțional, nu o constatare despre telefonul tău.", "Optional guide, not a finding about your phone."), style = MaterialTheme.typography.bodySmall, color = recNavy)
+    Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            val detail = path.detail
+            if (detail != null) {
+                RecommendationExpandedPath(en, path, detail, onAction)
+            } else {
+                Text(rt(en, "De ce se întâmplă acest lucru?", "Why might this happen?"), fontWeight = FontWeight.SemiBold, color = recNavy)
+                Text(path.explanation, color = recNavy)
+                Text(rt(en, "Ce poți face, pas cu pas?", "What can you do, step by step?"), fontWeight = FontWeight.SemiBold, color = recGreen)
+                Text(path.advice, color = recNavy)
+                Text(rt(en, "Cum verifici dacă soluția a ajutat?", "How can you check if the solution helped?"), fontWeight = FontWeight.SemiBold, color = recGreen)
+                Text(path.verification, color = recNavy)
+                FoniWiseNeonOutlinedButton(onClick = { onAction(path.action) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(recAction(en, path.action))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCategory?, detailKey: String?,
     results: List<PhoneCheckEvidence?>, device: RecommendationDeviceReadings?, scan: ScanReport?,
     autonomy: AutonomySession, onCategory: (RecommendationCategory?) -> Unit,
-    onClear: () -> Unit, onAction: (RecommendationAction) -> Unit) {
+    onDetail: (String?) -> Unit, onClear: () -> Unit, onAction: (RecommendationAction) -> Unit) {
     val before = autonomy.before
     val after = autonomy.after
     val comparison = if (before != null && after != null) autonomyCompare(before, after, autonomy.confirmed) else null
     val items = buildRecommendations(en, results, device, scan, comparison)
     val recorded = results.count { it != null && !it.skipped }
+    if (category != null && detailKey != null) {
+        RecommendationDetailBack(en) { onDetail(null) }
+        val link = recommendationPathLinks(en, category).firstOrNull { recommendationGuideKey(it.id) == detailKey }
+        val item = items.firstOrNull { it.category == category && recommendationResultKey(it.id) == detailKey }
+        when {
+            link != null -> RecommendationPracticalDetail(en, link, onAction)
+            item != null -> RecommendationFindingDetail(en, item, device, onAction)
+            else -> Text(rt(en, "Rezultatul nu mai este disponibil sau s-a schimbat. Revino la categorie pentru informațiile actuale.",
+                "The result is no longer available or has changed. Return to the category for the current information."), color = recNavy)
+        }
+        return
+    }
     var sourcesExpanded by rememberSaveable { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     if (confirmClear) AlertDialog(
@@ -286,73 +395,37 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
     val categoryItems = items.filter { it.category == category }
     if (categoryItems.isEmpty()) Text(rt(en, "Datele disponibile nu justifică o recomandare personalizată în această categorie. Ghidurile de mai jos sunt opționale, nu constatări despre telefon.",
         "Available data do not justify a personalized recommendation in this category. The guides below are optional, not findings about the phone."), color = recNavy)
+
     categoryItems.forEach { item ->
-        Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
+        FoniWiseNeonCard(onClick = { onDetail(recommendationResultKey(item.id)) },
+            colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 val storageTitle = recStorageTitle(en, item.id)
                 val storageOverview = if (storageTitle != null) recommendationStorageOverview(device) else null
                 Text(storageTitle ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
-                Text(rt(en, "Sursă: ", "Source: ") + item.source, style = MaterialTheme.typography.bodySmall, color = recNavy)
-                if (storageOverview != null) RecommendationStorageGraphic(en, storageOverview)
-                if (item.id != "space-info" || storageOverview == null) {
-                    Text(rt(en, "Ce am observat", "What was observed"), fontWeight = FontWeight.SemiBold, color = recNavy)
-                    Text(item.finding, color = recNavy)
+                if (storageOverview != null) {
+                    RecommendationStorageGraphic(en, storageOverview, compact = true)
+                    Text(rt(en, "Ultima citire partajată, nu în timp real.", "Last shared reading, not live."), style = MaterialTheme.typography.bodySmall, color = recNavy)
                 }
-                Text(if (storageTitle != null) rt(en, "Ce înseamnă pentru tine?", "What does this mean for you?") else rt(en, "Ce ar putea însemna", "What it could mean"), fontWeight = FontWeight.SemiBold, color = recNavy)
-                Text(item.meaning, color = recNavy)
-                Surface(color = Color.White, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(if (storageTitle != null) rt(en, "Ce îți recomand", "What we recommend") else rt(en, "Ce poți face", "What you can do"), fontWeight = FontWeight.Bold, color = recGreen)
-                        Text(item.advice, color = recNavy)
-                        if (storageTitle != null && item.action == RecommendationAction.STORAGE_SETTINGS) {
-                            FoniWiseNeonButton(onClick = { onAction(RecommendationAction.STORAGE_SETTINGS) }, modifier = Modifier.fillMaxWidth()) {
-                                Text(rt(en, "Vezi ce ocupă spațiul telefonului", "See what uses your phone's storage"))
-                            }
-                        }
-                        item.verification?.let { verification ->
-                            Text(if (storageTitle != null) rt(en, "Cum verifici dacă ai reușit?", "How do you check if it helped?") else rt(en, "Cum verifici efectul", "How to check the effect"), fontWeight = FontWeight.Bold, color = recGreen)
-                            Text(verification, color = recNavy)
-                        }
-                        if (storageTitle != null) {
-                            FoniWiseNeonOutlinedButton(onClick = { onAction(RecommendationAction.PERFORMANCE) }, modifier = Modifier.fillMaxWidth()) {
-                                Text(rt(en, "Actualizează și compară spațiul", "Refresh and compare storage"))
-                            }
-                        } else item.action?.let { a -> FoniWiseNeonOutlinedButton(onClick = { onAction(a) }, modifier = Modifier.fillMaxWidth()) { Text(recAction(en, a)) } }
-                    }
+                if (item.id != "space-info" || storageOverview == null) Text(item.finding, color = recNavy)
+                if (item.priority == RecommendationPriority.SAFETY) Text(item.advice, color = recNavy)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(rt(en, "Interpretare și recomandări", "Interpretation and recommendations"),
+                        modifier = Modifier.weight(1f), color = recGreen, fontWeight = FontWeight.SemiBold)
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = recGreen)
                 }
             }
         }
     }
-    val practicalPaths = when (category) {
-        RecommendationCategory.BATTERY -> batteryPracticalPaths(en)
-        RecommendationCategory.PERFORMANCE -> performancePracticalPaths(en)
-        RecommendationCategory.CONNECTIVITY -> connectivityPracticalPaths(en)
-        RecommendationCategory.SECURITY -> securityPracticalPaths(en)
-        RecommendationCategory.BACKUP -> backupPracticalPaths(en)
-    }
-    if (practicalPaths.isNotEmpty()) {
-        Text(rt(en, "Situații frecvente", "Common situations"), fontWeight = FontWeight.Bold, color = recNavy)
-        Text(rt(en, "Alege situația care te interesează. Aceste trasee sunt opționale, nu constatări despre telefonul tău.",
-            "Choose the situation that interests you. These routes are optional, not findings about your phone."), style = MaterialTheme.typography.bodySmall, color = recNavy)
-        practicalPaths.forEach { path ->
-            Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(path.title, fontWeight = FontWeight.Bold, color = recNavy)
-                    val detail = path.detail
-                    if (detail != null) {
-                        RecommendationExpandedPath(en, path, detail, onAction)
-                    } else {
-                        Text(rt(en, "De ce se întâmplă acest lucru?", "Why might this happen?"), fontWeight = FontWeight.SemiBold, color = recNavy)
-                        Text(path.explanation, color = recNavy)
-                        Text(rt(en, "Ce poți face, pas cu pas?", "What can you do, step by step?"), fontWeight = FontWeight.SemiBold, color = recGreen)
-                        Text(path.advice, color = recNavy)
-                        Text(rt(en, "Cum verifici dacă soluția a ajutat?", "How can you check if the solution helped?"), fontWeight = FontWeight.SemiBold, color = recGreen)
-                        Text(path.verification, color = recNavy)
-                        FoniWiseNeonOutlinedButton(onClick = { onAction(path.action) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(recAction(en, path.action))
-                        }
-                    }
-                }
+    val links = recommendationPathLinks(en, category)
+    val practicalPaths = links.map { it.path }
+    if (links.isNotEmpty()) {
+        Text(rt(en, "Cu ce problemă te confrunți?", "What problem are you experiencing?"), fontWeight = FontWeight.Bold, color = recNavy)
+        Text(rt(en, "Alege situația care te interesează pentru a descoperi cauzele și soluțiile posibile. Ghidurile sunt opționale, nu constatări despre telefon.",
+            "Choose a situation to explore possible causes and solutions. These guides are optional, not findings about your phone."), style = MaterialTheme.typography.bodySmall, color = recNavy)
+        links.forEach { link ->
+            EducationTile(recRouteIcon(link.icon), link.path.title, link.question) {
+                onDetail(recommendationGuideKey(link.id))
             }
         }
     }

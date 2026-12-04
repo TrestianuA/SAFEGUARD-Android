@@ -493,4 +493,19 @@ class FoniWiseRecommendationsTest {
         assertEquals(18, listOf(batteryPracticalPaths(true), connectivityPracticalPaths(true),
             securityPracticalPaths(true), backupPracticalPaths(true)).flatten().count { it.detail == null })
     }
+
+    @Test fun practicalGuideRoutesAreUniqueAndLanguageIndependent() {
+        val counts = listOf(3, 4, 5, 5, 5)
+        val ro = RecommendationCategory.values().map { recommendationPathLinks(false, it) }
+        val en = RecommendationCategory.values().map { recommendationPathLinks(true, it) }
+        assertEquals(counts, ro.map { it.size })
+        assertEquals(22, ro.flatten().map { it.id }.toSet().size)
+        assertEquals(ro.flatten().map { it.id }, en.flatten().map { it.id })
+        assertEquals(ro.flatten().map { it.path.action }, en.flatten().map { it.path.action })
+        assertEquals(ro.flatten().map { it.icon }, en.flatten().map { it.icon })
+        assertTrue(ro.flatten().zip(en.flatten()).all { (a,b) -> a.question.isNotBlank() && b.question.isNotBlank() && a.question != b.question })
+        assertEquals(performancePracticalPaths(false), ro[1].map { it.path })
+        assertEquals("phone-slow", ro[1].first().id)
+        assertNotEquals(recommendationGuideKey("space-info"), recommendationResultKey("space-info"))
+    }
 }

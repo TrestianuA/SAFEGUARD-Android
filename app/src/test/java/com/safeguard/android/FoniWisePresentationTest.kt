@@ -94,4 +94,17 @@ class FoniWisePresentationTest {
         assertFalse(foniWiseNeonHighlighted(false, true, true, true, true, true))
     }
 
+
+    @Test fun recommendationDetailPagesHaveIndependentScrollKeys() {
+        val category = RecommendationCategory.PERFORMANCE
+        val root = foniWisePageKey(2, -1, -1, false)
+        val index = foniWisePageKey(2, -1, -1, false, category)
+        val guide = foniWisePageKey(2, -1, -1, false, category, recommendationGuideKey("phone-slow"))
+        val result = foniWisePageKey(2, -1, -1, false, category, recommendationResultKey("space-info"))
+        assertEquals(4, setOf(root, index, guide, result).size)
+        assertNotEquals(guide, foniWisePageKey(2, -1, -1, true, category, recommendationGuideKey("phone-slow")))
+        assertEquals(index, foniWisePageKey(2, -1, -1, false, category, null))
+        assertEquals(root, foniWisePageKey(2, -1, -1, false, null, recommendationGuideKey("phone-slow")))
+        assertEquals(foniWisePageKey(0, -1, -1, false), foniWisePageKey(0, -1, -1, false, category, recommendationGuideKey("phone-slow")))
+    }
 }

@@ -188,9 +188,10 @@ internal fun foniWiseParentTab(tab: Int): Int? = when (tab) {
 
 // Save independent scroll positions for the library index, category and lesson.
 internal fun foniWisePageKey(tab: Int, category: Int, topic: Int, english: Boolean,
-    recommendation: RecommendationCategory? = null): String = when (tab) {
+    recommendation: RecommendationCategory? = null, recommendationDetail: String? = null): String = when (tab) {
     1, 5 -> "$tab:$category:$topic:$english"
-    2 -> "$tab:${recommendation?.name ?: "root"}:$english"
+    2 -> "$tab:${recommendation?.name ?: "root"}:$english" +
+        (if (recommendation != null && recommendationDetail != null) ":$recommendationDetail" else "")
     else -> "$tab:$english"
 }
 
@@ -259,6 +260,7 @@ private fun SafeguardScreen(
     val pageStateHolder = rememberSaveableStateHolder()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var recommendationCategory by rememberSaveable { mutableStateOf<RecommendationCategory?>(null) }
+    var recommendationDetail by rememberSaveable { mutableStateOf<String?>(null) }
     var returnOrigin by rememberSaveable { mutableStateOf<FoniWiseReturnOrigin?>(null) }
     var autonomyReturnTab by rememberSaveable { mutableIntStateOf(2) }
     var autonomyFromTests by rememberSaveable { mutableStateOf(false) }
@@ -324,6 +326,7 @@ private fun SafeguardScreen(
             }
             null -> Unit
         }
+        if (selectedTab == 2 && recommendationDetail != null) { recommendationDetail = null; return }
         if (selectedTab == 2 && recommendationCategory != null) { recommendationCategory = null; return }
         val parent = foniWiseParentTab(selectedTab)
         if (parent != null) selectedTab = parent
@@ -379,11 +382,14 @@ private fun SafeguardScreen(
                             val active = selectedTab == index || (index == 0 && (selectedTab == 3 || selectedTab == 4)) || (index == 1 && selectedTab == 5) || (index == 2 && selectedTab == 6)
                             Surface(
                                 onClick = {
-                                    val returningToRecommendations = index == 2 && returnOrigin == FoniWiseReturnOrigin.RECOMMENDATIONS
+                                    val returningToRecommendations = index == 2 &&
+                                        (returnOrigin == FoniWiseReturnOrigin.RECOMMENDATIONS || (selectedTab == 6 && recommendationDetail != null))
                                     returnOrigin = null; autonomyFromTests = false
                                     selectedTab = index
                                     if (index == 1) { libraryCategory = -1; libraryTopic = -1 }
-                                    if (index == 2 && !returningToRecommendations) recommendationCategory = null
+                                    if (index == 2 && !returningToRecommendations) {
+                                        recommendationCategory = null; recommendationDetail = null
+                                    }
                                 },
                                 modifier = Modifier.weight(1f).heightIn(min = 78.dp).semantics { selected = active },
                                 shape = RoundedCornerShape(0.dp),
@@ -414,7 +420,7 @@ private fun SafeguardScreen(
                 }
             }
         ) { innerPadding ->
-            val pageKey = foniWisePageKey(selectedTab, libraryCategory, libraryTopic, helpEnglish, recommendationCategory)
+            val pageKey = foniWisePageKey(selectedTab, libraryCategory, libraryTopic, helpEnglish, recommendationCategory, recommendationDetail)
             pageStateHolder.SaveableStateProvider(pageKey) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState())
@@ -478,11 +484,13 @@ private fun SafeguardScreen(
                     FoniWiseRecommendationsPage(
                         en = helpEnglish,
                         category = recommendationCategory,
+                        detailKey = recommendationDetail,
                         results = phoneSession.recommendationResults,
                         device = phoneSession.recommendationDevice,
                         scan = report,
                         autonomy = phoneSession.autonomy,
-                        onCategory = { recommendationCategory = it },
+                        onCategory = { recommendationCategory = it; recommendationDetail = null },
+                        onDetail = { recommendationDetail = it },
                         onClear = { phoneSession.clearRecommendationInputs() },
                         onAction = { action ->
                             when (action) {
@@ -521,7 +529,11 @@ private fun SafeguardScreen(
                         onUpdateInfo = { showUpdateInfo = true },
                         onRamInfo = { snapshot -> guideRamSnapshot = snapshot; showRamInfo = true },
                         onBatteryGuide = { showBatteryGuide = true },
-                        onShareReadings = { readings -> phoneSession.shareDeviceReadings(readings); selectedTab = 2; recommendationCategory = RecommendationCategory.PERFORMANCE }
+                        onShareReadings = { readings ->
+                            phoneSession.shareDeviceReadings(readings)
+                            if (recommendationCategory != RecommendationCategory.PERFORMANCE) recommendationDetail = null
+                            selectedTab = 2; recommendationCategory = RecommendationCategory.PERFORMANCE
+                        }
                     )
                 }
                 if (selectedTab == 3) {
@@ -721,6 +733,7 @@ private fun SafeguardScreen(
                     pageStateHolder.removeState("second-hand-guide"); showSecondHandGuide = false
                 }
                 if (selectedTab != 2) recommendationCategory = null
+                recommendationDetail = null
                 selectedTab = 2
             })
     } else if (showPrivacyGuide) {

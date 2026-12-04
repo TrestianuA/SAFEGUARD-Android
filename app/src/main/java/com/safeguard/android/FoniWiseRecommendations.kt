@@ -694,3 +694,54 @@ internal fun supplementaryRecommendationActions(category: RecommendationCategory
     }
     return actions.filterNot { it in contextualActions }
 }
+
+// Navigation identifiers are independent of language and destination action.
+internal data class RecommendationPathLink(val id: String, val question: String, val icon: String, val path: RecommendationPracticalPath)
+private data class RecommendationPathLabel(val id: String, val question: String, val icon: String)
+internal fun recommendationPathLinks(en: Boolean, category: RecommendationCategory): List<RecommendationPathLink> {
+    val paths = when (category) {
+        RecommendationCategory.BATTERY -> batteryPracticalPaths(en)
+        RecommendationCategory.PERFORMANCE -> performancePracticalPaths(en)
+        RecommendationCategory.CONNECTIVITY -> connectivityPracticalPaths(en)
+        RecommendationCategory.SECURITY -> securityPracticalPaths(en)
+        RecommendationCategory.BACKUP -> backupPracticalPaths(en)
+    }
+    val labels = when (category) {
+        RecommendationCategory.BATTERY -> listOf(
+            RecommendationPathLabel("battery-drain", rr(en, "De ce se descarcă repede bateria?", "Why does the battery drain quickly?"), "BatteryChargingFull"),
+            RecommendationPathLabel("charging-slow", rr(en, "De ce se încarcă greu sau se oprește încărcarea?", "Why is charging slow or interrupted?"), "BatteryChargingFull"),
+            RecommendationPathLabel("phone-hot", rr(en, "De ce se încălzește telefonul?", "Why does the phone get hot?"), "Warning")
+        )
+        RecommendationCategory.PERFORMANCE -> listOf(
+            RecommendationPathLabel("phone-slow", rr(en, "De ce poate deveni telefonul lent?", "Why might your phone become slow?"), "Smartphone"),
+            RecommendationPathLabel("space-low", rr(en, "Cum pot elibera spațiu fără să pierd date?", "How can I free space without losing data?"), "Storage"),
+            RecommendationPathLabel("app-space", rr(en, "Ce pot șterge și ce trebuie să păstrez?", "What can I delete and what should I keep?"), "Apps"),
+            RecommendationPathLabel("file-errors", rr(en, "De ce apar erorile și cum îmi protejez datele?", "Why do errors occur and how can I protect my data?"), "Description")
+        )
+        RecommendationCategory.CONNECTIVITY -> listOf(
+            RecommendationPathLabel("wifi-slow", rr(en, "De ce este Wi-Fi lent sau instabil?", "Why is Wi-Fi slow or unstable?"), "Wifi"),
+            RecommendationPathLabel("wifi-no-internet", rr(en, "De ce sunt conectat la Wi-Fi, dar nu am internet?", "Why am I connected to Wi-Fi but have no internet?"), "Wifi"),
+            RecommendationPathLabel("mobile-data", rr(en, "Ce pot verifica dacă datele mobile nu funcționează?", "What can I check if mobile data does not work?"), "Wifi"),
+            RecommendationPathLabel("gps-delay", rr(en, "De ce durează găsirea poziției?", "Why does finding my location take time?"), "LocationOn"),
+            RecommendationPathLabel("bluetooth", rr(en, "De ce nu funcționează accesoriul Bluetooth?", "Why does my Bluetooth accessory not work?"), "Bluetooth")
+        )
+        RecommendationCategory.SECURITY -> listOf(
+            RecommendationPathLabel("privacy-access", rr(en, "Cum verific cine are acces la cameră, microfon și locație?", "How can I review camera, microphone and location access?"), "Security"),
+            RecommendationPathLabel("special-access", rr(en, "Ce înseamnă accesul special al unei aplicații?", "What does special app access mean?"), "Security"),
+            RecommendationPathLabel("phone-protection", rr(en, "Cum îmi pot proteja mai bine telefonul?", "How can I better protect my phone?"), "Security"),
+            RecommendationPathLabel("suspect-message", rr(en, "Cum reacționez la un mesaj sau link suspect?", "How should I respond to a suspicious message or link?"), "Warning"),
+            RecommendationPathLabel("suspect-monitoring", rr(en, "Ce pot face dacă suspectez monitorizarea?", "What can I do if I suspect monitoring?"), "Security")
+        )
+        RecommendationCategory.BACKUP -> listOf(
+            RecommendationPathLabel("make-backup", rr(en, "Cum fac o copie de siguranță?", "How can I make a backup?"), "CloudUpload"),
+            RecommendationPathLabel("prevent-loss", rr(en, "Cum evit pierderea datelor?", "How can I prevent data loss?"), "CloudUpload"),
+            RecommendationPathLabel("restore-backup", rr(en, "Cum recuperez datele dintr-o copie?", "How can I restore data from a backup?"), "CloudUpload"),
+            RecommendationPathLabel("change-phone", rr(en, "Ce trebuie să verific înainte de schimbare sau resetare?", "What should I check before changing phones or resetting?"), "Smartphone"),
+            RecommendationPathLabel("protect-backup", rr(en, "Cum protejez accesul la date și copii?", "How can I protect access to data and backups?"), "Security")
+        )
+    }
+    check(labels.size == paths.size)
+    return labels.zip(paths).map { (label, path) -> RecommendationPathLink(label.id, label.question, label.icon, path) }
+}
+internal fun recommendationGuideKey(id: String): String = "guide:$id"
+internal fun recommendationResultKey(id: String): String = "result:$id"
