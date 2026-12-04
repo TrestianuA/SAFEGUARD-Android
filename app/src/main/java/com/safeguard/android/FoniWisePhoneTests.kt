@@ -219,14 +219,13 @@ internal enum class PhoneCheckStatus { NOT_DONE, SKIPPED, INCOMPLETE, OBSERVED, 
 /** Recorded aggregate results only. Never holds an Activity, hardware resource or active evidence. */
 internal class PhoneCheckSession {
     val autonomy = AutonomySession()
-    // Explicit, temporary sharing of aggregate readings only. Never persisted.
-    var recommendationResults by mutableStateOf<List<PhoneCheckEvidence?>>(emptyList())
-        private set
+    // One session source for recorded hardware aggregates. Never persisted.
+    val recommendationResults: List<PhoneCheckEvidence?>
+        get() = if (results.any { it != null }) results else emptyList()
     var recommendationDevice by mutableStateOf<RecommendationDeviceReadings?>(null)
         private set
-    fun shareRecommendations() { recommendationResults = results.toList() }
     fun shareDeviceReadings(readings: RecommendationDeviceReadings) { recommendationDevice = readings }
-    fun clearRecommendationInputs() { recommendationResults = emptyList(); recommendationDevice = null }
+    fun clearRecommendationInputs() { reset(); recommendationDevice = null }
     var results by mutableStateOf(List<PhoneCheckEvidence?>(PHONE_CHECK_COUNT) { null })
         private set
     var interrupted by mutableStateOf(false)
@@ -242,12 +241,10 @@ internal class PhoneCheckSession {
     fun record(index: Int, evidence: PhoneCheckEvidence) {
         if (!activeAttempt || index !in results.indices) return
         results = recordPhoneCheck(results, index, evidence)
-        recommendationResults = emptyList() // A new reading invalidates the previously shared snapshot.
         endAttempt()
     }
     fun reset() {
         results = List(PHONE_CHECK_COUNT) { null }
-        recommendationResults = emptyList()
         activeAttempt = false
         interrupted = false
     }
@@ -501,8 +498,8 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
             FoniWiseNeonButton(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) {
                 Text(tr(en, "Analizează rezultatele", "Analyze results"))
             }
-            Text(tr(en, "Trimite temporar rezultatele înregistrate către Recomandări și acțiuni. Nu se salvează pe disc. Poți elimina datele partajate.",
-                "Temporarily share recorded results with Recommendations & Actions. Nothing is saved to disk. You can clear the shared data."), style = MaterialTheme.typography.bodySmall, color = testNavy)
+            Text(tr(en, "Deschide Recomandări și acțiuni. Rezultatele înregistrate sunt deja disponibile acolo, numai în memoria sesiunii.",
+                "Open Recommendations & Actions. Recorded results are already available there, only in session memory."), style = MaterialTheme.typography.bodySmall, color = testNavy)
         }
         if (next != null) {
             Text(tr(en, "Următoarea verificare sugerată: ", "Suggested next check: ") + titles[next], fontWeight = FontWeight.Bold, color = testNavy)
@@ -542,10 +539,10 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
         Text(tr(en, "Recomandări pentru verificarea telefonului", "Phone check recommendations"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = testNavy)
         Text(tr(en, "Repetă observațiile neclare în condiții potrivite și discută problemele persistente cu un service. Separat, consultă Verificarea confidențialității și ghidul Verificarea telefonului din Scanare de securitate. Raportul hardware nu verifică proprietatea, conturile, urmărirea, istoricul reparațiilor sau sănătatea bateriei. Dacă telefonul a avut un alt proprietar, verifică separat transferul autorizat și conturile anterioare.",
             "Repeat unclear observations under suitable conditions and discuss persistent issues with a repair professional. Separately, review Privacy review and the Phone check guide in Security scan. The hardware report does not verify ownership, accounts, monitoring, repair history or battery health. If the phone had a previous owner, review the authorized transfer and previous accounts separately."), color = testNavy)
-        Text(tr(en, "Raportul rămâne doar în memoria sesiunii. Rezultatele înregistrate se păstrează la rotire dacă procesul rămâne activ; ieșirea confirmată din secțiune sau închiderea procesului le elimină. Nu este salvat, exportat sau transmis de FoniWise. Testul extern din browser are propriile reguli.",
-            "The report stays only in session memory. Recorded results survive rotation if the process stays alive; confirmed exit from the section or process termination discards them. FoniWise does not save, export or transmit it. The external browser test has its own rules."), style = MaterialTheme.typography.bodySmall, color = testNavy)
+        Text(tr(en, "Raportul rămâne doar în memoria sesiunii, inclusiv la navigare și rotire dacă procesul rămâne activ. Poți șterge rezultatele explicit din Recomandări și acțiuni sau începe o verificare nouă. Închiderea procesului le elimină. FoniWise nu le salvează, exportă sau transmite. Testul extern din browser are propriile reguli.",
+            "The report stays only in session memory, including navigation and rotation while the process stays alive. You can explicitly clear results in Recommendations & Actions or start a new check. Process termination discards them. FoniWise does not save, export or transmit them. The external browser test has its own rules."), style = MaterialTheme.typography.bodySmall, color = testNavy)
         if (confirmRestart) {
-            Text(tr(en, "O verificare nouă va șterge toate rezultatele sesiunii curente. Dorești să continui?", "A new check will clear all current session results. Do you want to continue?"), color = testNavy, fontWeight = FontWeight.Bold)
+            Text(tr(en, "O verificare completă nouă va șterge toate rezultatele testelor curente, inclusiv din Recomandări și acțiuni. Dorești să continui?", "A new complete check will clear all current phone check results, including in Recommendations & Actions. Do you want to continue?"), color = testNavy, fontWeight = FontWeight.Bold)
             FoniWiseNeonButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Șterge rezultatele și începe", "Clear results and start")) }
             FoniWiseNeonOutlinedButton(onClick = { confirmRestart = false }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Păstrează raportul", "Keep report")) }
         } else FoniWiseNeonButton(onClick = { confirmRestart = true }, modifier = Modifier.fillMaxWidth()) { Text(tr(en, "Începe o verificare nouă", "Start a new check")) }
@@ -562,7 +559,6 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
     var started by remember { mutableStateOf(phoneSessionHasRecordedResults(session.results)) }
     var retesting by remember { mutableStateOf(false) }
     var reviewingDisplay by remember { mutableStateOf(false) }
-    var confirmExit by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     val results = session.results
     var evidence by remember { mutableStateOf(PhoneCheckEvidence()) }
@@ -626,23 +622,10 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
             test >= 0 && guided -> { session.endAttempt(); test = -1; guided = false; retesting = false; report = true }
             test >= 0 -> { session.endAttempt(); test = -1 }
             report -> report = false
-            phoneSessionHasRecordedResults(results) -> confirmExit = true
-            else -> { session.reset(); onBack() }
+            else -> { session.endAttempt(); onBack() }
         }
     }
     BackHandler(onBack = back)
-    if (confirmExit) AlertDialog(
-        onDismissRequest = { confirmExit = false },
-        title = { Text(tr(english, "Părăsești verificarea?", "Leave the check?")) },
-        text = { Text(tr(english, "Ai rezultate înregistrate în această sesiune. Dacă ieși din secțiune, raportul se pierde. Nu este salvat în fișiere sau transmis.",
-            "You have recorded results in this session. Leaving this section discards the report. It is not saved to files or transmitted.")) },
-        confirmButton = { FoniWiseNeonTextButton(onClick = { confirmExit = false; session.reset(); onBack() }) {
-            Text(tr(english, "Ieși și pierde raportul", "Leave and discard report"))
-        } },
-        dismissButton = { FoniWiseNeonTextButton(onClick = { confirmExit = false }) {
-            Text(tr(english, "Păstrează raportul", "Keep report"))
-        } }
-    )
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
     val compact = maxHeight < 520.dp || LocalConfiguration.current.fontScale >= 1.3f
     val footerLimit = maxHeight * 0.30f
@@ -663,7 +646,7 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
         if (report) {
             PhoneCheckReport(english, titles, results,
                 onRetest = { index -> guided = true; retesting = true; openTest(index) },
-                onRestart = { startGuided() }, onClose = { report = false }, onAnalyze = { session.shareRecommendations(); onAnalyze() })
+                onRestart = { startGuided() }, onClose = { report = false }, onAnalyze = onAnalyze)
         } else if (test >= 0) {
             if (guided) Text((if (retesting) tr(english, "Reverificare — testul ", "Recheck — check ")
                 else tr(english, "Verificare ghidată — testul ", "Guided check — check ")) + (test + 1) + "/" + PHONE_CHECK_COUNT,
@@ -739,8 +722,8 @@ internal fun FoniWisePhoneTestsPage(english: Boolean, session: PhoneCheckSession
                  Text(tr(english, "Teste individuale", "Individual checks"), fontWeight = FontWeight.Bold, color = testNavy)
                 Text(tr(english, "Poți înregistra rezultatul unui test individual în raport. O nouă înregistrare înlocuiește rezultatul anterior al aceleiași componente.",
                     "You can record an individual check in the report. A new entry replaces the earlier result for the same component."), color = testNavy, style = MaterialTheme.typography.bodySmall)
-                if (phoneSessionHasRecordedResults(results)) Text(tr(english, "Raportul rămâne în această sesiune. Rezultatele înregistrate se păstrează la rotire dacă procesul rămâne activ. Ieșirea din secțiune cere confirmare; închiderea procesului poate pierde datele.",
-                    "The report stays in this session. Recorded results survive rotation if the process stays alive. Leaving this section requires confirmation; process termination may discard the data."), style = MaterialTheme.typography.bodySmall, color = testNavy)
+                if (phoneSessionHasRecordedResults(results)) Text(tr(english, "Raportul se păstrează în sesiune, inclusiv când navighezi în alte pagini. Recomandările folosesc automat rezultatele înregistrate. Închiderea procesului le elimină.",
+                    "The report is retained in the session, including when you navigate to other pages. Recommendations automatically use recorded results. Process termination discards them."), style = MaterialTheme.typography.bodySmall, color = testNavy)
                 titles.forEachIndexed { index, title ->
                     FoniWiseNeonCard(onClick = { guided = false; retesting = false; openTest(index) }, modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = testPale)) {

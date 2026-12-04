@@ -320,23 +320,37 @@ class FoniWiseRecommendationsTest {
         assertTrue(buildRecommendations(true, emptyList()).isEmpty())
     }
 
-    @Test fun explicitSharingResetAndNewReadingInvalidateSharedData() {
+    @Test fun recordedChecksAreAutomaticallyAvailableAndOnlyRecheckedEntryChanges() {
         val session = PhoneCheckSession()
+        assertTrue(session.recommendationResults.isEmpty())
         session.beginAttempt()
         session.record(0, PhoneCheckEvidence(count = 40))
-        assertTrue(session.recommendationResults.isEmpty())
-        session.shareRecommendations()
+        session.beginAttempt()
+        session.record(1, PhoneCheckEvidence(count = 5, observation = 0))
+        assertEquals(40, session.recommendationResults[0]?.count)
+        assertEquals(5, session.recommendationResults[1]?.count)
+        session.beginAttempt()
+        session.endAttempt()
         assertEquals(40, session.recommendationResults[0]?.count)
         session.beginAttempt()
         session.record(0, PhoneCheckEvidence(count = 48))
-        assertTrue(session.recommendationResults.isEmpty())
-        session.shareRecommendations()
+        assertEquals(48, session.recommendationResults[0]?.count)
+        assertEquals(5, session.recommendationResults[1]?.count)
+        assertEquals(session.results, session.recommendationResults)
+    }
+
+    @Test fun explicitClearAndRestartDiscardHardwareReportAndAnalysisTogether() {
+        val session = PhoneCheckSession()
+        session.beginAttempt()
+        session.record(0, PhoneCheckEvidence(count = 48))
         session.clearRecommendationInputs()
         assertTrue(session.recommendationResults.isEmpty())
-        assertEquals(48, session.results[0]?.count)
-        session.shareRecommendations()
+        assertFalse(phoneSessionHasRecordedResults(session.results))
+        session.beginAttempt()
+        session.record(0, PhoneCheckEvidence(count = 40))
         session.reset()
         assertTrue(session.recommendationResults.isEmpty())
+        assertFalse(phoneSessionHasRecordedResults(session.results))
     }
 
     @Test fun backupPathsAreOptionalBilingualAndReuseExistingGuidesAndLesson() {

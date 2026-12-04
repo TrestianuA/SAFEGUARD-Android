@@ -22,7 +22,7 @@ internal data class RecommendationItem(
 private fun rr(en: Boolean, ro: String, english: String) = if (en) english else ro
 private fun rn(en: Boolean, value: Double) = String.format(if (en) Locale.US else Locale.forLanguageTag("ro-RO"), "%.1f", value)
 
-/** Pure, deterministic rules over explicitly shared aggregates and existing session results.
+/** Pure, deterministic rules over recorded session aggregates and explicitly shared device readings.
  * No live sensor reads, app/file identifiers, permission requests, diagnosis or network calls. */
 internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?>,
     device: RecommendationDeviceReadings? = null, scan: ScanReport? = null,
@@ -62,10 +62,10 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
         val series = battery.batterySeries
         if (battery.chargeState == null || battery.chargeState == PhoneChargeState.UNKNOWN)
             add("battery-state-limited", RecommendationCategory.BATTERY, RecommendationPriority.LIMITED, source,
-                rr(en, "Starea de încărcare nu a putut fi stabilită din citirile partajate.", "Charging status could not be established from the shared readings."),
+                rr(en, "Starea de încărcare nu a putut fi stabilită din citirile înregistrate.", "Charging status could not be established from the recorded readings."),
                 rr(en, "Android poate furniza unele valori fără să furnizeze starea completă. O valoare lipsă nu indică o baterie defectă.", "Android may provide some values without the complete status. Missing values do not indicate a faulty battery."),
                 rr(en, "Dacă ai o problemă de încărcare, verifică indicatorul Android și folosește un accesoriu compatibil, fără a forța conectorul.", "If you have a charging problem, review Android's indicator and use a compatible accessory without forcing the connector."), RecommendationAction.TESTS,
-                rr(en, "Când telefonul nu este cald, poți repeta verificarea Baterie și încărcare și partaja noul rezultat din raport. Dacă starea rămâne indisponibilă, nu trage o concluzie din absența datelor.", "When the phone is not hot, you can repeat Battery and charging and share the new report result. If the status remains unavailable, do not draw a conclusion from missing data."))
+                rr(en, "Când telefonul nu este cald, poți repeta verificarea Baterie și încărcare și înregistra noul rezultat. Dacă starea rămâne indisponibilă, nu trage o concluzie din absența datelor.", "When the phone is not hot, you can repeat Battery and charging and record the new result. If the status remains unavailable, do not draw a conclusion from missing data."))
         if (battery.chargeState == PhoneChargeState.FULL && battery.powerSource > 0)
             add("battery-full", RecommendationCategory.BATTERY, RecommendationPriority.INFORMATION, source,
                 rr(en, "Android a raportat baterie încărcată complet în momentul citirii.", "Android reported a full battery at the time of the reading."),
@@ -92,7 +92,7 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
                     reasons.joinToString(" "),
                     rr(en, "O medie din condiții diferite sau citiri incomplete nu reprezintă o comparație controlată. Poate descrie doar observațiile disponibile, fără verdict despre autonomie ori încărcător.", "An average from different conditions or incomplete readings is not a controlled comparison. It can only describe available observations, without a verdict about battery life or the charger."),
                     rr(en, "Păstrează aceeași sursă și aceeași activitate dacă vrei să compari două măsurări. Dacă Android nu oferă valorile necesare, acceptă limita dispozitivului.", "Keep the same power source and activity if you want to compare two measurements. If Android does not provide the required values, accept the device limitation."), RecommendationAction.TESTS,
-                    rr(en, "Dacă este sigur și util, repetă o singură serie completă și partajează rezultatul nou. Pentru evaluarea unei modificări de consum fără încărcător, folosește Asistent pentru autonomie.", "If safe and useful, repeat one complete series and share the new result. To evaluate a discharge change while unplugged, use the battery life assistant."))
+                    rr(en, "Dacă este sigur și util, repetă o singură serie completă și înregistrează rezultatul nou. Pentru evaluarea unei modificări de consum fără încărcător, folosește Asistent pentru autonomie.", "If safe and useful, repeat one complete series and record the new result. To evaluate a discharge change while unplugged, use the battery life assistant."))
             }
         }
     }
@@ -295,10 +295,10 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
         if (item.category != RecommendationCategory.CONNECTIVITY) continue
         val verification = when {
             item.id == "wifi-portal" -> rr(en, "După autentificarea legitimă, verifică validarea Android și accesul la o pagină obișnuită. Nu ignora avertismentele de securitate.", "After legitimate sign-in, check Android validation and access to an ordinary page. Do not ignore security warnings.")
-            item.id.startsWith("wifi") -> rr(en, "Repetă verificarea în același loc și pe aceeași rețea și compară aceeași activitate obișnuită. Partajează noul rezultat dacă dorești.", "Repeat the check in the same place and on the same network and compare the same ordinary activity. Share the new result if desired.")
-            item.id.startsWith("mobile") -> rr(en, "Repetă citirea în condiții similare, în siguranță. Pentru A/B păstrează configurația și folosește citiri distincte, proaspete, cu aceeași tehnologie. Partajează rezultatul nou.", "Repeat the reading under similar conditions, safely. For A/B keep the configuration and use distinct, fresh readings with the same technology. Share the new result.")
-            item.id.startsWith("gps") -> rr(en, "Dacă este util, repetă verificarea staționar, în aer liber, cu cerul vizibil. Precizia afișată este estimată, nu eroarea reală. Partajează rezultatul nou.", "If useful, repeat the check while stationary outdoors with a clear view of the sky. Displayed accuracy is estimated, not actual error. Share the new result.")
-            else -> rr(en, "Verifică același accesoriu și aceeași funcție audio, apoi partajează observația nouă. Nu testa la volum ridicat.", "Check the same accessory and audio function, then share the new observation. Do not test at high volume.")
+            item.id.startsWith("wifi") -> rr(en, "Repetă verificarea în același loc și pe aceeași rețea și compară aceeași activitate obișnuită. Înregistrează noul rezultat dacă dorești.", "Repeat the check in the same place and on the same network and compare the same ordinary activity. Record the new result if desired.")
+            item.id.startsWith("mobile") -> rr(en, "Repetă citirea în condiții similare, în siguranță. Pentru A/B păstrează configurația și folosește citiri distincte, proaspete, cu aceeași tehnologie. Înregistrează rezultatul nou.", "Repeat the reading under similar conditions, safely. For A/B keep the configuration and use distinct, fresh readings with the same technology. Record the new result.")
+            item.id.startsWith("gps") -> rr(en, "Dacă este util, repetă verificarea staționar, în aer liber, cu cerul vizibil. Precizia afișată este estimată, nu eroarea reală. Înregistrează rezultatul nou.", "If useful, repeat the check while stationary outdoors with a clear view of the sky. Displayed accuracy is estimated, not actual error. Record the new result.")
+            else -> rr(en, "Verifică același accesoriu și aceeași funcție audio, apoi înregistrează observația nouă. Nu testa la volum ridicat.", "Check the same accessory and audio function, then record the new observation. Do not test at high volume.")
         }
         items[i] = item.copy(action = item.action ?: RecommendationAction.TESTS, verification = verification)
     }
@@ -308,37 +308,37 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
         rr(en, "Zone detectate: ", "Detected areas: ") + touch.count + "/48. " + (touch.touchTrace?.let { rr(en, "Marcaje orientative de discontinuitate: ", "Indicative discontinuity markers: ") + it.gaps + "." } ?: ""),
         rr(en, "Zonele neatinse și pauzele din glisare nu dovedesc pixeli tactili defecți; folia și gesturile de sistem pot influența rezultatul.", "Untouched areas and drag pauses do not prove faulty touch pixels; a protector and system gestures may affect results."),
         rr(en, "Dacă dificultatea persistă în utilizarea obișnuită, curăță delicat ecranul, verifică folia și solicită service dacă aceeași zonă nu răspunde repetat.", "If difficulty persists in ordinary use, gently clean the screen, check the protector and seek service if the same area repeatedly fails to respond."), RecommendationAction.TOUCH_CHECK,
-        rr(en, "Repetă opțional glisarea normală în aceleași zone, fără apăsare excesivă; compară observațiile și partajează noul raport.", "Optionally repeat a normal drag over the same areas without excessive pressure; compare observations and share the new report."))
+        rr(en, "Repetă opțional glisarea normală în aceleași zone, fără apăsare excesivă; compară observațiile și înregistrează noul rezultat.", "Optionally repeat a normal drag over the same areas without excessive pressure; compare observations and record the new result."))
     val display = e(1)
     if (display != null && phoneCheckStatus(1, display) == PhoneCheckStatus.REVIEW) add("display", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Afișaj", "Display"), rr(en, "Ai înregistrat o posibilă anomalie vizuală.", "You recorded a possible visual anomaly."),
         rr(en, "Observația manuală nu confirmă cauza și nu măsoară fiecare pixel.", "Manual observation does not confirm the cause or measure every pixel."),
         rr(en, "Verifică dacă semnul este vizibil și în alte aplicații după curățare delicată. Dacă persistă, solicită o evaluare de service.", "Check whether the mark is visible in other apps after gentle cleaning. If it persists, seek professional assessment."), RecommendationAction.DISPLAY_CHECK,
-        rr(en, "Reverifică aceleași culori la o luminozitate confortabilă; notează dacă semnul persistă și partajează noul raport.", "Review the same colors at comfortable brightness; note whether the mark persists and share the new report."))
+        rr(en, "Reverifică aceleași culori la o luminozitate confortabilă; notează dacă semnul persistă și înregistrează noul rezultat.", "Review the same colors at comfortable brightness; note whether the mark persists and record the new result."))
     val sensors = e(4)?.takeIf { it.attempted }
     if (sensors != null && sensors.available > 0 && sensors.count < sensors.available) add("sensors", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Senzori", "Sensors"), rr(en, "Reacții observate: ", "Observed responses: ") + sensors.count + "/" + sensors.available,
         rr(en, "Poziția, lumina sau lipsa unei mișcări potrivite pot afecta reacția; citirile nu certifică calibrarea.", "Position, light or unsuitable motion may affect response; readings do not certify calibration."),
         rr(en, "Dacă o funcție dependentă de senzori nu merge normal, verifică dacă husa sau folia acoperă zona senzorilor. Nu utiliza magneți puternici.", "If a sensor-dependent feature does not work normally, check whether a case or protector covers the sensor area. Do not use strong magnets."), RecommendationAction.SENSORS_CHECK,
-        rr(en, "Urmează instrucțiunile fiecărui senzor disponibil, în condiții comparabile; nu forța reacția. Partajează noul raport.", "Follow the instructions for each available sensor under comparable conditions; do not force a response. Share the new report."))
+        rr(en, "Urmează instrucțiunile fiecărui senzor disponibil, în condiții comparabile; nu forța reacția. Înregistrează noul rezultat.", "Follow the instructions for each available sensor under comparable conditions; do not force a response. Record the new result."))
     val multi = e(5)
     if (multi?.count == 1) add("multitouch", RecommendationCategory.PERFORMANCE, RecommendationPriority.LIMITED,
         "Multitouch", rr(en, "A fost observată o singură atingere simultană.", "One simultaneous touch was observed."),
         rr(en, "Nu cunoaștem limita maximă reală a ecranului din această observație.", "This observation does not establish the screen's true maximum."),
         rr(en, "Dacă gesturile cu două degete nu funcționează, verifică dacă aplicația le acceptă și dacă gesturile Android le interceptează.", "If two-finger gestures do not work, check whether the app supports them and whether Android gestures intercept them."), RecommendationAction.MULTITOUCH_CHECK,
-        rr(en, "Repetă opțional gestul cu două degete în zona de test, fără presiune excesivă. Compară numărul observat și partajează noul raport.", "Optionally repeat the two-finger gesture in the check area without excessive pressure. Compare the observed count and share the new report."))
+        rr(en, "Repetă opțional gestul cu două degete în zona de test, fără presiune excesivă. Compară numărul observat și înregistrează noul rezultat.", "Optionally repeat the two-finger gesture in the check area without excessive pressure. Compare the observed count and record the new result."))
     val mic = e(11)?.takeIf { it.attempted && !it.permissionDenied && !it.mediaError }
     val audio = mic?.audioSummary
     if (audio != null && audio.samples > 0 && audio.fullScaleSamples in 1..audio.samples) add("mic-clipping", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Microfon", "Microphone"), rr(en, "Eșantioane la limita digitală: ", "Full-scale samples: ") + audio.fullScaleSamples + "/" + audio.samples,
         rr(en, "Poate exista saturație digitală, dar nu cunoaștem sensibilitatea calibrată sau cauza.", "Digital clipping may be present, but calibrated sensitivity and cause are unknown."),
         rr(en, "În vorbirea obișnuită păstrează o distanță normală și evită acoperirea microfonului. Nu provoca sunete puternice pentru test.", "When speaking normally, keep a normal distance and avoid covering the microphone. Do not generate loud sounds for testing."), RecommendationAction.MIC_CHECK,
-        rr(en, "Repetă opțional o captură locală scurtă cu voce normală și aceeași distanță, numai cu acordul tău. Compară observațiile și partajează noul raport, nu sunetul.", "Optionally repeat a short local recording with normal speech and the same distance, only with your consent. Compare observations and share the new report, not audio."))
+        rr(en, "Repetă opțional o captură locală scurtă cu voce normală și aceeași distanță, numai cu acordul tău. Compară observațiile și înregistrează noul rezultat, nu sunetul.", "Optionally repeat a short local recording with normal speech and the same distance, only with your consent. Compare observations and record the new result, not audio."))
     else if (mic != null && microphoneCheckStatus(mic) == PhoneCheckStatus.REVIEW) add("mic-review", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Microfon", "Microphone"), rr(en, "Ai înregistrat o posibilă problemă audio.", "A possible audio issue was recorded."),
         rr(en, "Profilul audio, accesoriile și mediul pot influența sunetul.", "Audio profile, accessories and surroundings may affect sound."),
         rr(en, "Verifică accesoriile audio și comutatorul Android al microfonului. Dacă problema persistă în aplicații diferite, solicită service.", "Check audio accessories and Android's microphone toggle. If the issue persists across different apps, seek service."), RecommendationAction.MIC_CHECK,
-        rr(en, "Dacă este util, repetă testul la volum confortabil, cu acord explicit pentru microfon. Compară observația și partajează noul raport, nu sunetul.", "If useful, repeat the check at comfortable volume with explicit microphone consent. Compare the observation and share the new report, not audio."))
+        rr(en, "Dacă este util, repetă testul la volum confortabil, cu acord explicit pentru microfon. Compară observația și înregistrează noul rezultat, nu sunetul.", "If useful, repeat the check at comfortable volume with explicit microphone consent. Compare the observation and record the new result, not audio."))
     if (scan != null) {
         val special = scan.specialAccess.size
         val sensitive = scan.permissionApps.size
@@ -435,7 +435,7 @@ internal fun batteryPracticalPaths(en: Boolean): List<RecommendationPracticalPat
         rr(en, "Încărcarea pare lentă sau se întrerupe", "Charging seems slow or interrupted"),
         rr(en, "Telefonul poate limita încărcarea aproape de nivelul stabilit, din cauza temperaturii sau a condițiilor de alimentare. Puterea netă măsurată la baterie diferă de puterea adaptorului.", "The phone may limit charging near its configured level or due to temperature or power conditions. Net power measured at the battery differs from adapter power."),
         rr(en, "Verifică limitele de încărcare în setări. Când telefonul nu este cald, încearcă un singur cablu sau adaptor compatibil, în stare bună. Nu forța conectorul.", "Review charging limits in settings. When the phone is not hot, try one compatible cable or adapter in good condition. Do not force the connector."),
-        rr(en, "În Baterie și încărcare, verifică starea și o serie cu sursa neschimbată, apoi observă nivelul în timp. Partajează noul rezultat din raport dacă vrei o interpretare actualizată.", "In Battery and charging, review status and a series with the power source unchanged, then observe the level over time. Share the new report result if you want an updated interpretation."), RecommendationAction.TESTS),
+        rr(en, "În Baterie și încărcare, verifică starea și o serie cu sursa neschimbată, apoi observă nivelul în timp. Înregistrează noul rezultat pentru o interpretare actualizată.", "In Battery and charging, review status and a series with the power source unchanged, then observe the level over time. Record the new result for an updated interpretation."), RecommendationAction.TESTS),
     RecommendationPracticalPath(
         rr(en, "Telefonul se încălzește", "The phone gets hot"),
         rr(en, "Temperatura bateriei și limitarea termică Android sunt informații diferite. Nicio limitare raportată nu garantează că telefonul este rece.", "Battery temperature and Android thermal throttling are different information. No reported throttling does not guarantee that the phone is cool."),
@@ -472,7 +472,7 @@ internal fun connectivityPracticalPaths(en: Boolean): List<RecommendationPractic
         rr(en, "Wi-Fi lent sau instabil", "Slow or unstable Wi-Fi"),
         rr(en, "Puterea semnalului, viteza legăturii Wi-Fi și accesul la internet descriu lucruri diferite. Un semnal puternic nu garantează internet rapid.", "Signal strength, Wi-Fi link speed and internet access describe different things. A strong signal does not guarantee fast internet."),
         rr(en, "Încearcă aceeași activitate aproape de router și, dacă ai acces, pe alt dispozitiv din aceeași rețea. Schimbă o singură condiție; nu reseta routerul sau setările ca prim pas.", "Try the same activity near the router and, if available, on another device on the same network. Change one condition; do not reset the router or settings as a first step."),
-        rr(en, "Repetă Analizor Wi-Fi în aceleași condiții și partajează rezultatul. Compară utilizarea reală; viteza legăturii nu este viteza internetului.", "Repeat the Wi-Fi analyzer under the same conditions and share the result. Compare real use; link speed is not internet speed."), RecommendationAction.WIFI_SETTINGS),
+        rr(en, "Repetă Analizor Wi-Fi în aceleași condiții și înregistrează rezultatul. Compară utilizarea reală; viteza legăturii nu este viteza internetului.", "Repeat the Wi-Fi analyzer under the same conditions and record the result. Compare real use; link speed is not internet speed."), RecommendationAction.WIFI_SETTINGS),
     RecommendationPracticalPath(
         rr(en, "Wi-Fi conectat, dar fără internet", "Wi-Fi connected but no internet"),
         rr(en, "Telefonul poate fi conectat la router fără internet validat; o rețea publică poate solicita autentificare.", "The phone can be connected to a router without validated internet; a public network may require sign-in."),
@@ -482,17 +482,17 @@ internal fun connectivityPracticalPaths(en: Boolean): List<RecommendationPractic
         rr(en, "Date mobile slabe sau indisponibile", "Weak or unavailable mobile data"),
         rr(en, "RSRP descrie puterea semnalului de referință LTE/5G, nu viteza internetului. Android poate furniza citiri vechi sau din mai multe celule.", "RSRP describes LTE/5G reference signal power, not internet speed. Android may supply cached readings or readings from several cells."),
         rr(en, "Consultă modul avion, datele mobile, SIM-ul ales și acoperirea operatorului. Nu modifica APN, nu reseta rețeaua și nu comuta tehnologia la întâmplare. Ține cont de roaming.", "Review airplane mode, mobile data, the selected SIM and carrier coverage. Do not change APN, reset the network or switch technology at random. Consider roaming."),
-        rr(en, "Într-un loc sigur, folosește citirea existentă și comparația A/B doar dacă ai puncte comparabile. Încearcă aceeași activitate și partajează rezultatul; nu porni trafic costisitor.", "In a safe place, use the existing reading and A/B comparison only with comparable points. Try the same activity and share the result; do not initiate costly data traffic."), RecommendationAction.TESTS),
+        rr(en, "Într-un loc sigur, folosește citirea existentă și comparația A/B doar dacă ai puncte comparabile. Încearcă aceeași activitate și înregistrează rezultatul; nu porni trafic costisitor.", "In a safe place, use the existing reading and A/B comparison only with comparable points. Try the same activity and record the result; do not initiate costly data traffic."), RecommendationAction.TESTS),
     RecommendationPracticalPath(
         rr(en, "Localizarea GPS întârzie", "GPS location is delayed"),
         rr(en, "Clădirile și vizibilitatea cerului influențează recepția. Precizia raportată este estimată, nu eroarea reală.", "Buildings and sky visibility affect reception. Reported accuracy is estimated, not actual error."),
         rr(en, "Dacă dorești navigație, consultă localizarea și permisiunea aplicației. Încearcă staționar în aer liber, într-un loc sigur; nu acorda permisiuni doar pentru test.", "If you want navigation, review location and app permission. Try outdoors while stationary in a safe place; do not grant permissions merely for the check."),
-        rr(en, "Repetă verificarea GPS în condiții similare și observă dacă obții poziția. Partajează rezultatul; o singură citire nu certifică precizia.", "Repeat the GPS check under similar conditions and observe whether a fix is obtained. Share the result; one reading does not certify accuracy."), RecommendationAction.TESTS),
+        rr(en, "Repetă verificarea GPS în condiții similare și observă dacă obții poziția. Înregistrează rezultatul; o singură citire nu certifică precizia.", "Repeat the GPS check under similar conditions and observe whether a fix is obtained. Record the result; one reading does not certify accuracy."), RecommendationAction.TESTS),
     RecommendationPracticalPath(
         rr(en, "Accesoriul Bluetooth nu funcționează", "Bluetooth accessory does not work"),
         rr(en, "Asocierea, profilul audio și ieșirea selectată sunt distincte. Un accesoriu non-audio poate funcționa fără un profil audio raportat.", "Pairing, the audio profile and selected output are distinct. A non-audio accessory can work without a reported audio profile."),
         rr(en, "Verifică încărcarea și dacă accesoriul este conectat la alt dispozitiv. Alege ieșirea audio potrivită și încearcă la volum confortabil; evită resetarea conexiunilor.", "Check charge and whether the accessory is connected to another device. Select the appropriate audio output and try at comfortable volume; avoid resetting connections."),
-        rr(en, "Repetă aceeași funcție audio cu același accesoriu și partajează observația. Dacă este posibil, compară cu un accesoriu cunoscut, fără a testa la volum ridicat.", "Repeat the same audio function with the same accessory and share the observation. If possible, compare with a known accessory, without testing at high volume."), RecommendationAction.TESTS)
+        rr(en, "Repetă aceeași funcție audio cu același accesoriu și înregistrează observația. Dacă este posibil, compară cu un accesoriu cunoscut, fără a testa la volum ridicat.", "Repeat the same audio function with the same accessory and record the observation. If possible, compare with a known accessory, without testing at high volume."), RecommendationAction.TESTS)
 )
 
 internal fun securityPracticalPaths(en: Boolean): List<RecommendationPracticalPath> = listOf(

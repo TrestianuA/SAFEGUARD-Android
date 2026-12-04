@@ -115,6 +115,15 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
     val items = buildRecommendations(en, results, device, scan, comparison)
     val recorded = results.count { it != null && !it.skipped }
     var sourcesExpanded by rememberSaveable { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    if (confirmClear) AlertDialog(
+        onDismissRequest = { confirmClear = false },
+        title = { Text(rt(en, "Ștergi rezultatele?", "Clear results?")) },
+        text = { Text(rt(en, "Se șterg rezultatele verificărilor și raportul din sesiune, inclusiv citirile RAM/stocare partajate. Scanarea și comparația autonomiei rămân neschimbate.",
+            "This clears recorded phone checks and their report from the session, including shared RAM/storage readings. Scan and autonomy comparison remain unchanged.")) },
+        confirmButton = { FoniWiseNeonTextButton(onClick = { confirmClear = false; onClear() }) { Text(rt(en, "Șterge rezultatele", "Clear results")) } },
+        dismissButton = { FoniWiseNeonTextButton(onClick = { confirmClear = false }) { Text(rt(en, "Păstrează rezultatele", "Keep results")) } }
+    )
     Text(rt(en, "Recomandări și acțiuni", "Recommendations & Actions"),
         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = recNavy)
     Text(rt(en, "Interpretăm rezultatele disponibile. Tu alegi ce aplici; FoniWise nu modifică automat setările Android.",
@@ -122,20 +131,20 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
     if (category == null) {
         EducationTile(Icons.Filled.Assessment,
             rt(en, "Sursele analizei", "Analysis sources"),
-            rt(en, "Verificări partajate: ", "Shared checks: ") + recorded + "/" + PHONE_CHECK_COUNT +
+            rt(en, "Verificări disponibile: ", "Available checks: ") + recorded + "/" + PHONE_CHECK_COUNT +
                 if (sourcesExpanded) rt(en, " · Ascunde detaliile", " · Hide details") else rt(en, " · Vezi detaliile", " · View details")
         ) { sourcesExpanded = !sourcesExpanded }
         if (sourcesExpanded) {
             Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(rt(en, "Verificări partajate: ", "Shared checks: ") + recorded + "/" + PHONE_CHECK_COUNT, color = recNavy)
+                    Text(rt(en, "Verificări disponibile: ", "Available checks: ") + recorded + "/" + PHONE_CHECK_COUNT, color = recNavy)
                     Text(if (device != null) rt(en, "Citiri RAM/stocare partajate", "Shared RAM/storage readings") else rt(en, "Citiri RAM/stocare nepartajate", "RAM/storage readings not shared"), color = recNavy)
                     Text(if (scan != null) rt(en, "Rezultat scanare disponibil în sesiune", "Scan result available in session") else rt(en, "Nicio scanare disponibilă", "No scan available"), color = recNavy)
                     Text(if (comparison != null) rt(en, "Comparație autonomie disponibilă", "Autonomy comparison available") else rt(en, "Nicio comparație autonomie completă", "No completed autonomy comparison"), color = recNavy)
-                    Text(rt(en, "Sunt observații din sesiune, nu monitorizare în timp real. Datele pot proveni din momente diferite. O verificare nouă invalidează rezultatele hardware partajate.",
-                        "These are session observations, not live monitoring. Readings may be from different times. A new check invalidates the shared hardware results."), style = MaterialTheme.typography.bodySmall, color = recNavy)
-                    if (recorded > 0 || device != null) FoniWiseNeonOutlinedButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) {
-                        Text(rt(en, "Elimină citirile hardware și RAM/stocare partajate", "Clear shared hardware and RAM/storage readings"))
+                    Text(rt(en, "Rezultatele testelor sunt disponibile automat în această sesiune. O reverificare înregistrată înlocuiește doar rezultatul componentei respective. Datele pot proveni din momente diferite; nu sunt monitorizare în timp real și nu se salvează pe disc.",
+                        "Phone check results are automatically available in this session. A recorded recheck replaces only that component's result. Readings may be from different times; they are not live monitoring and are not saved to disk."), style = MaterialTheme.typography.bodySmall, color = recNavy)
+                    if (results.any { it != null } || device != null) FoniWiseNeonOutlinedButton(onClick = { confirmClear = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(rt(en, "Șterge rezultatele testelor și citirile RAM/stocare partajate", "Clear phone check results and shared RAM/storage readings"))
                     }
                 }
             }
