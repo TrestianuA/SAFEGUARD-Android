@@ -396,4 +396,32 @@ class FoniWiseRecommendationsTest {
         assertTrue(en.zip(ro).all { (a,b) -> a.verification != null && b.verification != null && a.verification != b.verification })
     }
 
+
+    @Test fun supplementaryResourcesKeepOnlyUncoveredDestinationsInBothLanguages() {
+        val expected = mapOf(
+            RecommendationCategory.BATTERY to listOf(RecommendationAction.BATTERY_SETTINGS),
+            RecommendationCategory.PERFORMANCE to listOf(RecommendationAction.RAM_LESSON),
+            RecommendationCategory.CONNECTIVITY to emptyList(),
+            RecommendationCategory.SECURITY to listOf(RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS),
+            RecommendationCategory.BACKUP to listOf(RecommendationAction.RESET_LESSON)
+        )
+        for (en in listOf(false, true)) {
+            for ((category, remaining) in expected) {
+                val paths = when (category) {
+                    RecommendationCategory.BATTERY -> batteryPracticalPaths(en)
+                    RecommendationCategory.PERFORMANCE -> performancePracticalPaths(en)
+                    RecommendationCategory.CONNECTIVITY -> connectivityPracticalPaths(en)
+                    RecommendationCategory.SECURITY -> securityPracticalPaths(en)
+                    RecommendationCategory.BACKUP -> backupPracticalPaths(en)
+                }
+                val contextual = paths.map { it.action }.toSet()
+                val original = supplementaryRecommendationActions(category, emptySet())
+                val actual = supplementaryRecommendationActions(category, contextual)
+                assertEquals(remaining, actual)
+                assertEquals(original.toSet(), (actual + original.filter { it in contextual }).toSet())
+                assertTrue(actual.none { it in contextual })
+                assertTrue(supplementaryRecommendationActions(category, contextual + remaining).isEmpty())
+            }
+        }
+    }
 }

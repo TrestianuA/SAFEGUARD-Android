@@ -551,3 +551,18 @@ internal fun backupPracticalPaths(en: Boolean): List<RecommendationPracticalPath
         rr(en, "Folosește blocarea ecranului, autentificarea în doi pași unde este disponibilă și protecția copiilor conform serviciului ales. Păstrează separat metodele de recuperare, fără a le introduce în FoniWise. Dacă suspectezi monitorizare abuzivă, folosește întâi un dispozitiv sigur; schimbările pot alerta persoana care monitorizează.", "Use screen lock, two-step authentication where available and backup protection according to the chosen service. Keep recovery methods separately, without entering them into FoniWise. If you suspect abusive monitoring, use a safe device first; changes may alert the person monitoring it."),
         rr(en, "Confirmă că poți accesa contul și debloca o copie autorizată fără a expune parole sau coduri. Verifică manual partajările și dispozitivele conectate când este sigur.", "Confirm that you can access the account and unlock an authorized backup without exposing passwords or codes. Manually review sharing and signed-in devices when safe."), RecommendationAction.PRIVACY_GUIDE)
 )
+
+// Keep only destinations not already available in the displayed contextual cards.
+// Contextual cards retain their own buttons even when two situations share a destination.
+internal fun supplementaryRecommendationActions(category: RecommendationCategory,
+    contextualActions: Set<RecommendationAction>): List<RecommendationAction> {
+    val actions = when (category) {
+        RecommendationCategory.BATTERY -> listOf(RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS, RecommendationAction.BATTERY_LESSON)
+        RecommendationCategory.PERFORMANCE -> listOf(RecommendationAction.PERFORMANCE, RecommendationAction.CACHE, RecommendationAction.RAM_LESSON, RecommendationAction.STORAGE_SETTINGS, RecommendationAction.BACKUP)
+        RecommendationCategory.CONNECTIVITY -> listOf(RecommendationAction.WIFI_SETTINGS, RecommendationAction.TESTS)
+        RecommendationCategory.SECURITY -> listOf(RecommendationAction.SECURITY_STEPS, RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS, RecommendationAction.SCAN, RecommendationAction.PRIVACY_GUIDE)
+        RecommendationCategory.BACKUP -> listOf(RecommendationAction.BACKUP, RecommendationAction.BACKUP_LESSON,
+            RecommendationAction.PHONE_GUIDE, RecommendationAction.RESET_LESSON, RecommendationAction.PRIVACY_GUIDE)
+    }
+    return actions.filterNot { it in contextualActions }
+}

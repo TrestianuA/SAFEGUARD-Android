@@ -237,23 +237,19 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
             }
         }
     }
-    Text(rt(en, "Ghiduri și acțiuni practice", "Practical guides and actions"), fontWeight = FontWeight.Bold, color = recNavy)
-    Text(rt(en, "Disponibile și fără măsurători. Nu reprezintă constatări despre telefon.", "Available even without measurements. These are not findings about the phone."), style = MaterialTheme.typography.bodySmall, color = recNavy)
-    val actions = when (category) {
-        RecommendationCategory.BATTERY -> listOf(RecommendationAction.AUTONOMY, RecommendationAction.BATTERY_SETTINGS, RecommendationAction.BATTERY_LESSON)
-        RecommendationCategory.PERFORMANCE -> listOf(RecommendationAction.PERFORMANCE, RecommendationAction.CACHE, RecommendationAction.RAM_LESSON, RecommendationAction.STORAGE_SETTINGS, RecommendationAction.BACKUP)
-        RecommendationCategory.CONNECTIVITY -> listOf(RecommendationAction.WIFI_SETTINGS, RecommendationAction.TESTS)
-        RecommendationCategory.SECURITY -> listOf(RecommendationAction.SECURITY_STEPS, RecommendationAction.PERMISSIONS_LESSON, RecommendationAction.APPS_SETTINGS, RecommendationAction.SCAN, RecommendationAction.PRIVACY_GUIDE)
-        RecommendationCategory.BACKUP -> listOf(RecommendationAction.BACKUP, RecommendationAction.BACKUP_LESSON,
-            RecommendationAction.PHONE_GUIDE, RecommendationAction.RESET_LESSON, RecommendationAction.PRIVACY_GUIDE)
-    }
+    val contextualActions = practicalPaths.map { it.action }.toSet() + categoryItems.mapNotNull { it.action }
+    val actions = supplementaryRecommendationActions(category, contextualActions)
     if (category == RecommendationCategory.BACKUP) Text(rt(en, "FoniWise nu citește fișierele, conturile sau starea copiilor tale de siguranță. Nu confirmă existența, integritatea ori posibilitatea restaurării lor. Verifică-le personal înainte de ștergere sau resetare.",
         "FoniWise does not read your files, accounts or backup status. It does not confirm their existence, integrity or recoverability. Check them yourself before deletion or reset."), color = recNavy)
     if (category == RecommendationCategory.PERFORMANCE) Text(rt(en, "Ștergerea cache-ului diferă de ștergerea datelor aplicației. Nu șterge date fără să înțelegi consecințele.",
         "Clearing cache differs from clearing app data. Do not delete data without understanding the consequences."), color = recNavy)
     if (category == RecommendationCategory.SECURITY) Text(rt(en, "Modificarea permisiunilor poate afecta funcțiile aplicațiilor.", "Changing permissions may affect app features."), color = recNavy)
-    actions.forEach { a ->
-        EducationTile(recActionIcon(a), recAction(en, a), recGuideSubtitle(en, a)) { onAction(a) }
+    if (actions.isNotEmpty()) {
+        Text(rt(en, "Resurse suplimentare", "Additional resources"), fontWeight = FontWeight.Bold, color = recNavy)
+        Text(rt(en, "Disponibile și fără măsurători.", "Available even without measurements."), style = MaterialTheme.typography.bodySmall, color = recNavy)
+        actions.forEach { a ->
+            EducationTile(recActionIcon(a), recAction(en, a), recGuideSubtitle(en, a)) { onAction(a) }
+        }
     }
     Text(rt(en, "Recomandările sunt orientative, nu un diagnostic tehnic. Verifică efectul unei singure modificări în condiții comparabile.",
         "Recommendations are informational, not a technical diagnosis. Verify the effect of one change under comparable conditions."), style = MaterialTheme.typography.bodySmall, color = recNavy)
