@@ -202,7 +202,7 @@ internal fun ScanAppDetailContent(en: Boolean, row: ScanAppRow, install: ScanIns
                 Text(explanation, style = MaterialTheme.typography.bodySmall, color = scanNavy)
             }
             HorizontalDivider()
-            Text(sl(en, "Starea aplicației: ", "App status: ") + scanAppEnabledLabel(install?.enabled, en), color = scanNavy)
+            Text(scanAppEnabledLabel(install?.enabled, en), color = scanNavy)
             Text(scanAppStatusExplanation(install?.enabled, en),
                 style = MaterialTheme.typography.bodySmall, color = scanNavy)
             HorizontalDivider()

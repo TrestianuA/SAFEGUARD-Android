@@ -44,11 +44,12 @@ internal fun scanAppTypeLabel(system: Boolean?, en: Boolean): String =
         null -> scanMetadataUnavailable(en)
     }
 
-internal fun scanAppEnabledLabel(enabled: Boolean?, en: Boolean): String = when (enabled) {
-    true -> sm(en, "Activată", "Enabled")
-    false -> sm(en, "Dezactivată", "Disabled")
-    null -> sm(en, "Indisponibilă", "Unavailable")
-}
+internal fun scanAppEnabledLabel(enabled: Boolean?, en: Boolean): String =
+    sm(en, "Aplicația este activată? ", "Is the app enabled? ") + when (enabled) {
+        true -> sm(en, "Da", "Yes")
+        false -> sm(en, "Nu", "No")
+        null -> scanMetadataUnavailable(en)
+    }
 
 internal fun scanAppTypeExplanation(system: Boolean?, en: Boolean): String? = when (system) {
     true -> sm(en, "Este inclusă în sistemul telefonului și poate primi actualizări.",
@@ -58,10 +59,9 @@ internal fun scanAppTypeExplanation(system: Boolean?, en: Boolean): String? = wh
 }
 
 internal fun scanAppStatusExplanation(enabled: Boolean?, en: Boolean): String = when (enabled) {
-    true -> sm(en, "Aplicația este activată în Android. Acest lucru nu înseamnă că funcționează în acest moment.",
-        "The app is enabled in Android. This does not mean it is running right now.")
-    false -> sm(en, "Aplicația nu este activată pentru utilizarea obișnuită în acest moment.",
-        "The app is not enabled for normal use at this time.")
+    true -> sm(en, "Aplicația poate fi utilizată. Acest lucru nu înseamnă că funcționează în acest moment.",
+        "The app can be used. This does not mean it is running right now.")
+    false -> sm(en, "Aplicația este dezactivată în Android.", "The app is disabled in Android.")
     null -> sm(en, "Android nu a oferit această informație.", "Android did not provide this information.")
 }
 
