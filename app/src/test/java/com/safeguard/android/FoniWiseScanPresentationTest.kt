@@ -70,21 +70,21 @@ class FoniWiseScanPresentationTest {
         assertNull(missing.description)
         assertNull(missing.enabled)
         assertNull(missing.systemApp)
-        assertEquals("Neraportată", scanCategoryLabel(missing.category, false))
-        assertEquals("Not reported", scanCategoryLabel(missing.category, true))
+        assertEquals("Indisponibilă", scanCategoryLabel(missing.category, false))
+        assertEquals("Unavailable", scanCategoryLabel(missing.category, true))
         assertEquals("Unavailable", scanInstallerLabel(null, true))
         assertEquals("Indisponibilă", scanAppEnabledLabel(null, false))
         assertEquals("Unavailable", scanAppTypeLabel(null, true))
         assertEquals("Dezactivată", scanAppEnabledLabel(false, false))
         assertEquals("Enabled", scanAppEnabledLabel(true, true))
-        assertEquals("Non-system app", scanAppTypeLabel(false, true))
+        assertEquals("App that is not part of the system", scanAppTypeLabel(false, true))
         assertEquals("Aplicație de sistem", scanAppTypeLabel(true, false))
         assertTrue(ScanDeclaredCategory.values().all { scanCategoryLabel(it, false).isNotBlank() && scanCategoryLabel(it, true).isNotBlank() })
     }
 
     @Test fun installerLabelDoesNotGuessFromSimilarPackageNames() {
-        assertEquals("Google Play (com.android.vending)", scanInstallerLabel("com.android.vending", false))
-        assertEquals("Galaxy Store (com.sec.android.app.samsungapps)", scanInstallerLabel("com.sec.android.app.samsungapps", true))
+        assertEquals("Google Play", scanInstallerLabel("com.android.vending", false))
+        assertEquals("Galaxy Store", scanInstallerLabel("com.sec.android.app.samsungapps", true))
         assertEquals("com.android.vending.fake", scanInstallerLabel("com.android.vending.fake", true))
         assertEquals("other.installer", scanInstallerLabel("other.installer", false))
     }
@@ -95,6 +95,18 @@ class FoniWiseScanPresentationTest {
         assertEquals("abc", scanMetadataText(" a\u0000b\u202Ec ", 1200))
         assertEquals("abcd…", scanMetadataText("abcdef", 4))
         assertEquals("1.2.3", scanMetadataText(" 1.2.3 ", 160))
+    }
+
+    @Test fun plainLanguageExplanationsPreserveUncertainty() {
+        assertNull(scanAppTypeExplanation(null, false))
+        assertTrue(scanAppStatusExplanation(true, true).contains("does not mean it is running"))
+        assertTrue(scanAppStatusExplanation(false, false).contains("nu este activată"))
+        assertTrue(scanAppStatusExplanation(null, true).contains("did not provide"))
+        assertTrue(scanSourceExplanation(null, false).contains("nu înseamnă că aplicația este nesigură"))
+        assertTrue(scanSourceExplanation("com.android.vending", true).contains("does not guarantee"))
+        assertTrue(scanSourceExplanation("com.android.vending", false).contains("primei instalări"))
+        assertEquals("Locație precisă", scanPermissionTexts.getValue("Locație precisă").ro)
+        assertTrue(scanPermissionTexts.getValue("Locație aproximativă").roDetail.contains("prin această permisiune"))
     }
 
 }

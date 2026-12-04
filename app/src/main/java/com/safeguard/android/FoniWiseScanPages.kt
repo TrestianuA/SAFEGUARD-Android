@@ -179,44 +179,55 @@ internal fun ScanAppDetailContent(en: Boolean, row: ScanAppRow, install: ScanIns
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(sl(en, "Despre aplicație", "About the app"), fontWeight = FontWeight.Bold, color = scanGreen)
-            Text(install?.description ?: sl(en, "Android nu a furnizat o descriere disponibilă pentru această aplicație.",
-                "Android did not provide an available description for this app."), color = scanNavy)
-            if (install?.description != null) Text(sl(en, "Descriere furnizată de aplicație prin Android, în limba disponibilă. Poate fi scurtată și nu este o verificare independentă a scopului sau siguranței.",
-                "Description supplied by the app through Android, in the available language. It may be shortened and is not an independent check of purpose or safety."),
+            Text(install?.description ?: sl(en, "Descrierea aplicației nu este disponibilă.",
+                "The app description is unavailable."), color = scanNavy)
+            if (install?.description != null) Text(sl(en, "Descriere oferită de aplicație, în limba disponibilă. Poate fi scurtată. FoniWise nu confirmă prin această descriere că aplicația este sigură sau că îndeplinește toate funcțiile prezentate.",
+                "Description provided by the app, in the available language. It may be shortened. FoniWise does not use this description to confirm that the app is safe or performs all the functions described."),
                 style = MaterialTheme.typography.bodySmall, color = scanNavy)
             HorizontalDivider()
-            Text(sl(en, "Categorie raportată: ", "Reported category: ") + scanCategoryLabel(install?.category, en), color = scanNavy)
-            Text(sl(en, "Categoria este o clasificare generală; nu confirmă funcțiile efective ale aplicației.",
-                "The category is a broad classification; it does not confirm the app's actual functions."),
+            Text(sl(en, "Categoria aplicației: ", "App category: ") + scanCategoryLabel(install?.category, en), color = scanNavy)
+            Text(sl(en, "Categoria te ajută să înțelegi domeniul general de utilizare al aplicației. Nu arată toate funcțiile acesteia.",
+                "The category helps you understand the general purpose of the app. It does not show all its functions."),
                 style = MaterialTheme.typography.bodySmall, color = scanNavy)
         }
     }
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(sl(en, "Identitate și stare", "Identity and status"), fontWeight = FontWeight.Bold, color = scanGreen)
+            Text(sl(en, "Informații despre aplicație", "App information"), fontWeight = FontWeight.Bold, color = scanGreen)
             Text(sl(en, "Versiunea instalată: ", "Installed version: ") +
                 (install?.versionName ?: scanMetadataUnavailable(en)), color = scanNavy)
             HorizontalDivider()
             Text(sl(en, "Tip: ", "Type: ") + scanAppTypeLabel(install?.systemApp, en), color = scanNavy)
-            Text(sl(en, "Stare la scanare: ", "Status at scan time: ") + scanAppEnabledLabel(install?.enabled, en), color = scanNavy)
-            Text(sl(en, "Activată nu înseamnă că aplicația rulează acum. Aplicațiile de sistem pot fi actualizate ulterior.",
-                "Enabled does not mean the app is running now. System apps can be updated later."),
+            scanAppTypeExplanation(install?.systemApp, en)?.let { explanation ->
+                Text(explanation, style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            }
+            HorizontalDivider()
+            Text(sl(en, "Starea aplicației: ", "App status: ") + scanAppEnabledLabel(install?.enabled, en), color = scanNavy)
+            Text(scanAppStatusExplanation(install?.enabled, en),
                 style = MaterialTheme.typography.bodySmall, color = scanNavy)
             HorizontalDivider()
-            Text(sl(en, "Instalator raportat: ", "Reported installer: ") + scanInstallerLabel(install?.installerPackage, en), color = scanNavy)
-            Text(sl(en, "Android raportează pachetul responsabil de instalare, dacă este disponibil. Aceasta nu dovedește proveniența inițială, autenticitatea sau siguranța aplicației; o valoare absentă nu înseamnă instalare din surse nesigure.",
-                "Android reports the package responsible for installation when available. This does not prove original provenance, authenticity or safety; a missing value does not mean installation from an unsafe source."),
+            Text(sl(en, "Sursa instalării: ", "Installation source: ") + scanInstallerLabel(install?.installerPackage, en), color = scanNavy)
+            val sourcePackage = install?.installerPackage
+            if (sourcePackage == "com.android.vending" || sourcePackage == "com.sec.android.app.samsungapps") {
+                Text(sl(en, "Denumire tehnică: ", "Technical name: ") + sourcePackage,
+                    style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            }
+            Text(scanSourceExplanation(sourcePackage, en),
                 style = MaterialTheme.typography.bodySmall, color = scanNavy)
         }
     }
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(sl(en, "Informații despre instalare", "Installation information"), fontWeight = FontWeight.Bold, color = scanGreen)
+            Text(sl(en, "Instalare și actualizare", "Installation and updates"), fontWeight = FontWeight.Bold, color = scanGreen)
             Text(sl(en, "Data instalării: ", "Installation date: ") + scanInstallDate(install?.firstInstallMillis, en), color = scanNavy)
+            Text(sl(en, "Data instalării, conform Android. Dacă ai reinstalat aplicația, această dată se poate schimba.",
+                "Installation date according to Android. If you reinstall the app, this date may change."),
+                style = MaterialTheme.typography.bodySmall, color = scanNavy)
             HorizontalDivider()
             Text(sl(en, "Ultima actualizare: ", "Last update: ") + scanInstallDate(install?.lastUpdateMillis, en), color = scanNavy)
-            Text(sl(en, "Date raportate de Android la scanare. Reinstalarea poate schimba data instalării; nu este istoricul complet al actualizărilor.",
-                "Dates reported by Android at scan time. Reinstallation may change the installation date; this is not a complete update history."), style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            Text(sl(en, "Data la care aplicația a fost actualizată ultima dată, conform informațiilor oferite de Android. Se afișează doar ultima actualizare.",
+                "The date of the most recent update, according to Android. Only the latest update is shown."),
+                style = MaterialTheme.typography.bodySmall, color = scanNavy)
         }
     }
     Text(sl(en, "Ce poate accesa aplicația?", "What can the app access?"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scanNavy)
@@ -244,7 +255,7 @@ internal fun ScanAppDetailContent(en: Boolean, row: ScanAppRow, install: ScanIns
             }
         }
     }
-    Text(sl(en, "Permisiunile acordate arată ce poate accesa aplicația în limitele Android, nu dacă sau când a folosit accesul. Dacă suspectezi monitorizare abuzivă, folosește un dispozitiv sigur și caută sprijin înainte de modificări.",
-        "Granted permissions describe what the app may access within Android limits, not whether or when it used access. If you suspect abusive monitoring, use a safe device and seek support before changes."),
+    Text(sl(en, "Permisiunile arată ce poate accesa aplicația în limitele Android, nu dacă sau când a folosit acel acces. Faptul că are o permisiune nu înseamnă că o folosește permanent. Dacă bănuiești că cineva te monitorizează fără acordul tău, folosește un dispozitiv sigur și caută sprijin înainte de a modifica setările.",
+        "Permissions show what the app can access within Android limits, not whether or when it used that access. Having a permission does not mean it uses it all the time. If you suspect someone is monitoring you without your consent, use a safe device and seek support before changing settings."),
         style = MaterialTheme.typography.bodySmall, color = scanNavy)
 }
