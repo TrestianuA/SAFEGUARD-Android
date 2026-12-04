@@ -255,6 +255,9 @@ private fun SafeguardScreen(
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<ScanReport?>(null) }
+    // Inventory navigation is session-only; never save package names in a Bundle.
+    var scanGroup by remember { mutableStateOf<ScanAppGroup?>(null) }
+    var scanAppPackage by remember { mutableStateOf<String?>(null) }
     // Save only a non-sensitive phase marker, not the inventory or report.
     var scanPhase by rememberSaveable { mutableStateOf(FoniWiseScanPhase.NONE.name) }
     val pageStateHolder = rememberSaveableStateHolder()
@@ -285,7 +288,7 @@ private fun SafeguardScreen(
     var showPrivacyGuide by rememberSaveable { mutableStateOf(false) }
     var showSecondHandGuide by rememberSaveable { mutableStateOf(false) }
     var showBackupGuide by rememberSaveable { mutableStateOf(false) }
-    val guideOpen = showAutonomy || showBackupGuide || showPrivacyGuide || showSecondHandGuide || showPhoneTests || showHelp || showCacheGuide || showPermissionsGuide || showFraudGuide ||
+    val guideOpen = scanGroup != null || showAutonomy || showBackupGuide || showPrivacyGuide || showSecondHandGuide || showPhoneTests || showHelp || showCacheGuide || showPermissionsGuide || showFraudGuide ||
         showSecuritySteps || showDeveloperGuide || showRamInfo || showUpdateInfo || showBatteryGuide
     val languagePreferences = remember(context) {
         context.applicationContext.getSharedPreferences("foniwise_language", Context.MODE_PRIVATE)
@@ -342,6 +345,7 @@ private fun SafeguardScreen(
         if (scanning) return
         scanning = true
         scanPhase = FoniWiseScanPhase.RUNNING.name
+        scanGroup = null; scanAppPackage = null
         report = null
         scope.launch {
             try {
@@ -607,15 +611,12 @@ private fun SafeguardScreen(
                     })
                     else InfoCard(if (helpEnglish) "Needs attention: review the reported configurations. They are not necessarily threats."
                         else "Necesită atenție: analizează configurările raportate. Nu sunt neapărat amenințări.")
-                    scan.specialAccess.forEach { item ->
-                        Card {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(if (helpEnglish) translateScanLabel(item.category) else item.category, fontWeight = FontWeight.Bold, color = green)
-                                Text(item.appLabel)
-                                Text(item.packageName, style = MaterialTheme.typography.labelSmall)
-                                Text(if (helpEnglish) translateScanLabel(item.explanation) else item.explanation, style = MaterialTheme.typography.bodySmall)
-                                FoniWiseNeonOutlinedButton(onClick = { openSettingsFor(context, item) }) { Text(if (helpEnglish) "Review in Settings" else "Verifică în Setări") }
-                            }
+                    if (scan.specialAccess.isNotEmpty()) {
+                        val specialAppCount = scan.specialAccess.map { it.packageName }.distinct().size
+                        Text(if (helpEnglish) "${scan.specialAccess.size} reported special access entries" else "${scan.specialAccess.size} intrări de acces special raportate",
+                            style = MaterialTheme.typography.bodySmall)
+                        ScanGroupTile(helpEnglish, ScanAppGroup.SPECIAL, specialAppCount) {
+                            scanGroup = ScanAppGroup.SPECIAL; scanAppPackage = null
                         }
                     }
                     Section(if (helpEnglish) "Granted sensitive permissions" else "Permisiuni sensibile acordate", if (helpEnglish) "Some permissions are necessary for apps to function normally." else "Unele permisiuni sunt necesare pentru funcționarea normală a aplicațiilor.")
@@ -639,19 +640,9 @@ private fun SafeguardScreen(
                         if (helpEnglish) "No granted sensitive permissions reported within the checked scope."
                         else "Nu au fost raportate permisiuni sensibile acordate în limitele analizei."
                     })
-                    scan.permissionApps.take(40).forEach { app ->
-                        Card {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(app.appLabel, fontWeight = FontWeight.Bold)
-                                Text(app.grantedPermissions.joinToString(" • ") { if (helpEnglish) translateScanLabel(it) else it }, style = MaterialTheme.typography.bodySmall)
-                                Text(app.packageName, style = MaterialTheme.typography.labelSmall)
-                                FoniWiseNeonTextButton(onClick = { openAppDetails(context, app.packageName) }) {
-                                    Text(if (helpEnglish) "App details" else "Detalii aplicație")
-                                }
-                            }
-                        }
+                    if (scan.permissionApps.isNotEmpty()) ScanGroupOverview(helpEnglish, scan) { group ->
+                        scanGroup = group; scanAppPackage = null
                     }
-                    if (scan.permissionApps.size > 40) Text(if (helpEnglish) "Showing the first 40 of ${scan.permissionApps.size} apps." else "Sunt afișate primele 40 din ${scan.permissionApps.size} aplicații.")
                     InfoCard(if (helpEnglish) "The results help you understand the settings and access that Android reports. The analysis is informational: it does not inspect app code, detect malware or confirm that the device is free of threats." else "Rezultatele te ajută să înțelegi setările și accesările raportate de Android. Analiza are rol informativ: nu examinează codul aplicațiilor, nu detectează programe rău intenționate și nu confirmă absența amenințărilor.")
                 }
 
@@ -703,6 +694,37 @@ private fun SafeguardScreen(
             }
         }
 
+    } else if (scanGroup != null) {
+        val group = scanGroup!!
+        val scan = report
+        val row = remember(scan, scanAppPackage) { scan?.let { scanAppRows(it).firstOrNull { app -> app.packageName == scanAppPackage } } }
+        if (scan == null) {
+            FoniWiseGuidePage(if (helpEnglish) "Security scan" else "Scanare de securitate", helpEnglish,
+                onBack = { scanGroup = null; scanAppPackage = null },
+                text = { InfoCard(if (helpEnglish) "No current report. Return and start a new scan." else "Nu există raport actual. Revino și pornește o nouă scanare.") },
+                actions = {})
+        } else if (row != null) {
+            FoniWiseGuidePage(if (helpEnglish) "App details" else "Detalii aplicație", helpEnglish,
+                onBack = { scanAppPackage = null },
+                text = {
+                    ScanAppDetailContent(helpEnglish, row, scan.appInstallInfo[row.packageName],
+                        translateSpecial = { if (helpEnglish) translateScanLabel(it) else it },
+                        onSpecial = { openSettingsFor(context, it) })
+                },
+                actions = {
+                    FoniWiseNeonButton(onClick = { openAppDetails(context, row.packageName) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (helpEnglish) "Open app settings" else "Deschide setările aplicației")
+                    }
+                })
+        } else {
+            // Fixed group key contains no package names. Preserve position on return from detail.
+            val groupKey = "scan-group-" + group.name
+            pageStateHolder.SaveableStateProvider(groupKey) {
+                ScanGroupPage(helpEnglish, scan, group,
+                    onBack = { pageStateHolder.removeState(groupKey); scanGroup = null; scanAppPackage = null },
+                    onApp = { scanAppPackage = it })
+            }
+        }
     } else if (showBackupGuide) {
         FoniWiseBackupGuide(en = helpEnglish, onBack = { showBackupGuide = false },
             onSettings = { launchSettings(context, Intent(Settings.ACTION_SETTINGS)) })
@@ -889,7 +911,7 @@ private fun SafeguardScreen(
         AlertDialog(
             onDismissRequest = { showConsent = false },
             title = { Text(if (helpEnglish) "Consent for local scan" else "Acord pentru scanarea locală") },
-            text = { Text(if (helpEnglish) "FoniWise will locally check visible apps, granted permissions and certain special access settings. Your app inventory is sensitive. This version does not transmit or save it. Continue?" else "FoniWise va citi local lista aplicațiilor vizibile, permisiunile acordate și unele setări de acces special. Inventarul aplicațiilor este sensibil. În această versiune nu este transmis sau salvat. Continui?") },
+            text = { Text(if (helpEnglish) "FoniWise will locally check visible apps, granted permissions and certain special access settings, and read available installation/update dates for reported apps. App icons are loaded from Android. Your app inventory is sensitive; the report stays in memory and is not transmitted or saved. Continue?" else "FoniWise va verifica local aplicațiile vizibile, permisiunile acordate și unele setări de acces special și va citi datele disponibile de instalare/actualizare pentru aplicațiile raportate. Pictogramele sunt preluate din Android. Inventarul aplicațiilor este sensibil; raportul rămâne în memorie, fără transmitere sau salvare. Continui?") },
             confirmButton = {
                 FoniWiseNeonTextButton(onClick = { scanConsent = true; showConsent = false; startScan() }) { Text(if (helpEnglish) "Accept and scan" else "Accept și scanează") }
             },

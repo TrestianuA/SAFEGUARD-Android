@@ -179,6 +179,8 @@ class SecurityScanner(private val context: Context) {
             userApps = thirdPartyApps.size,
             permissionApps = permissionApps,
             specialAccess = specialAccess,
+            appInstallInfo = (permissionApps.map { it.packageName } + specialAccess.map { it.packageName })
+                .distinct().mapNotNull { pkg -> readInstallInfo(pkg)?.let { pkg to it } }.toMap(),
             coverage = counters.mapValues { (check, counter) ->
                 val applicable = when (check) {
                     ScanCheck.PERMISSIONS, ScanCheck.OVERLAY, ScanCheck.INSTALL, ScanCheck.USAGE -> thirdPartyApps.isNotEmpty()
@@ -189,6 +191,14 @@ class SecurityScanner(private val context: Context) {
             }
         )
     }
+
+    @Suppress("DEPRECATION")
+    private fun readInstallInfo(pkg: String): ScanInstallInfo? = try {
+        val info = if (Build.VERSION.SDK_INT >= 33) {
+            packageManager.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0L))
+        } else packageManager.getPackageInfo(pkg, 0)
+        ScanInstallInfo(info.firstInstallTime.takeIf { it > 0L }, info.lastUpdateTime.takeIf { it > 0L })
+    } catch (_: Exception) { null }
 
     @Suppress("DEPRECATION")
     private fun getInstalledApplications(): List<ApplicationInfo> {

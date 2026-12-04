@@ -34,8 +34,12 @@ data class ScanReport(
     val userApps: Int,
     val permissionApps: List<PermissionApp>,
     val specialAccess: List<SpecialAccessItem>,
-    val coverage: Map<ScanCheck, ScanCoverage> = emptyMap()
+    val coverage: Map<ScanCheck, ScanCoverage> = emptyMap(),
+    val appInstallInfo: Map<String, ScanInstallInfo> = emptyMap()
 )
+
+/** PackageManager timestamps at scan time, not an update log. Never persisted. */
+data class ScanInstallInfo(val firstInstallMillis: Long?, val lastUpdateMillis: Long?)
 
 
 /** Coverage of the limited local review, not a verdict on device safety. */
