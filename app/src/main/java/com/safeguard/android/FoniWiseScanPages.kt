@@ -178,6 +178,39 @@ internal fun ScanAppDetailContent(en: Boolean, row: ScanAppRow, install: ScanIns
     }
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(sl(en, "Despre aplicație", "About the app"), fontWeight = FontWeight.Bold, color = scanGreen)
+            Text(install?.description ?: sl(en, "Android nu a furnizat o descriere disponibilă pentru această aplicație.",
+                "Android did not provide an available description for this app."), color = scanNavy)
+            if (install?.description != null) Text(sl(en, "Descriere furnizată de aplicație prin Android, în limba disponibilă. Poate fi scurtată și nu este o verificare independentă a scopului sau siguranței.",
+                "Description supplied by the app through Android, in the available language. It may be shortened and is not an independent check of purpose or safety."),
+                style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            HorizontalDivider()
+            Text(sl(en, "Categorie raportată: ", "Reported category: ") + scanCategoryLabel(install?.category, en), color = scanNavy)
+            Text(sl(en, "Categoria este o clasificare generală; nu confirmă funcțiile efective ale aplicației.",
+                "The category is a broad classification; it does not confirm the app's actual functions."),
+                style = MaterialTheme.typography.bodySmall, color = scanNavy)
+        }
+    }
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(sl(en, "Identitate și stare", "Identity and status"), fontWeight = FontWeight.Bold, color = scanGreen)
+            Text(sl(en, "Versiunea instalată: ", "Installed version: ") +
+                (install?.versionName ?: scanMetadataUnavailable(en)), color = scanNavy)
+            HorizontalDivider()
+            Text(sl(en, "Tip: ", "Type: ") + scanAppTypeLabel(install?.systemApp, en), color = scanNavy)
+            Text(sl(en, "Stare la scanare: ", "Status at scan time: ") + scanAppEnabledLabel(install?.enabled, en), color = scanNavy)
+            Text(sl(en, "Activată nu înseamnă că aplicația rulează acum. Aplicațiile de sistem pot fi actualizate ulterior.",
+                "Enabled does not mean the app is running now. System apps can be updated later."),
+                style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            HorizontalDivider()
+            Text(sl(en, "Instalator raportat: ", "Reported installer: ") + scanInstallerLabel(install?.installerPackage, en), color = scanNavy)
+            Text(sl(en, "Android raportează pachetul responsabil de instalare, dacă este disponibil. Aceasta nu dovedește proveniența inițială, autenticitatea sau siguranța aplicației; o valoare absentă nu înseamnă instalare din surse nesigure.",
+                "Android reports the package responsible for installation when available. This does not prove original provenance, authenticity or safety; a missing value does not mean installation from an unsafe source."),
+                style = MaterialTheme.typography.bodySmall, color = scanNavy)
+        }
+    }
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(sl(en, "Informații despre instalare", "Installation information"), fontWeight = FontWeight.Bold, color = scanGreen)
             Text(sl(en, "Data instalării: ", "Installation date: ") + scanInstallDate(install?.firstInstallMillis, en), color = scanNavy)
             HorizontalDivider()

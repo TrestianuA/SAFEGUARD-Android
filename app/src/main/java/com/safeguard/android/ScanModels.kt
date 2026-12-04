@@ -38,8 +38,21 @@ data class ScanReport(
     val appInstallInfo: Map<String, ScanInstallInfo> = emptyMap()
 )
 
-/** PackageManager timestamps at scan time, not an update log. Never persisted. */
-data class ScanInstallInfo(val firstInstallMillis: Long?, val lastUpdateMillis: Long?)
+/** Public PackageManager metadata at scan time, not an update log or security verdict. Never persisted. */
+data class ScanInstallInfo(
+    val firstInstallMillis: Long?,
+    val lastUpdateMillis: Long?,
+    val versionName: String? = null,
+    val category: ScanDeclaredCategory? = null,
+    val installerPackage: String? = null,
+    val systemApp: Boolean? = null,
+    val enabled: Boolean? = null,
+    val description: String? = null
+)
+
+enum class ScanDeclaredCategory {
+    GAME, AUDIO, VIDEO, IMAGE, SOCIAL, NEWS, MAPS, PRODUCTIVITY, ACCESSIBILITY
+}
 
 
 /** Coverage of the limited local review, not a verdict on device safety. */

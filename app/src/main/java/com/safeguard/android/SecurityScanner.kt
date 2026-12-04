@@ -197,7 +197,45 @@ class SecurityScanner(private val context: Context) {
         val info = if (Build.VERSION.SDK_INT >= 33) {
             packageManager.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0L))
         } else packageManager.getPackageInfo(pkg, 0)
-        ScanInstallInfo(info.firstInstallTime.takeIf { it > 0L }, info.lastUpdateTime.takeIf { it > 0L })
+        val app = info.applicationInfo
+        val installer = try {
+            if (Build.VERSION.SDK_INT >= 30) packageManager.getInstallSourceInfo(pkg).installingPackageName
+            else packageManager.getInstallerPackageName(pkg)
+        } catch (_: Exception) { null }
+        val enabled = try {
+            when (packageManager.getApplicationEnabledSetting(pkg)) {
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> app?.enabled
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> false
+                else -> null
+            }
+        } catch (_: Exception) { null }
+        // Public description resource, not app files/data or a store listing. Do not retain styled spans.
+        val description = try { scanMetadataText(app?.loadDescription(packageManager)?.toString(), 1200) }
+            catch (_: Exception) { null }
+        ScanInstallInfo(
+            firstInstallMillis = info.firstInstallTime.takeIf { it > 0L },
+            lastUpdateMillis = info.lastUpdateTime.takeIf { it > 0L },
+            versionName = scanMetadataText(info.versionName, 160),
+            category = when (app?.category) {
+                ApplicationInfo.CATEGORY_GAME -> ScanDeclaredCategory.GAME
+                ApplicationInfo.CATEGORY_AUDIO -> ScanDeclaredCategory.AUDIO
+                ApplicationInfo.CATEGORY_VIDEO -> ScanDeclaredCategory.VIDEO
+                ApplicationInfo.CATEGORY_IMAGE -> ScanDeclaredCategory.IMAGE
+                ApplicationInfo.CATEGORY_SOCIAL -> ScanDeclaredCategory.SOCIAL
+                ApplicationInfo.CATEGORY_NEWS -> ScanDeclaredCategory.NEWS
+                ApplicationInfo.CATEGORY_MAPS -> ScanDeclaredCategory.MAPS
+                ApplicationInfo.CATEGORY_PRODUCTIVITY -> ScanDeclaredCategory.PRODUCTIVITY
+                ApplicationInfo.CATEGORY_ACCESSIBILITY -> ScanDeclaredCategory.ACCESSIBILITY
+                else -> null
+            },
+            installerPackage = scanMetadataText(installer, 255),
+            systemApp = app?.isSystemApp(),
+            enabled = enabled,
+            description = description
+        )
     } catch (_: Exception) { null }
 
     @Suppress("DEPRECATION")
