@@ -490,7 +490,7 @@ class FoniWiseRecommendationsTest {
         assertTrue(en[2].detail!!.steps.last().description.contains("Clear data"))
         assertTrue(en[3].verification.contains("Do not perform repeated writes"))
         assertTrue(en[3].detail!!.warning.contains("Do not factory-reset"))
-        assertEquals(18, listOf(batteryPracticalPaths(true), connectivityPracticalPaths(true),
+        assertEquals(15, listOf(batteryPracticalPaths(true), connectivityPracticalPaths(true),
             securityPracticalPaths(true), backupPracticalPaths(true)).flatten().count { it.detail == null })
     }
 
@@ -542,5 +542,41 @@ class FoniWiseRecommendationsTest {
         assertEquals(RecommendationPriority.LIMITED, incomplete.priority)
         assertTrue(incomplete.finding.contains("20%"))
         assertTrue(incomplete.advice.contains("Do not bypass safeguards"))
+    }
+
+    @Test fun batteryGuidesAreExpandedAndBilingual() {
+        val ro = batteryPracticalPaths(false)
+        val en = batteryPracticalPaths(true)
+        assertEquals(3, ro.size)
+        assertEquals(listOf(4,4,4), ro.map { it.detail!!.causes.size })
+        assertEquals(listOf(4,4,4), ro.map { it.detail!!.steps.size })
+        assertEquals(listOf(3,3,3), ro.map { it.detail!!.checks.size })
+        for ((r,e) in ro.zip(en)) {
+            assertEquals(r.action, e.action)
+            val a = r.detail!!
+            val b = e.detail!!
+            assertTrue(a.explanationTitle != b.explanationTitle && a.verificationTitle != b.verificationTitle)
+            assertTrue(a.causes.zip(b.causes).all { (x,y) -> x.title != y.title && x.description != y.description && x.icon == y.icon })
+            assertTrue(a.steps.zip(b.steps).all { (x,y) -> x.description != y.description })
+            assertTrue(a.checks.zip(b.checks).all { (x,y) -> x != y })
+            assertTrue(a.warning != b.warning && a.actionLabel != b.actionLabel)
+        }
+    }
+    @Test fun batteryRecommendationTitlesAndInterpretationAreConcrete() {
+        val ids = listOf("thermal", "charging", "battery-state-limited", "battery-full",
+            "battery-current", "battery-series-limited", "autonomy", "autonomy-limited")
+        val ro = ids.map { batteryRecommendationTitle(false, it)!! }
+        val en = ids.map { batteryRecommendationTitle(true, it)!! }
+        assertEquals(8, ro.toSet().size)
+        assertEquals(8, en.toSet().size)
+        assertTrue(ro.zip(en).all { (r,e) -> r.isNotBlank() && e.isNotBlank() && r != e })
+        assertNull(batteryRecommendationTitle(true, "ram"))
+        val full = buildRecommendations(true, results(6 to PhoneCheckEvidence(attempted = true,
+            chargeState = PhoneChargeState.FULL, powerSource = 1))).single()
+        assertEquals(RecommendationAction.BATTERY_SETTINGS, full.action)
+        assertNotNull(full.verification)
+        val lower = buildRecommendations(true, emptyList(), autonomy = AutonomyComparison(null, 10.0, 5.0)).single()
+        assertTrue(lower.meaning.contains("does not automatically mean"))
+        assertTrue(lower.verification!!.contains("does not guarantee"))
     }
 }
