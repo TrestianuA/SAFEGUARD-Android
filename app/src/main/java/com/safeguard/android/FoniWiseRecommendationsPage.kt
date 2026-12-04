@@ -2,6 +2,7 @@ package com.safeguard.android
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -104,6 +105,36 @@ private fun recGuideSubtitle(en: Boolean, a: RecommendationAction): String = whe
     else -> ""
 }
 
+
+private fun recStorageTitle(en: Boolean, id: String): String? = when (id) {
+    "space-info" -> rt(en, "Spațiul de stocare al telefonului", "Your phone's storage space")
+    "space" -> rt(en, "Spațiul liber necesar testului de stocare", "Free space needed for the storage check")
+    else -> null
+}
+
+@Composable
+private fun RecommendationStorageGraphic(en: Boolean, overview: RecommendationStorageOverview) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(rt(en, "Spațiu liber", "Free space"), color = recNavy, style = MaterialTheme.typography.bodySmall)
+        Text(storageAmountLabel(en, overview.freeBytes), color = recGreen, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(rt(en, "Spațiu total raportat de Android", "Total space reported by Android"), color = recNavy, style = MaterialTheme.typography.bodySmall)
+        Text(storageAmountLabel(en, overview.totalBytes), color = recNavy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(7.dp)).background(Color.White)) {
+            if (overview.usedBytes > 0) Box(Modifier.weight(overview.usedFraction.toFloat()).fillMaxHeight().background(recGreen))
+            if (overview.freeBytes > 0) Box(Modifier.weight(overview.freeFraction.toFloat()).fillMaxHeight().background(Color(0xFFB5F52C)))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(12.dp).background(recGreen, RoundedCornerShape(2.dp)))
+            Text(rt(en, "Ocupat: ", "Used: ") + overview.usedPercent(en), color = recNavy)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(12.dp).background(Color(0xFFB5F52C), RoundedCornerShape(2.dp)))
+            Text(rt(en, "Liber: ", "Free: ") + overview.freePercent(en), color = recNavy)
+        }
+        Text(rt(en, "GiB și MiB sunt unități de măsură pentru spațiul de stocare; 1 GiB = 1.024 MiB. Datele sunt de la ultima citire, nu dintr-o măsurare în timp real.", "GiB and MiB measure storage space; 1 GiB = 1,024 MiB. These values are from the last reading, not a live measurement."), style = MaterialTheme.typography.bodySmall, color = recNavy)
+    }
+}
+
 @Composable
 internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCategory?,
     results: List<PhoneCheckEvidence?>, device: RecommendationDeviceReadings?, scan: ScanReport?,
@@ -189,21 +220,35 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
     categoryItems.forEach { item ->
         Card(colors = CardDefaults.cardColors(containerColor = recPale), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
+                val storageTitle = recStorageTitle(en, item.id)
+                val storageOverview = if (storageTitle != null) recommendationStorageOverview(device) else null
+                Text(storageTitle ?: recPriority(en, item.priority), fontWeight = FontWeight.Bold, color = recNavy)
                 Text(rt(en, "Sursă: ", "Source: ") + item.source, style = MaterialTheme.typography.bodySmall, color = recNavy)
-                Text(rt(en, "Ce am observat", "What was observed"), fontWeight = FontWeight.SemiBold, color = recNavy)
-                Text(item.finding, color = recNavy)
-                Text(rt(en, "Ce ar putea însemna", "What it could mean"), fontWeight = FontWeight.SemiBold, color = recNavy)
+                if (storageOverview != null) RecommendationStorageGraphic(en, storageOverview)
+                if (item.id != "space-info" || storageOverview == null) {
+                    Text(rt(en, "Ce am observat", "What was observed"), fontWeight = FontWeight.SemiBold, color = recNavy)
+                    Text(item.finding, color = recNavy)
+                }
+                Text(if (storageTitle != null) rt(en, "Ce înseamnă pentru tine?", "What does this mean for you?") else rt(en, "Ce ar putea însemna", "What it could mean"), fontWeight = FontWeight.SemiBold, color = recNavy)
                 Text(item.meaning, color = recNavy)
                 Surface(color = Color.White, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(rt(en, "Ce poți face", "What you can do"), fontWeight = FontWeight.Bold, color = recGreen)
+                        Text(if (storageTitle != null) rt(en, "Ce îți recomand", "What we recommend") else rt(en, "Ce poți face", "What you can do"), fontWeight = FontWeight.Bold, color = recGreen)
                         Text(item.advice, color = recNavy)
+                        if (storageTitle != null && item.action == RecommendationAction.STORAGE_SETTINGS) {
+                            FoniWiseNeonButton(onClick = { onAction(RecommendationAction.STORAGE_SETTINGS) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(rt(en, "Vezi ce ocupă spațiul telefonului", "See what uses your phone's storage"))
+                            }
+                        }
                         item.verification?.let { verification ->
-                            Text(rt(en, "Cum verifici efectul", "How to check the effect"), fontWeight = FontWeight.Bold, color = recGreen)
+                            Text(if (storageTitle != null) rt(en, "Cum verifici dacă ai reușit?", "How do you check if it helped?") else rt(en, "Cum verifici efectul", "How to check the effect"), fontWeight = FontWeight.Bold, color = recGreen)
                             Text(verification, color = recNavy)
                         }
-                        item.action?.let { a -> FoniWiseNeonOutlinedButton(onClick = { onAction(a) }, modifier = Modifier.fillMaxWidth()) { Text(recAction(en, a)) } }
+                        if (storageTitle != null) {
+                            FoniWiseNeonOutlinedButton(onClick = { onAction(RecommendationAction.PERFORMANCE) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(rt(en, "Actualizează și compară spațiul", "Refresh and compare storage"))
+                            }
+                        } else item.action?.let { a -> FoniWiseNeonOutlinedButton(onClick = { onAction(a) }, modifier = Modifier.fillMaxWidth()) { Text(recAction(en, a)) } }
                     }
                 }
             }
@@ -237,7 +282,8 @@ internal fun FoniWiseRecommendationsPage(en: Boolean, category: RecommendationCa
             }
         }
     }
-    val contextualActions = practicalPaths.map { it.action }.toSet() + categoryItems.mapNotNull { it.action }
+    val contextualActions = practicalPaths.map { it.action }.toSet() + categoryItems.mapNotNull { it.action } +
+        if (categoryItems.any { recStorageTitle(en, it.id) != null }) setOf(RecommendationAction.PERFORMANCE) else emptySet()
     val actions = supplementaryRecommendationActions(category, contextualActions)
     if (category == RecommendationCategory.BACKUP) Text(rt(en, "FoniWise nu citește fișierele, conturile sau starea copiilor tale de siguranță. Nu confirmă existența, integritatea ori posibilitatea restaurării lor. Verifică-le personal înainte de ștergere sau resetare.",
         "FoniWise does not read your files, accounts or backup status. It does not confirm their existence, integrity or recoverability. Check them yourself before deletion or reset."), color = recNavy)

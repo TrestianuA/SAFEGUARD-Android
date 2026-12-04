@@ -22,6 +22,33 @@ internal data class RecommendationItem(
 private fun rr(en: Boolean, ro: String, english: String) = if (en) english else ro
 private fun rn(en: Boolean, value: Double) = String.format(if (en) Locale.US else Locale.forLanguageTag("ro-RO"), "%.1f", value)
 
+
+/** A display-only summary of the last explicitly shared, valid storage reading. */
+internal data class RecommendationStorageOverview(val totalBytes: Long, val freeBytes: Long) {
+    val usedBytes: Long get() = totalBytes - freeBytes
+    val freeFraction: Double get() = freeBytes.toDouble() / totalBytes
+    val usedFraction: Double get() = usedBytes.toDouble() / totalBytes
+    fun freePercent(en: Boolean): String = storagePercentLabel(en, freeFraction)
+    fun usedPercent(en: Boolean): String = storagePercentLabel(en, usedFraction)
+}
+internal fun recommendationStorageOverview(device: RecommendationDeviceReadings?): RecommendationStorageOverview? {
+    val readings = device ?: return null
+    val total = readings.totalBytes ?: return null
+    val free = readings.availableBytes ?: return null
+    return if (total > 0 && free in 0..total) RecommendationStorageOverview(total, free) else null
+}
+internal fun storageAmountLabel(en: Boolean, bytes: Long): String = when {
+    bytes == 0L -> "0 GiB"
+    bytes >= 1073741824L / 10 -> rn(en, bytes / 1073741824.0) + " GiB"
+    bytes >= 1048576L / 10 -> rn(en, bytes / 1048576.0) + " MiB"
+    else -> bytes.toString() + " B"
+}
+private fun storagePercentLabel(en: Boolean, fraction: Double): String = when {
+    fraction > 0.0 && fraction < 0.001 -> rr(en, "sub ", "under ") + rn(en, 0.1) + "%"
+    fraction < 1.0 && fraction > 0.999 -> rr(en, "peste ", "over ") + rn(en, 99.9) + "%"
+    else -> rn(en, fraction * 100.0) + "%"
+}
+
 /** Pure, deterministic rules over recorded session aggregates and explicitly shared device readings.
  * No live sensor reads, app/file identifiers, permission requests, diagnosis or network calls. */
 internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?>,
@@ -117,20 +144,20 @@ internal fun buildRecommendations(en: Boolean, results: List<PhoneCheckEvidence?
     // Existing probe reserve, not a generic low-space or device-health threshold.
     val lowSpace = storage?.state == StorageProbeState.SPACE_LOW || (validSpace && storageSpaceGuard(free) == StorageProbeState.SPACE_LOW)
     if (lowSpace) add("space", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
-        rr(en, "Analiza stocării / citiri Android", "Storage analysis / Android readings"),
-        if (validSpace) rr(en, "Ultima citire partajată: ", "Last shared reading: ") + rn(en, free!! / 1048576.0) + " MiB " + rr(en, "liberi.", "free.")
-            + if (storage?.state == StorageProbeState.SPACE_LOW) rr(en, " O încercare de stocare a fost oprită din lipsa rezervei necesare.", " A storage attempt stopped because the required reserve was unavailable.") else ""
-        else rr(en, "Testul nu a avut spațiul liber necesar pentru rezerva sa de siguranță.", "The test lacked free space for its safety reserve."),
-        rr(en, "Rezerva de ", "The reserve of ") + ((STORAGE_RESERVE_BYTES + STORAGE_PROBE_BYTES) / 1048576L) +
-            rr(en, " MiB este condiția testului temporar, nu un prag universal de stocare sănătoasă. Citirile pot proveni din momente diferite.", " MiB is the temporary check's requirement, not a universal healthy-storage threshold. Readings may come from different times."),
-        rr(en, "Verifică spațiul în Setări. Identifică fișierele mari sau aplicațiile nefolosite și confirmă copiile de siguranță înainte de orice ștergere.", "Review free space in Settings. Identify large files or unused apps and confirm backups before deleting anything."), RecommendationAction.STORAGE_SETTINGS,
-        rr(en, "După o modificare aleasă de tine, actualizează citirile RAM și stocare, apoi partajează-le din nou. Nu repeta testul doar pentru a obține un rezultat favorabil.", "After one change you choose, refresh RAM and storage readings and share them again. Do not repeat the check just to obtain a favorable result."))
+        rr(en, "Testul de stocare / ultima citire din Android", "Storage check / last Android reading"),
+        if (validSpace) rr(en, "La ultima citire mai aveai ", "At the last reading you had ") + storageAmountLabel(en, free!!) + rr(en, " liberi.", " free.")
+            + if (storage?.state == StorageProbeState.SPACE_LOW) rr(en, " O încercare de testare a stocării a fost oprită din lipsa spațiului necesar.", " A storage attempt stopped because the required free space was unavailable.") else ""
+        else rr(en, "Testul a fost oprit deoarece nu avea suficient spațiu liber pentru a rula în siguranță.", "The check stopped because it did not have enough free space to run safely."),
+        rr(en, "Testul are nevoie de cel puțin ", "The check needs at least ") + ((STORAGE_RESERVE_BYTES + STORAGE_PROBE_BYTES) / 1048576L) +
+            rr(en, " MiB liberi (aproximativ un sfert de GiB), pentru fișierul temporar și o rezervă de siguranță. Aceasta este condiția testului, nu o limită generală pentru funcționarea telefonului. Ultima citire și oprirea testului pot fi din momente diferite.", " MiB free (about a quarter of a GiB), for its temporary file and safety reserve. This is the check's requirement, not a general limit for phone operation. The last reading and the stopped attempt may be from different times."),
+        rr(en, "Deschide setările stocării și vezi ce ocupă spațiul. Verifică mai întâi videoclipurile, fișierele descărcate și aplicațiile nefolosite. Salvează fișierele importante și verifică dacă poți deschide copiile înainte de ștergere. Nu șterge datele aplicațiilor la întâmplare.", "Open storage settings and see what uses space. Review videos, downloads and unused apps first. Back up important files and check that the copies open before deleting. Do not clear app data at random."), RecommendationAction.STORAGE_SETTINGS,
+        rr(en, "Revino la citirile Android, apasă «Actualizează stocarea», apoi «Folosește citirile în recomandări». Compară spațiul liber înainte și după. Nu trebuie să repeți testul de scriere doar ca să verifici spațiul eliberat.", "Return to Android readings, tap “Refresh storage”, then “Use these readings in recommendations”. Compare free space before and after. You do not need to repeat the write check just to confirm freed space."))
     else if (validSpace) add("space-info", RecommendationCategory.PERFORMANCE, RecommendationPriority.INFORMATION,
-        rr(en, "Citiri Android partajate", "Shared Android readings"),
-        rn(en, free!! / 1073741824.0) + " / " + rn(en, total!! / 1073741824.0) + " GiB " + rr(en, "liberi / total.", "free / total."),
-        rr(en, "Citirea nu identifică fișierele sau aplicațiile care ocupă spațiu și nu garantează că spațiul ajunge pentru orice operație.", "This reading does not identify which files or apps use space or guarantee enough space for every operation."),
-        rr(en, "Nu șterge date doar pe baza acestui număr. Dacă ai nevoie de spațiu, verifică mai întâi conținutul și copiile de siguranță.", "Do not delete data solely because of this number. If you need space, review the content and backups first."), RecommendationAction.STORAGE_SETTINGS,
-        rr(en, "Compară spațiul disponibil după o modificare voluntară, prin actualizarea și partajarea citirilor. Spațiul eliberat nu garantează creșterea vitezei.", "Compare available space after a voluntary change by refreshing and sharing readings. Freed space does not guarantee faster performance."))
+        rr(en, "Ultima citire din Android, trimisă către recomandări", "Last Android reading shared with recommendations"),
+        rr(en, "Ai ", "You have ") + storageAmountLabel(en, free!!) + rr(en, " liberi din ", " free out of ") + storageAmountLabel(en, total!!) + ".",
+        rr(en, "Spațiul liber este cel rămas pentru fotografii, filmări, aplicații și actualizări. Dacă descarci fișiere mari sau filmezi mult, se poate umple. Verifică spațiul cerut înaintea unei descărcări ori actualizări mari. FoniWise nu poate spune din aceste cifre ce fișiere ocupă spațiul sau dacă o anumită operație va încăpea.", "Free space is what remains for photos, videos, apps and updates. Large downloads or long recordings can fill it. Check the space required before a large download or update. FoniWise cannot tell from these figures which files use space or whether a particular operation will fit."),
+        rr(en, "Dacă nu ai nevoie de spațiu și telefonul funcționează normal, nu trebuie să ștergi nimic. Dacă vrei să eliberezi spațiu, deschide setările stocării și verifică, pe rând:\n1. Fotografii și videoclipuri de care nu mai ai nevoie.\n2. Fișiere descărcate și uitate.\n3. Aplicații pe care nu le mai folosești.\n4. Fișiere temporare (cache) ale aplicațiilor care ocupă mult spațiu.\nSalvează fișierele importante și verifică dacă poți deschide copiile înainte de ștergere. Nu confunda «Șterge cache» cu «Șterge date»: a doua opțiune poate șterge setări și informații locale.", "If you do not need space and your phone works normally, you do not need to delete anything. If you want to free space, open storage settings and review, in order:\n1. Photos and videos you no longer need.\n2. Forgotten downloads.\n3. Apps you no longer use.\n4. Temporary files (cache) of apps using lots of space.\nBack up important files and check that the copies open before deleting. Do not confuse “Clear cache” with “Clear data”: the latter may remove settings and local information."), RecommendationAction.STORAGE_SETTINGS,
+        rr(en, "Revino la citirile Android, apasă «Actualizează stocarea», apoi «Folosește citirile în recomandări». Compară spațiul liber cu valoarea de mai sus. Mai mult spațiu liber nu înseamnă neapărat un telefon mai rapid.", "Return to Android readings, tap “Refresh storage”, then “Use these readings in recommendations”. Compare free space with the value above. More free space does not necessarily mean a faster phone."))
     if (device?.lowMemory == true) add("ram", RecommendationCategory.PERFORMANCE, RecommendationPriority.REVIEW,
         rr(en, "Citiri RAM Android", "Android RAM readings"), rr(en, "Android a raportat presiune asupra memoriei.", "Android reported memory pressure."),
         rr(en, "Activitatea aplicațiilor poate contribui; nu identificăm automat aplicația responsabilă. Memoria RAM folosită pentru cache nu este automat o problemă.", "App activity may contribute; we do not automatically identify the responsible app. RAM used for caching is not automatically a problem."),

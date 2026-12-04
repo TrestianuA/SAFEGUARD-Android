@@ -424,4 +424,41 @@ class FoniWiseRecommendationsTest {
             }
         }
     }
+
+    @Test fun storageOverviewUsesActualBytesAndRejectsInvalidReadings() {
+        val total = 504L * 1024 * 1024
+        val free = 62L * 1024 * 1024
+        val overview = recommendationStorageOverview(RecommendationDeviceReadings(false, total, free))!!
+        assertEquals(total - free, overview.usedBytes)
+        assertEquals(62.0 / 504, overview.freeFraction, 0.0000001)
+        assertEquals("12,3%", overview.freePercent(false))
+        assertEquals("87.7%", overview.usedPercent(true))
+        assertEquals("0.0%", recommendationStorageOverview(RecommendationDeviceReadings(false, total, 0))!!.freePercent(true))
+        assertEquals("100.0%", recommendationStorageOverview(RecommendationDeviceReadings(false, total, total))!!.freePercent(true))
+        assertNull(recommendationStorageOverview(null))
+        assertNull(recommendationStorageOverview(RecommendationDeviceReadings(false, null, free)))
+        assertNull(recommendationStorageOverview(RecommendationDeviceReadings(false, 0, 0)))
+        assertNull(recommendationStorageOverview(RecommendationDeviceReadings(false, total, -1)))
+        assertNull(recommendationStorageOverview(RecommendationDeviceReadings(false, total, total + 1)))
+        assertEquals("1,0 GiB", storageAmountLabel(false, 1073741824))
+        assertEquals("1.0 MiB", storageAmountLabel(true, 1048576))
+    }
+
+    @Test fun storageAdviceIsConcreteWithoutChangingClassificationOrInventingDiagnosis() {
+        val device = RecommendationDeviceReadings(false, 504L * 1073741824 / 10, 62L * 1073741824 / 10)
+        val ro = buildRecommendations(false, emptyList(), device).single()
+        val en = buildRecommendations(true, emptyList(), device).single()
+        assertEquals("space-info", ro.id)
+        assertEquals(ro.id, en.id)
+        assertEquals(RecommendationPriority.INFORMATION, ro.priority)
+        assertEquals(RecommendationAction.STORAGE_SETTINGS, ro.action)
+        assertTrue(ro.finding.contains("6,2 GiB"))
+        assertTrue(en.finding.contains("6.2 GiB"))
+        assertTrue(ro.advice.contains("nu trebuie să ștergi nimic"))
+        assertTrue(en.advice.contains("do not need to delete anything"))
+        assertTrue(ro.verification!!.contains("Folosește citirile în recomandări"))
+        assertTrue(en.verification!!.contains("Use these readings in recommendations"))
+        assertTrue(ro.advice.contains("Șterge date"))
+        assertTrue(en.advice.contains("Clear data"))
+    }
 }
