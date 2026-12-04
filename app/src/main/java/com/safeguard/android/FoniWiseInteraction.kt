@@ -290,11 +290,14 @@ internal fun FoniWiseNeonFilterChip(
     onClick: () -> Unit,
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    colors: SelectableChipColors = FilterChipDefaults.filterChipColors()
+    colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
+    focusBackground: Color = Color.White,
+    selectedFocusBackground: Color = MaterialTheme.colorScheme.secondaryContainer
 ) {
     val control = rememberNeonControl(modifier, onClick = onClick)
     val shape = FilterChipDefaults.shape
-    val background = if (selected) colors.selectedContainerColor else colors.containerColor
+    // Material3 1.3.x exposes the colors through its factory, not getters.
+    val background = if (selected) selectedFocusBackground else focusBackground
     FilterChip(selected = selected, onClick = control.onClick, label = label, modifier = control.modifier,
         colors = colors, shape = shape, border = interactionBorder(control,
             FilterChipDefaults.filterChipBorder(enabled = true, selected = selected), shape, background, selected),

@@ -154,7 +154,7 @@ private fun NativeDiagram(xml: String, description: String, expanded: Boolean, s
 private fun Pick(items: List<String>, value: Int, onPick: (Int)->Unit) {
     items.forEachIndexed { index,label ->
         FoniWiseNeonFilterChip(selected=value==index,onClick={onPick(index)},label={Text(label,color=dark,fontWeight=FontWeight.SemiBold)},
-            colors=foniWiseSimulationChipColors(),
+            colors=foniWiseSimulationChipColors(), focusBackground=Color(0xFFE7F8DB), selectedFocusBackground=FoniWiseNeonColor,
             modifier=Modifier.fillMaxWidth().heightIn(min=48.dp))
     }
 }

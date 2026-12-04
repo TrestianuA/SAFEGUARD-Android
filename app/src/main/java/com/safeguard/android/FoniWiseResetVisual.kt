@@ -64,7 +64,8 @@ internal fun FoniWiseResetVisual(en: Boolean) {
             FoniWiseNeonFilterChip(selected = mode == index, onClick = { mode = index; selected = -1 },
                 label = { Text(label) }, modifier = Modifier.fillMaxWidth(),
                 colors = FilterChipDefaults.filterChipColors(containerColor = resetPale, labelColor = resetNavy,
-                    selectedContainerColor = resetGreen, selectedLabelColor = Color.White))
+                    selectedContainerColor = resetGreen, selectedLabelColor = Color.White),
+                focusBackground = resetPale, selectedFocusBackground = resetGreen)
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val sideBySide = maxWidth >= 300.dp && LocalConfiguration.current.fontScale <= 1.15f

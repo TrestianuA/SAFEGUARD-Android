@@ -198,7 +198,7 @@ internal fun FoniWiseLessonVisual(title: String, english: Boolean, advanced: Boo
             } else spec.choices.forEachIndexed { index, label ->
                 FoniWiseNeonFilterChip(selected = selected == index, onClick = { selected = index },
                     label = { Text(label, color = visualDark, fontWeight = FontWeight.SemiBold) },
-                    colors = foniWiseSimulationChipColors(),
+                    colors = foniWiseSimulationChipColors(), focusBackground = Color(0xFFE7F8DB), selectedFocusBackground = FoniWiseNeonColor,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
             }
             if (spec.id == 24) {

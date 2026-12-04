@@ -489,7 +489,8 @@ private fun PhoneCheckReport(en: Boolean, titles: List<String>, results: List<Ph
                     FoniWiseNeonFilterChip(selected = selectedFilter == status, onClick = { selectedFilter = if (selectedFilter == status) null else status },
                         label = { Text(phoneStatusLabel(en, status) + " · " + count) }, modifier = Modifier.fillMaxWidth(),
                         colors = FilterChipDefaults.filterChipColors(containerColor = Color.White, labelColor = testNavy,
-                            selectedContainerColor = testGreen, selectedLabelColor = Color.White))
+                            selectedContainerColor = testGreen, selectedLabelColor = Color.White),
+                        focusBackground = Color.White, selectedFocusBackground = testGreen)
                     Text(reportStatusMeaning(en, status), style = MaterialTheme.typography.bodySmall, color = testNavy)
                 }
             }
