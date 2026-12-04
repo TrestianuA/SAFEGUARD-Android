@@ -123,4 +123,30 @@ class FoniWiseScanPresentationTest {
         assertTrue(scanPermissionTexts.getValue("Locație aproximativă").roDetail.contains("prin această permisiune"))
     }
 
+    @Test fun metadataVisibilityOmitsUnknownOptionalFieldsButKeepsSource() {
+        val sourceOnly = setOf(ScanMetadataField.SOURCE)
+        assertEquals(sourceOnly, scanVisibleMetadataFields(null))
+        assertEquals(sourceOnly, scanVisibleMetadataFields(ScanInstallInfo(null, null)))
+        assertEquals(sourceOnly, scanVisibleMetadataFields(ScanInstallInfo(0L, -1L, versionName = " ", description = "\t", installerPackage = " ")))
+        assertEquals("Indisponibil", scanInstallerLabel(" ", false))
+        assertEquals("Unavailable", scanInstallerLabel(" ", true))
+        assertTrue(scanSourceExplanation(" ", false).contains("nu înseamnă că aplicația este nesigură"))
+    }
+
+    @Test fun metadataVisibilityKeepsFalseStatesAndIndependentOptionalFields() {
+        val source = ScanMetadataField.SOURCE
+        val base = ScanInstallInfo(null, null)
+        assertEquals(setOf(source, ScanMetadataField.DESCRIPTION), scanVisibleMetadataFields(base.copy(description = "Example")))
+        assertEquals(setOf(source, ScanMetadataField.CATEGORY), scanVisibleMetadataFields(base.copy(category = ScanDeclaredCategory.MAPS)))
+        assertEquals(setOf(source, ScanMetadataField.VERSION), scanVisibleMetadataFields(base.copy(versionName = "1.2")))
+        assertEquals(setOf(source, ScanMetadataField.SYSTEM), scanVisibleMetadataFields(base.copy(systemApp = false)))
+        assertEquals(setOf(source, ScanMetadataField.ENABLED), scanVisibleMetadataFields(base.copy(enabled = false)))
+        assertEquals(setOf(source, ScanMetadataField.INSTALL_DATE), scanVisibleMetadataFields(base.copy(firstInstallMillis = 1L)))
+        assertEquals(setOf(source, ScanMetadataField.UPDATE_DATE), scanVisibleMetadataFields(base.copy(lastUpdateMillis = 1L)))
+        val all = ScanInstallInfo(1L, 2L, "1.2", ScanDeclaredCategory.MAPS, "com.android.vending", false, true, "Example")
+        assertEquals(ScanMetadataField.values().toSet(), scanVisibleMetadataFields(all))
+        assertEquals("Sunt afișate informațiile disponibile prin Android. Unele informații pot lipsi.", scanMetadataMissingNote(false))
+        assertEquals("Available information from Android is shown. Some information may be missing.", scanMetadataMissingNote(true))
+    }
+
 }

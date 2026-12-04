@@ -30,8 +30,8 @@ internal fun scanCategoryLabel(category: ScanDeclaredCategory?, en: Boolean): St
 }
 
 /** A label for the reported installer of record only. Not a signature or provenance check. */
-internal fun scanInstallerLabel(pkg: String?, en: Boolean): String = when (pkg) {
-    null, "" -> scanMetadataUnavailable(en)
+internal fun scanInstallerLabel(pkg: String?, en: Boolean): String = when (pkg?.takeUnless { it.isBlank() }) {
+    null -> scanMetadataUnavailable(en)
     "com.android.vending" -> "Google Play"
     "com.sec.android.app.samsungapps" -> "Galaxy Store"
     else -> pkg
@@ -70,3 +70,25 @@ internal fun scanSourceExplanation(pkg: String?, en: Boolean): String =
         "Android did not provide this information. This does not mean the app is unsafe.")
     else sm(en, "Informație oferită de Android. Sursa poate fi diferită de locul primei instalări și nu garantează că aplicația este sigură.",
         "Information provided by Android. The source may differ from where the app was first installed and does not guarantee that the app is safe.")
+
+
+/** Presentation only: missing optional fields must not create empty rows or cards. */
+internal enum class ScanMetadataField {
+    DESCRIPTION, CATEGORY, VERSION, SYSTEM, ENABLED, SOURCE, INSTALL_DATE, UPDATE_DATE
+}
+
+internal fun scanVisibleMetadataFields(info: ScanInstallInfo?): Set<ScanMetadataField> = buildSet {
+    if (!info?.description.isNullOrBlank()) add(ScanMetadataField.DESCRIPTION)
+    if (info?.category != null) add(ScanMetadataField.CATEGORY)
+    if (!info?.versionName.isNullOrBlank()) add(ScanMetadataField.VERSION)
+    if (info?.systemApp != null) add(ScanMetadataField.SYSTEM)
+    if (info?.enabled != null) add(ScanMetadataField.ENABLED)
+    // Keep an explicit unknown source and its caveat; absence is not evidence of danger.
+    add(ScanMetadataField.SOURCE)
+    if (info?.firstInstallMillis?.let { it > 0L } == true) add(ScanMetadataField.INSTALL_DATE)
+    if (info?.lastUpdateMillis?.let { it > 0L } == true) add(ScanMetadataField.UPDATE_DATE)
+}
+
+internal fun scanMetadataMissingNote(en: Boolean) = sm(en,
+    "Sunt afișate informațiile disponibile prin Android. Unele informații pot lipsi.",
+    "Available information from Android is shown. Some information may be missing.")

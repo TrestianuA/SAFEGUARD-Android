@@ -176,36 +176,51 @@ internal fun ScanAppDetailContent(en: Boolean, row: ScanAppRow, install: ScanIns
             Text(row.packageName, style = MaterialTheme.typography.bodySmall, color = scanNavy)
         }
     }
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
+    val visible = remember(install) { scanVisibleMetadataFields(install) }
+    val description = ScanMetadataField.DESCRIPTION in visible
+    val category = ScanMetadataField.CATEGORY in visible
+    val version = ScanMetadataField.VERSION in visible
+    val system = ScanMetadataField.SYSTEM in visible
+    val enabled = ScanMetadataField.ENABLED in visible
+    val installDate = ScanMetadataField.INSTALL_DATE in visible
+    val updateDate = ScanMetadataField.UPDATE_DATE in visible
+    if (description || category) Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(sl(en, "Despre aplicație", "About the app"), fontWeight = FontWeight.Bold, color = scanGreen)
-            Text(install?.description ?: sl(en, "Descrierea aplicației nu este disponibilă.",
-                "The app description is unavailable."), color = scanNavy)
-            if (install?.description != null) Text(sl(en, "Descriere oferită de aplicație, în limba disponibilă. Poate fi scurtată. FoniWise nu confirmă prin această descriere că aplicația este sigură sau că îndeplinește toate funcțiile prezentate.",
-                "Description provided by the app, in the available language. It may be shortened. FoniWise does not use this description to confirm that the app is safe or performs all the functions described."),
-                style = MaterialTheme.typography.bodySmall, color = scanNavy)
-            HorizontalDivider()
-            Text(sl(en, "Categoria aplicației: ", "App category: ") + scanCategoryLabel(install?.category, en), color = scanNavy)
-            Text(sl(en, "Categoria te ajută să înțelegi domeniul general de utilizare al aplicației. Nu arată toate funcțiile acesteia.",
-                "The category helps you understand the general purpose of the app. It does not show all its functions."),
-                style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            if (description) {
+                Text(install?.description.orEmpty(), color = scanNavy)
+                Text(sl(en, "Descriere oferită de aplicație, în limba disponibilă. Poate fi scurtată. FoniWise nu confirmă prin această descriere că aplicația este sigură sau că îndeplinește toate funcțiile prezentate.",
+                    "Description provided by the app, in the available language. It may be shortened. FoniWise does not use this description to confirm that the app is safe or performs all the functions described."),
+                    style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            }
+            if (category) {
+                if (description) HorizontalDivider()
+                Text(sl(en, "Categoria aplicației: ", "App category: ") + scanCategoryLabel(install?.category, en), color = scanNavy)
+                Text(sl(en, "Categoria te ajută să înțelegi domeniul general de utilizare al aplicației. Nu arată toate funcțiile acesteia.",
+                    "The category helps you understand the general purpose of the app. It does not show all its functions."),
+                    style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            }
         }
     }
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(sl(en, "Informații despre aplicație", "App information"), fontWeight = FontWeight.Bold, color = scanGreen)
-            Text(sl(en, "Versiunea instalată: ", "Installed version: ") +
-                (install?.versionName ?: scanMetadataUnavailable(en)), color = scanNavy)
-            HorizontalDivider()
-            Text(scanAppTypeLabel(install?.systemApp, en), color = scanNavy)
-            scanAppTypeExplanation(install?.systemApp, en)?.let { explanation ->
-                Text(explanation, style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            if (version) Text(sl(en, "Versiunea instalată: ", "Installed version: ") +
+                install?.versionName.orEmpty(), color = scanNavy)
+            if (system) {
+                if (version) HorizontalDivider()
+                Text(scanAppTypeLabel(install?.systemApp, en), color = scanNavy)
+                scanAppTypeExplanation(install?.systemApp, en)?.let { explanation ->
+                    Text(explanation, style = MaterialTheme.typography.bodySmall, color = scanNavy)
+                }
             }
-            HorizontalDivider()
-            Text(scanAppEnabledLabel(install?.enabled, en), color = scanNavy)
-            Text(scanAppStatusExplanation(install?.enabled, en),
-                style = MaterialTheme.typography.bodySmall, color = scanNavy)
-            HorizontalDivider()
+            if (enabled) {
+                if (version || system) HorizontalDivider()
+                Text(scanAppEnabledLabel(install?.enabled, en), color = scanNavy)
+                Text(scanAppStatusExplanation(install?.enabled, en),
+                    style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            }
+            if (version || system || enabled) HorizontalDivider()
             Text(sl(en, "Sursa instalării: ", "Installation source: ") + scanInstallerLabel(install?.installerPackage, en), color = scanNavy)
             val sourcePackage = install?.installerPackage
             if (sourcePackage == "com.android.vending" || sourcePackage == "com.sec.android.app.samsungapps") {
@@ -216,19 +231,26 @@ internal fun ScanAppDetailContent(en: Boolean, row: ScanAppRow, install: ScanIns
                 style = MaterialTheme.typography.bodySmall, color = scanNavy)
         }
     }
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
+    if (installDate || updateDate) Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = scanPale)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(sl(en, "Instalare și actualizare", "Installation and updates"), fontWeight = FontWeight.Bold, color = scanGreen)
-            Text(sl(en, "Data instalării: ", "Installation date: ") + scanInstallDate(install?.firstInstallMillis, en), color = scanNavy)
-            Text(sl(en, "Data instalării, conform Android. Dacă ai reinstalat aplicația, această dată se poate schimba.",
-                "Installation date according to Android. If you reinstall the app, this date may change."),
-                style = MaterialTheme.typography.bodySmall, color = scanNavy)
-            HorizontalDivider()
-            Text(sl(en, "Ultima actualizare: ", "Last update: ") + scanInstallDate(install?.lastUpdateMillis, en), color = scanNavy)
-            Text(sl(en, "Data la care aplicația a fost actualizată ultima dată, conform informațiilor oferite de Android. Se afișează doar ultima actualizare.",
-                "The date of the most recent update, according to Android. Only the latest update is shown."),
-                style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            if (installDate) {
+                Text(sl(en, "Data instalării: ", "Installation date: ") + scanInstallDate(install?.firstInstallMillis, en), color = scanNavy)
+                Text(sl(en, "Data instalării, conform Android. Dacă ai reinstalat aplicația, această dată se poate schimba.",
+                    "Installation date according to Android. If you reinstall the app, this date may change."),
+                    style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            }
+            if (updateDate) {
+                if (installDate) HorizontalDivider()
+                Text(sl(en, "Ultima actualizare: ", "Last update: ") + scanInstallDate(install?.lastUpdateMillis, en), color = scanNavy)
+                Text(sl(en, "Data la care aplicația a fost actualizată ultima dată, conform informațiilor oferite de Android. Se afișează doar ultima actualizare.",
+                    "The date of the most recent update, according to Android. Only the latest update is shown."),
+                    style = MaterialTheme.typography.bodySmall, color = scanNavy)
+            }
         }
+    }
+    if (visible.size < ScanMetadataField.values().size) {
+        Text(scanMetadataMissingNote(en), style = MaterialTheme.typography.bodySmall, color = scanNavy)
     }
     Text(sl(en, "Ce poate accesa aplicația?", "What can the app access?"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scanNavy)
     if (row.permissions.isEmpty()) Text(sl(en, "Nu au fost raportate permisiuni din lista verificată pentru această aplicație. Verificarea nu include aplicațiile de sistem sau FoniWise și poate fi incompletă. Alte accesări pot exista.",
