@@ -83,4 +83,15 @@ class FoniWisePresentationTest {
         assertNull(foniWiseContextualReturn(0, recommendations))
     }
 
+    @Test fun neonFeedbackKeepsConfirmedTapVisibleAndIgnoresDisabledControls() {
+        assertEquals(150L, FONIWISE_NEON_HOLD_MS)
+        assertFalse(foniWiseNeonHighlighted(true, false, false, false, false, false))
+        assertTrue(foniWiseNeonHighlighted(true, false, false, false, true, false))
+        assertTrue(foniWiseNeonHighlighted(true, false, false, false, false, true))
+        assertTrue(foniWiseNeonHighlighted(true, true, false, false, false, false))
+        assertTrue(foniWiseNeonHighlighted(true, false, true, false, false, false))
+        assertTrue(foniWiseNeonHighlighted(true, false, false, true, false, false))
+        assertFalse(foniWiseNeonHighlighted(false, true, true, true, true, true))
+    }
+
 }
